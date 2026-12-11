@@ -344,6 +344,8 @@
   .fase { border-left: 6px solid rgb(var(--fc)); }
   .tarea { background: rgb(var(--surface2) / .55); border: 1px solid rgb(var(--line)); border-radius: 16px; padding: .75rem; transition: box-shadow var(--t-med) ease, background-color var(--t-med) ease; }
   .tarea:focus-within { background: rgb(var(--surface)); box-shadow: 0 0 0 2px rgb(var(--fc) / .55), 0 8px 24px -16px rgb(var(--ink) / .4); }
+  .act-fila { border-color: rgb(var(--line)); } .act-fila.on { border-color: rgb(var(--court)); box-shadow: 0 0 0 1px rgb(var(--court)); }
+  .act-graf { position: sticky; top: -20px; z-index: 5; background: rgb(var(--surface)); padding: 6px 0; }
   .ibtn { width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 10px; color: rgb(var(--muted)); font-weight: 700; transition: background-color var(--t-fast) ease, color var(--t-fast) ease; }
   .ibtn:hover:not(:disabled) { background: rgb(var(--surface2)); color: rgb(var(--ink)); } .ibtn:disabled { opacity: .3; }
   .ibtn.text-bad { color: rgb(var(--bad)); }
@@ -1035,7 +1037,7 @@ function vAlumnoDetalle(id) {
   </section>`; })()}
   <section class="grid lg:grid-cols-2 gap-4">
     <div class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2 flex flex-wrap items-center justify-between gap-2"><h2 class="text-2xl font-bold">Sesiones registradas</h2>${ss.length > 1 ? `<button class="btn btn-ghost !py-1.5 text-[13px]" data-fc-unir title="Marca dos o más sesiones del mismo día">Unir sesiones marcadas</button>` : ''}</div><table class="data min-w-[600px]"><thead><tr><th class="w-8"></th><th>Fecha</th><th>Media</th><th>Máx.</th><th>Zonas</th><th>kcal</th><th title="Esfuerzo percibido (1-10) y carga sRPE (RPE × min)">RPE</th></tr></thead><tbody>
-      ${[...ss].reverse().map(s => `<tr><td><input type="checkbox" class="w-4 h-4" data-fc-sel="${s.id}" ${ui.fcSel?.has(s.id) ? 'checked' : ''} aria-label="Seleccionar la sesión del ${fmtDate(s.fecha)}"></td><td>${fmtDate(s.fecha)}${s.fuente ? `<div class="text-[11.5px] text-muted">${esc(s.fuente)} · ${s.duracion} min</div>` : ''}${s.muestras?.fc?.length && (s.muestras.segs || s.muestras.t0) ? `<button class="text-court font-semibold underline underline-offset-2 text-[12px]" data-act-ed="${s.id}">${s.muestras.act?.length ? `${new Set(s.muestras.act.map(m => m.id)).size} actividades` : 'marcar actividades'}</button>` : ''}</td><td class="tnum">${s.fcMed}</td><td class="tnum">${s.fcMax}</td><td class="w-40">${zoneBar(s.zonas)}</td><td class="tnum">${s.kcal}</td><td><button class="chip ${s.rpe ? '' : 'chip-neutral'} tnum" style="${s.rpe ? `background:rgb(var(${rpeColor(s.rpe)}) / .18)` : ''}" data-rpe-edit="${s.id}" title="${s.rpe ? `${RPE_TXT[s.rpe]} · carga sRPE ${srpe(s)}` : 'Añadir la RPE'}">${s.rpe ?? '+'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="text-muted">Aún no hay sesiones con sensor.</td></tr>'}</tbody></table></div>
+      ${[...ss].reverse().map(s => `<tr><td><input type="checkbox" class="w-4 h-4" data-fc-sel="${s.id}" ${ui.fcSel?.has(s.id) ? 'checked' : ''} aria-label="Seleccionar la sesión del ${fmtDate(s.fecha)}"></td><td>${fmtDate(s.fecha)}${s.fuente ? `<div class="text-[11.5px] text-muted">${esc(s.fuente)} · ${s.duracion} min</div>` : ''}${s.muestras?.fc?.length && (s.muestras.segs || s.muestras.t0) ? `<button class="text-court font-semibold underline underline-offset-2 text-[12px]" data-act-ed="${s.id}">${(n => n > 1 ? `Ver gráfica · ${n} partes` : 'Ver gráfica y marcar partes')((s.muestras.act || []).filter(m => m.id).length)}</button>` : ''}</td><td class="tnum">${s.fcMed}</td><td class="tnum">${s.fcMax}</td><td class="w-40">${zoneBar(s.zonas)}</td><td class="tnum">${s.kcal}</td><td><button class="chip ${s.rpe ? '' : 'chip-neutral'} tnum" style="${s.rpe ? `background:rgb(var(${rpeColor(s.rpe)}) / .18)` : ''}" data-rpe-edit="${s.id}" title="${s.rpe ? `${RPE_TXT[s.rpe]} · carga sRPE ${srpe(s)}` : 'Añadir la RPE'}">${s.rpe ?? '+'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="text-muted">Aún no hay sesiones con sensor.</td></tr>'}</tbody></table></div>
     <div class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2"><h2 class="text-2xl font-bold">Pagos</h2></div><table class="data min-w-[460px]"><thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th class="text-right">Importe</th><th class="w-10"><span class="sr-only">Editar</span></th></tr></thead><tbody>
       ${pagos.map(p => `<tr><td>${fmtDate(p.fecha)}</td><td>${conceptoTxt(p)}${p.clases ? `<div class="text-[12px] text-muted">+${p.clases} ${p.clases === 1 ? 'clase' : 'clases'}</div>` : ''}</td><td>${p.metodo}</td><td class="text-right num text-lg font-bold">${fmtEur(p.importe)}</td><td><button class="ibtn" data-pago-ed="${p.id}" aria-label="Editar el pago del ${fmtDate(p.fecha)}" title="Editar">✎</button></td></tr>`).join('') || '<tr><td colspan="5" class="text-muted">Sin pagos registrados.</td></tr>'}</tbody></table></div>
   </section>
@@ -1702,7 +1704,7 @@ function vResumenPlan(key) {
   if (!pl) return `<section class="panel p-5 flex flex-col gap-3"><h2 class="text-2xl font-bold">Sesión ${siguienteN(g.id, d)}</h2>
     <p class="text-[14px] text-muted">Aún no está diseñada. Planifica las fases (calentamiento, técnica, táctica y partido), las tareas, los objetivos de carga y los contenidos que verá el alumnado.</p>
     ${(() => { const c = state.contenidos[key]; return c ? `<div class="text-[14px]"><strong>${esc(c.titulo)}</strong>${c.items.length ? `<ul class="text-muted mt-1">${c.items.map(i => `<li>· ${esc(i)}</li>`).join('')}</ul>` : ''}</div>` : ''; })()}
-    <button class="btn btn-primary self-start" data-go="plan:${key}">Diseñar la sesión</button></section>`;
+    <div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-go="plan:${key}">Diseñar la sesión</button>${botonesGrab(key)}</div></section>`;
   const V = pl.versiones[0]; const dur = durClase(g); const real = realZ5(key);
   return `<section class="panel p-5 flex flex-col gap-3 min-w-0">
     <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-2xl font-bold">Sesión ${esc(String(pl.n))}</h2><span class="chip chip-ok">Diseñada${pl.versiones.length > 1 ? ` · ${pl.versiones.length} pistas` : ''}</span></div>
@@ -1710,7 +1712,7 @@ function vResumenPlan(key) {
     ${barraTiempo(V, dur)}
     <ul class="text-[14px] flex flex-col gap-1">${V.fases.filter(f => f.tareas.length).map(f => `<li class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:rgb(var(${FASES_TIPO[f.tipo]?.[1] || '--muted'}))"></span><span class="font-semibold">${esc(f.nombre)}</span><span class="text-muted">· ${f.tareas.length} ${f.tareas.length === 1 ? 'tarea' : 'tareas'}</span><span class="ml-auto num font-bold tnum">${minFase(f)}'</span></li>`).join('')}</ul>
     <div class="text-[13.5px] text-muted">Objetivo: ${pl.z5 ?? '—'} min por encima del 90 %${real ? ` · real <strong class="${real.media >= (pl.z5 || 0) ? 'text-ok' : 'text-warn'}">${dec(real.media, 1)} min</strong>` : ''} · RPE ${pl.rpe ?? '—'}</div>
-    <div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-go="plan:${key}">Editar la sesión</button><button class="btn btn-ghost" data-plan-print="${key}">Imprimir</button></div></section>`;
+    <div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-go="plan:${key}">Editar la sesión</button><button class="btn btn-ghost" data-plan-print="${key}">Imprimir</button>${botonesGrab(key)}</div></section>`;
 }
 
 /* ---------- Sesión en vivo (Web Bluetooth) ---------- */
@@ -1751,11 +1753,11 @@ function vVivo() {
   const bloqueGrupo = `<section class="panel p-4 flex flex-col gap-2 min-w-0"><div class="flex flex-wrap items-center gap-2"><label class="font-semibold text-[15px]" for="vivoGrupo">Grupo</label><select id="vivoGrupo" class="field !w-auto max-w-full" data-vivo-grupo>${state.grupos.map(g => `<option value="${g.id}" ${g.id === ui.vivoGrupo ? 'selected' : ''}>${esc(g.nombre)} · ${DAYS[g.dia]} ${g.hora}${clasesHoy().includes(g) ? ' · hoy' : ''}</option>`).join('')}</select><span class="text-[13px] text-muted">De menos a más grabaciones esta temporada. Toca un alumno para ponerle el siguiente sensor libre.</span></div>
     <div class="flex flex-wrap gap-2">${delGrupo.map(({ a, n, k }) => `<button class="chip !py-1.5 !px-3 !text-[13.5px] ${k >= 0 ? 'bg-court text-courtink' : n === minN ? 'bg-ok/15 border border-ok/40' : 'chip-neutral'}" data-asig="${a.id}" aria-pressed="${k >= 0}">${esc(a.nombre.split(' ').slice(0, 2).join(' '))} · <b class="tnum">${n}</b>${k >= 0 ? ` · sensor ${k + 1}` : ''}</button>`).join('') || '<span class="text-[13.5px] text-muted">Este grupo no tiene alumnos.</span>'}</div></section>`;
   return pageHead('Sesión en vivo', 'Conecta los pulsómetros, asigna cada uno a un alumno e inicia la sesión. Puedes cambiar de pestaña (por ejemplo, al marcador de partidos): el registro sigue y lo verás en la barra de abajo.',
-    `<button class="btn btn-ghost" data-hrfull>${I.expand}Pantalla completa</button><button class="btn ${live.running ? 'btn-ghost' : 'btn-primary'}" data-live="toggle">${live.running ? 'Finalizar y guardar' : 'Iniciar sesión'}</button>`) + `
+    `<button class="btn btn-ghost" data-grab-ir>Gráficas</button><button class="btn btn-ghost" data-hrfull>${I.expand}Pantalla completa</button><button class="btn ${live.running ? 'btn-ghost' : 'btn-primary'}" data-live="toggle">${live.running ? 'Finalizar y guardar' : 'Iniciar sesión'}</button>`) + `
   ${bloqueGrupo}
   <section class="panel p-4 flex flex-col gap-2 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="font-semibold text-[15px]">${live.running ? 'Actividad en curso:' : 'Se empieza por el calentamiento:'}</span>${actSelect('field !w-auto max-w-full flex-1 min-w-[12rem]')}<button class="btn btn-primary" data-act-sig>Siguiente actividad ›</button></div>
     ${live.marcas.length ? `<div class="flex flex-wrap gap-1.5">${live.marcas.map(m => `<span class="chip chip-neutral !text-[12.5px]"><b class="tnum mr-1">${mmss((m.t - live.start) / 1000)}</b>${esc(m.n.slice(0, 40))}</span>`).join('')}</div>` : '<p class="text-[13px] text-muted">Marca qué se está haciendo para tener la FC y los minutos de cada actividad. Si se te olvida, lo puedes corregir después sobre la gráfica.</p>'}
-    ${(() => { const hoy = {}; state.sesionesFC.filter(s => s.fecha === TODAY_ISO && s.muestras?.grab).forEach(s => { (hoy[s.muestras.grab] = hoy[s.muestras.grab] || []).push(s); }); const G = Object.entries(hoy); return G.length ? `<div class="flex flex-wrap items-center gap-2 pt-1 border-t border-line"><span class="text-[13px] text-muted">Grabaciones de hoy:</span>${G.map(([g, L]) => `<button class="btn btn-ghost !py-1 text-[13px]" data-act-ed="${L[0].id}">${new Date(+g).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${L.length} ${L.length === 1 ? 'alumno' : 'alumnos'} · revisar actividades</button>`).join('')}</div>` : ''; })()}</section>
+    ${(() => { const hoy = {}; state.sesionesFC.filter(s => s.fecha === TODAY_ISO && s.muestras?.grab).forEach(s => { (hoy[s.muestras.grab] = hoy[s.muestras.grab] || []).push(s); }); const G = Object.entries(hoy); return G.length ? `<div class="flex flex-wrap items-center gap-2 pt-1 border-t border-line"><span class="text-[13px] text-muted">Grabaciones de hoy:</span>${G.map(([g, L]) => `<button class="btn btn-ghost !py-1 text-[13px]" data-act-ed="${L[0].id}">${new Date(+g).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${L.length} ${L.length === 1 ? 'alumno' : 'alumnos'} · gráfica y partes</button>`).join('')}</div>` : ''; })()}</section>
   <label class="flex items-center gap-2 text-[14px] -mt-2"><input type="checkbox" id="resEmail" class="w-4 h-4" ${ui.resumenEmail === false ? '' : 'checked'} data-resemail> Al guardar, enviar a cada alumno el resumen de su sesión por email</label>
   ${BT_OK ? '' : `<div class="panel p-4 text-[14px]"><strong>Bluetooth no disponible en este navegador.</strong> Funciona en Chrome o Edge (Android, Windows, Mac o ChromeOS). En iPhone hace falta un navegador como Bluefy. Mientras tanto puedes probar con el simulador.</div>`}
   <section class="grid lg:grid-cols-5 gap-4">
@@ -1763,7 +1765,8 @@ function vVivo() {
     <div class="lg:col-span-3 grid sm:grid-cols-2 gap-4 content-start">${live.slots.map(s => slotCard(s, sel(s))).join('')}
       ${live.slots.length < MAX_SENSORES ? `<button class="panel p-4 border-dashed text-muted font-semibold hover:bg-surface2/60 min-h-[120px]" data-add-slot>+ Añadir sensor</button>` : ''}</div>
   </section>
-  <section class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 class="text-2xl font-bold">Últimos 3 minutos</h2><div class="num text-2xl font-bold" id="liveClock">${clockTxt()}</div></div><canvas id="liveCanvas" class="w-full" height="180" aria-label="Frecuencia cardíaca en directo"></canvas></section>`;
+  <section class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 class="text-2xl font-bold">Últimos 3 minutos</h2><div class="num text-2xl font-bold" id="liveClock">${clockTxt()}</div></div><canvas id="liveCanvas" class="w-full" height="180" aria-label="Frecuencia cardíaca en directo"></canvas></section>
+  ${vGrabaciones()}`;
 }
 function slotCard(s, selHTML) {
   const { max, z } = slotInfo(s);
@@ -1941,7 +1944,7 @@ function toggleLive() {
   if (!live.running) {
     if (!live.slots.some(s => s.alumno && (s.device || s.sim))) { toast('Conecta al menos un sensor y asígnale un alumno'); return; }
     live.running = true; live.start = Date.now(); live.slots.forEach(s => { s.z = [0, 0, 0, 0, 0]; s.kcal = 0; s.rec = []; s.segs = []; s.ult = 0; });
-    if (live.act?.tipo !== 'calentamiento') live.act = actCalentamiento();   // siempre se empieza con el calentamiento
+    if (live.act?.tipo !== 'calentamiento' || !actividadesHoy().some(a => a.id === live.act.id)) live.act = actCalentamiento();   // siempre se empieza con el calentamiento, y del grupo que se graba (no del anterior)
     live.marcas = live.act ? [{ t: live.start, id: live.act.id, n: live.act.n, tipo: live.act.tipo }] : [];
     live.timer = setInterval(() => { const c = document.getElementById('liveClock'); if (c) c.textContent = clockTxt(); const f = document.getElementById('hfClock'); if (f) f.textContent = clockTxt(); updateDock(); }, 1000);
     mantenerPantalla(); rerenderIf('vivo'); updateFull(); pintarAvisoGrab(); return;
@@ -2121,43 +2124,106 @@ function realTarea(id) {
   if (!L.length) return null; const min = media(L.map(x => x.reduce((t, o) => t + o.min, 0))), med = media(L.map(x => x.reduce((t, o) => t + o.med * o.s, 0) / x.reduce((t, o) => t + o.s, 0)));
   return { min, med, n: L.length };
 }
-/* Editor tras la sesión: mover el momento de cada cambio de actividad mirando la gráfica */
+/* Grabaciones con gráfica, de la más reciente a la más antigua (los alumnos grabados a la vez van juntos) */
+function grabaciones() {
+  const G = new Map();
+  state.sesionesFC.forEach(s => { const M = s.muestras, t = M?.segs?.[0]?.t0 ?? M?.t0; if (!M?.fc?.length || t == null || !alumno(s.alumno)) return; const k = M.grab ? 'g' + M.grab : s.id; if (!G.has(k)) G.set(k, []); G.get(k).push({ s, t }); });
+  return [...G.values()].map(L => ({ id: L[0].s.id, fecha: L[0].s.fecha, t: Math.min(...L.map(x => x.t)), min: Math.max(...L.map(x => x.s.duracion)), alumnos: L.map(x => alumno(x.s.alumno)), grupos: [...new Set(L.map(x => alumno(x.s.alumno).grupo))], partes: new Set((L[0].s.muestras.act || []).filter(m => m.id).map(m => m.id + m.t)).size })).sort((x, y) => y.t - x.t);
+}
+const horaDe = t => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const chipPartes = n => `<span class="chip ${n > 1 ? 'chip-ok' : 'chip-warn'}">${n > 1 ? `${n} partes` : 'Partes sin marcar'}</span>`;
+function vGrabaciones() {
+  const L = grabaciones(), ver = ui.grabTodas ? L : L.slice(0, 6);
+  return `<section class="panel p-5 flex flex-col gap-3 min-w-0" id="grabaciones"><div><h2 class="text-2xl font-bold">Gráficas de frecuencia cardíaca</h2><p class="text-[13.5px] text-muted">Abre una grabación para ver la gráfica y marcar dónde empieza y dónde termina cada parte de la sesión.</p></div>
+    ${ver.length ? `<ul class="flex flex-col gap-2">${ver.map(g => `<li class="rounded-2xl border border-line p-3 flex flex-wrap items-center gap-x-3 gap-y-2"><div class="min-w-0 flex-1 basis-[14rem]"><div class="font-semibold">${fmtDate(g.fecha, { weekday: 'short', day: 'numeric', month: 'short' })} · <span class="tnum">${horaDe(g.t)}</span> · ${g.grupos.map(x => esc(grupo(x).nombre)).join(', ')}</div><div class="text-[13px] text-muted">${g.alumnos.map(a => esc(a.nombre.split(' ').slice(0, 2).join(' '))).join(', ')} · ${g.min} min</div></div>${chipPartes(g.partes)}<button class="btn btn-primary !py-1.5 text-[13.5px]" data-act-ed="${g.id}">Ver gráfica</button></li>`).join('')}</ul>
+    ${L.length > 6 ? `<button class="btn btn-ghost self-start !py-1.5 text-[13.5px]" data-grab-todas>${ui.grabTodas ? 'Ver solo las últimas' : `Ver las ${L.length} grabaciones`}</button>` : ''}` : '<p class="text-[13.5px] text-muted">Todavía no hay grabaciones con gráfica.</p>'}</section>`;
+}
+/* Botón hacia la gráfica de una clase (grupo|fecha) */
+const botonesGrab = key => { const [gid, d] = key.split('|'), L = grabaciones().filter(g => g.fecha === d && g.grupos.includes(gid)); return L.map(g => `<button class="btn btn-ghost" data-act-ed="${g.id}">Gráfica de FC${L.length > 1 ? ' · ' + horaDe(g.t) : ''}</button>`).join(''); };
+
+/* Editor tras la sesión: indicar dónde empieza y dónde termina cada parte, sobre la gráfica.
+   Se guarda como cambios de actividad (muestras.act); un hueco entre partes es un cambio sin id ni tipo. */
+const MIN_PARTE = 10;   // segundos
 function modalActividadesFC(id) {
   const r = state.sesionesFC.find(s => s.id === id); if (!r?.muestras?.fc?.length) return toast('Esta sesión no tiene la gráfica guardada');
   const M = r.muestras, segs = M.segs || (M.t0 ? [{ t0: M.t0, n: M.fc.length }] : null); if (!segs || segs[0].t0 == null) return toast('Esta sesión se grabó sin hora: no se pueden marcar actividades');
-  const recs = M.grab ? state.sesionesFC.filter(s => s.muestras?.grab === M.grab) : [r];
+  const recs = (M.grab ? state.sesionesFC.filter(s => s.muestras?.grab === M.grab) : [r]).filter(x => alumno(x.alumno));
   const T0 = segs[0].t0, fin = segs[segs.length - 1].t0 + segs[segs.length - 1].n * 1000, dur = Math.round((fin - T0) / 1000);
-  const gids = [...new Set(recs.map(x => alumno(x.alumno)?.grupo).filter(Boolean))];
-  ui.actEd = { ids: recs.map(x => x.id), r: r.id, T0, dur, lista: actividadesDe(r.fecha, gids), marcas: clon(M.act || []).sort((x, y) => x.t - y.t) };
-  openModal(`<div class="flex flex-col gap-3" id="actEd">${modalHead('Actividades de la sesión')}
-    <p class="text-[13.5px] text-muted -mt-1">${fmtDate(r.fecha, { weekday: 'long', day: 'numeric', month: 'long' })} · ${recs.length} ${recs.length === 1 ? 'alumno' : 'alumnos'} · ${mmss(dur)}. Mueve cada cambio hasta donde la gráfica cambia de tendencia; se aplica a todos los alumnos de la grabación.</p>
-    ${recs.length > 1 ? `<label class="text-[13px] font-semibold flex items-center gap-2">Gráfica de<select class="field !w-auto" data-act-ver>${recs.map(x => `<option value="${x.id}" ${x.id === r.id ? 'selected' : ''}>${esc(nombreAl(x.alumno))}</option>`).join('')}</select></label>` : ''}
-    <div class="h-56 min-w-0"><canvas id="chActEd" aria-label="Frecuencia cardíaca de la sesión coloreada por actividad"></canvas></div>
+  const gids = [...new Set(recs.map(x => alumno(x.alumno).grupo).filter(Boolean))], lista = actividadesDe(r.fecha, gids);
+  const seg = t => Math.min(dur, Math.max(0, Math.round((t - T0) / 1000)));
+  const ms = clon(M.act || []).sort((x, y) => x.t - y.t), partes = [];
+  ms.forEach((m, i) => { const ini = seg(m.t), f = ms[i + 1] ? seg(ms[i + 1].t) : dur; if (!m.id || f <= ini) return;
+    const x = lista.find(a => a.id === m.id) || lista.find(a => a.tipo === m.tipo);   // si se grabó con una tarea de otro grupo, se pasa a la equivalente de este
+    partes.push({ ini, fin: f, id: x?.id || '', n: x?.n || '', tipo: x?.tipo || null }); });
+  ui.actEd = { ids: recs.map(x => x.id), r: r.id, T0, dur, lista, partes, sel: 0 };
+  openModal(`<div class="flex flex-col gap-3 min-w-0" id="actEd">${modalHead('Partes de la sesión')}
+    <p class="text-[13.5px] text-muted -mt-1">${fmtDate(r.fecha, { weekday: 'long', day: 'numeric', month: 'long' })} · ${gids.map(g => esc(grupo(g).nombre)).join(', ')} · ${mmss(dur)}. Elige una parte y arrastra sus dos tiradores en la gráfica, o escribe los minutos. ${recs.length > 1 ? `Vale para los ${recs.length} alumnos de la grabación. ` : ''}Lo que quede en gris no cuenta en ninguna parte.</p>
+    ${recs.length > 1 ? `<label class="text-[13px] font-semibold flex items-center gap-2">Gráfica de<select class="field !w-auto !py-1 max-w-full" data-act-ver>${recs.map(x => `<option value="${x.id}" ${x.id === r.id ? 'selected' : ''}>${esc(nombreAl(x.alumno))}</option>`).join('')}</select></label>` : ''}
+    <div class="act-graf h-56 sm:h-80 min-w-0"><canvas id="chActEd" style="touch-action: pan-y" aria-label="Frecuencia cardíaca de la sesión con sus partes"></canvas></div>
     <div id="actFilas" class="flex flex-col gap-2"></div>
-    <div class="flex flex-wrap gap-2"><button class="btn btn-ghost !py-1.5 text-[13.5px]" data-act-add>+ Añadir cambio de actividad</button><span class="flex-1"></span><button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" data-act-ok>Guardar actividades</button></div></div>`);
-  pintarActEd();
+    <div class="flex flex-wrap gap-2"><button class="btn btn-ghost !py-1.5 text-[13.5px]" data-act-add>+ Añadir parte</button><span class="flex-1"></span><button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" data-act-ok>Guardar partes</button></div></div>`, 'sm:max-w-4xl');
+  pintarActEd(); arrastreActEd();
+}
+const parteEn = s => ui.actEd?.partes.find(p => s >= p.ini && s < p.fin) || null;
+/* Cambia el principio ('ini') o el final ('fin') de una parte; si pisa a la de al lado, la acorta */
+function moverParte(i, lado, s) {
+  const E = ui.actEd, P_ = E.partes, p = P_[i], ant = P_[i - 1], sig = P_[i + 1]; if (!p) return; s = Math.round(s);
+  if (lado === 'ini') { s = Math.max(ant ? ant.ini + MIN_PARTE : 0, Math.min(s, p.fin - MIN_PARTE)); p.ini = s; if (ant && ant.fin > s) ant.fin = s; }
+  else { s = Math.min(sig ? sig.fin - MIN_PARTE : E.dur, Math.max(s, p.ini + MIN_PARTE)); p.fin = s; if (sig && sig.ini < s) sig.ini = s; }
+}
+function anadirParte() {
+  const E = ui.actEd, L = E.partes; let i, p;
+  const bordes = [0, ...L.flatMap(x => [x.ini, x.fin]), E.dur]; i = -1;
+  for (let k = 0; k < bordes.length; k += 2) if (bordes[k + 1] - bordes[k] >= 30) { i = k / 2; p = { ini: bordes[k], fin: bordes[k + 1] }; break; }
+  if (i < 0) { const s = L[E.sel] || L[L.length - 1]; if (s.fin - s.ini < MIN_PARTE * 2) return toast('Esa parte es demasiado corta para dividirla'); const c = Math.round((s.ini + s.fin) / 2); p = { ini: c, fin: s.fin }; s.fin = c; i = L.indexOf(s) + 1; toast('He dividido la parte en dos: ajusta dónde empieza la nueva'); }
+  const plan = E.lista.filter(a => !a.id.startsWith('tipo:')), k = plan.findIndex(a => a.id === L[i - 1]?.id), x = L[i - 1] ? (k >= 0 ? plan[k + 1] : null) : plan[0];   // propone la siguiente tarea del diseño
+  L.splice(i, 0, { ...p, id: x?.id || '', n: x?.n || '', tipo: x?.tipo || null }); E.sel = i; pintarActEd();
+  document.querySelector(`[data-act-fila="${i}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 function pintarActEd(soloGrafica) {
-  const E = ui.actEd; if (!E) return; E.marcas.sort((x, y) => x.t - y.t);
-  const opts = sel => `<option value="">—</option>${E.lista.map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.n)}</option>`).join('')}`;
-  const box = document.getElementById('actFilas');
-  if (box && !soloGrafica) box.innerHTML = E.marcas.length ? E.marcas.map((m, i) => { const s = Math.round((m.t - E.T0) / 1000); return `<div class="rounded-2xl border border-line p-2.5 flex flex-col gap-1.5"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:rgb(var(${TIPO_ACT[m.tipo]?.c || '--muted'}))"></span><select class="field !py-1 text-[13.5px] flex-1 min-w-0" data-act-mk="${i}" aria-label="Actividad del cambio ${i + 1}">${opts(m.id)}</select><button class="ibtn text-bad" data-act-del="${i}" aria-label="Quitar este cambio">✕</button></div>
-      <div class="flex items-center gap-2"><input type="range" class="flex-1 accent-[rgb(var(--court))]" min="0" max="${E.dur}" step="5" value="${s}" data-act-t="${i}" aria-label="Momento del cambio ${i + 1}"><span class="num font-bold tnum w-14 text-right" data-act-lbl="${i}">${mmss(s)}</span></div></div>`; }).join('') : '<p class="text-[13.5px] text-muted">No se marcó ninguna actividad. Añade los cambios y colócalos sobre la gráfica.</p>';
+  const E = ui.actEd; if (!E) return; E.sel = Math.max(0, Math.min(E.sel, E.partes.length - 1));
+  if (!soloGrafica) pintarFilasAct();
   const r = state.sesionesFC.find(s => s.id === E.r), a = alumno(r.alumno), M = r.muestras, segs = M.segs || [{ t0: M.t0, n: M.fc.length }], max = fcMaxTeo(a);
   const pts = []; let off = 0; segs.forEach(sg => { for (let i = 0; i < sg.n; i += 5) { const w = M.fc.slice(off + i, off + Math.min(sg.n, i + 5)).filter(v => v != null); if (w.length) pts.push({ x: Math.round((sg.t0 + i * 1000 - E.T0) / 1000), y: +(w.reduce((p, q) => p + q, 0) / w.length / max * 100).toFixed(1) }); } off += sg.n; });
-  const tipoEn = s => { let t = null; E.marcas.forEach(m => { if ((m.t - E.T0) / 1000 <= s) t = m.tipo; }); return t; };
-  const lineas = { id: 'marcas', afterDatasetsDraw(c) { const { ctx, chartArea: A, scales: { x } } = c; ctx.save(); E.marcas.forEach(m => { const px = x.getPixelForValue((m.t - E.T0) / 1000); if (px < A.left || px > A.right) return; ctx.strokeStyle = cv('--ink', .55); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(px, A.top); ctx.lineTo(px, A.bottom); ctx.stroke(); }); ctx.restore(); } };
-  const o = baseOpts({ y: { title: '% FC máx.' } }); o.scales.x = { ...o.scales.x, type: 'linear', min: 0, max: E.dur, ticks: { ...o.scales.x.ticks, callback: v => mmss(v), maxTicksLimit: 8 } }; o.plugins.legend = { display: false }; o.animation = false;
-  o.plugins.tooltip = { ...o.plugins.tooltip, callbacks: { title: it => mmss(it[0].parsed.x), label: it => `${it.parsed.y} % · ${TIPO_ACT[tipoEn(it.parsed.x)]?.l || 'sin actividad'}` } };
-  mkChart('chActEd', { type: 'line', data: { datasets: [{ data: pts, borderWidth: 2.5, pointRadius: 0, tension: .25, segment: { borderColor: ctx => cv(TIPO_ACT[tipoEn(ctx.p0.parsed.x)]?.c || '--muted') } }] }, options: o, plugins: [lineas] });
+  const col = (p, o) => cv(TIPO_ACT[p?.tipo]?.c || '--muted', o);
+  const bandas = { id: 'partes',
+    beforeDatasetsDraw(c) { const { ctx, chartArea: A, scales: { x } } = c; ctx.save(); E.partes.forEach((p, i) => { const x0 = x.getPixelForValue(p.ini), x1 = x.getPixelForValue(p.fin); ctx.fillStyle = col(p, i === E.sel ? .26 : .1); ctx.fillRect(x0, A.top, x1 - x0, A.bottom - A.top); ctx.fillStyle = col(p); ctx.fillRect(x0, A.top, Math.max(1, x1 - x0 - 1), 4); if (x1 - x0 > 16) { ctx.font = '700 12px Figtree'; ctx.textAlign = 'center'; ctx.fillText(i + 1, (x0 + x1) / 2, A.top + 18); } }); ctx.restore(); },
+    afterDatasetsDraw(c) { const { ctx, chartArea: A, scales: { x } } = c, p = E.partes[E.sel]; if (!p) return; ctx.save(); [p.ini, p.fin].forEach(s => { const px = x.getPixelForValue(s), cy = (A.top + A.bottom) / 2; ctx.strokeStyle = col(p); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(px, A.top); ctx.lineTo(px, A.bottom); ctx.stroke(); ctx.fillStyle = col(p); ctx.beginPath(); ctx.arc(px, cy, 13, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); [-3, 3].forEach(k => { ctx.moveTo(px + k, cy - 5); ctx.lineTo(px + k, cy + 5); }); ctx.stroke(); }); ctx.restore(); } };
+  const o = baseOpts({ y: { title: '% FC máx.' } }); o.scales.x = { ...o.scales.x, type: 'linear', min: 0, max: E.dur, ticks: { ...o.scales.x.ticks, callback: v => `${Math.round(v / 60)}'`, maxRotation: 0 }, afterBuildTicks: ax => { const p = E.dur > 2400 ? 600 : E.dur > 600 ? 300 : 60; ax.ticks = Array.from({ length: Math.floor(E.dur / p) + 1 }, (_, k) => ({ value: k * p })); } }; o.plugins.legend = { display: false }; o.animation = false; o.layout = { padding: { right: 14 } };
+  o.plugins.tooltip = { ...o.plugins.tooltip, callbacks: { title: it => mmss(it[0].parsed.x), label: it => { const p = parteEn(it.parsed.x); return `${it.parsed.y} % · ${p ? (TIPO_ACT[p.tipo]?.l || 'sin elegir') : 'fuera de las partes'}`; } } };
+  mkChart('chActEd', { type: 'line', data: { datasets: [{ data: pts, borderWidth: 2.5, pointRadius: 0, tension: .25, segment: { borderColor: ctx => col(parteEn(ctx.p0.parsed.x)) } }] }, options: o, plugins: [bandas] });
+}
+function pintarFilasAct() {
+  const E = ui.actEd, box = document.getElementById('actFilas'); if (!E || !box) return;
+  const plan = E.lista.filter(a => !a.id.startsWith('tipo:')), gen = E.lista.filter(a => a.id.startsWith('tipo:'));
+  const opts = sel => { const o = a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.n)}</option>`; return `<option value="">— Elige qué se hizo —</option>${plan.length ? `<optgroup label="Diseño de la sesión">${plan.map(o).join('')}</optgroup>` : ''}<optgroup label="Tipo de actividad">${gen.map(o).join('')}</optgroup>`; };
+  const tiempo = (p, i, k, txt) => `<div class="flex items-center gap-1"><span class="text-[12.5px] text-muted w-14 shrink-0">${txt}</span><button class="ibtn border border-line shrink-0" data-act-paso="${i}:${k}:-10" aria-label="${txt} 10 segundos antes">−</button><input class="field tnum !py-1 !px-1 text-center font-bold !w-16" inputmode="numeric" value="${mmss(p[k])}" data-act-hora="${i}:${k}" aria-label="${txt} la parte ${i + 1} (minutos:segundos)"><button class="ibtn border border-line shrink-0" data-act-paso="${i}:${k}:10" aria-label="${txt} 10 segundos después">+</button></div>`;
+  box.innerHTML = E.partes.map((p, i) => `<div class="act-fila rounded-2xl border p-2.5 flex flex-col gap-2 ${i === E.sel ? 'on' : ''}" data-act-fila="${i}"><div class="flex items-center gap-2"><span class="num font-bold w-6 h-6 rounded-full grid place-items-center text-[13px] shrink-0 text-white" style="background:rgb(var(${TIPO_ACT[p.tipo]?.c || '--muted'}))">${i + 1}</span><select class="field !py-1 text-[13.5px] flex-1 min-w-0" data-act-mk="${i}" aria-label="Qué se hizo en la parte ${i + 1}">${opts(p.id)}</select><button class="ibtn text-bad shrink-0" data-act-del="${i}" aria-label="Quitar la parte ${i + 1}">✕</button></div>
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">${tiempo(p, i, 'ini', 'Empieza')}${tiempo(p, i, 'fin', 'Termina')}<span class="text-[12.5px] text-muted tnum">Dura ${mmss(p.fin - p.ini)}</span></div></div>`).join('') || '<p class="text-[13.5px] text-muted">Todavía no hay partes. Pulsa «Añadir parte» y colócala sobre la gráfica.</p>';
+}
+/* Arrastrar los tiradores de la parte elegida; tocar otra parte la selecciona */
+function arrastreActEd() {
+  const el = document.getElementById('chActEd'); if (!el) return; let lado = null, desde = 0;
+  const X = e => e.clientX - el.getBoundingClientRect().left, eje = () => charts.chActEd?.scales.x;
+  el.addEventListener('pointerdown', e => { const E = ui.actEd, x = eje(); if (!E || !x) return; const px = X(e), p = E.partes[E.sel];
+    const d = p ? ['ini', 'fin'].map(k => [k, Math.abs(x.getPixelForValue(p[k]) - px)]).sort((m, n) => m[1] - n[1])[0] : null;
+    if (d && d[1] <= 24) { lado = d[0]; desde = px - x.getPixelForValue(p[lado]); el.setPointerCapture(e.pointerId); charts.chActEd.options.plugins.tooltip.enabled = false; return e.preventDefault(); }
+    const i = E.partes.findIndex(q => q === parteEn(x.getValueForPixel(px))); if (i >= 0 && i !== E.sel) { E.sel = i; pintarFilasAct(); charts.chActEd.update('none'); document.querySelector(`[data-act-fila="${i}"]`)?.scrollIntoView({ block: 'nearest' }); } });
+  el.addEventListener('pointermove', e => { const E = ui.actEd; if (!lado || !E) return; moverParte(E.sel, lado, eje().getValueForPixel(X(e) - desde)); charts.chActEd.update('none');
+    E.partes.forEach((p, i) => ['ini', 'fin'].forEach(k => { const c = document.querySelector(`[data-act-hora="${i}:${k}"]`); if (c) c.value = mmss(p[k]); })); });
+  const soltar = () => { if (!lado) return; lado = null; if (charts.chActEd) charts.chActEd.options.plugins.tooltip.enabled = true; pintarFilasAct(); };
+  el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', soltar);
 }
 function guardarActEd() {
-  const E = ui.actEd; if (!E) return; ui.actEd = null;
-  const marcas = E.marcas.filter(m => m.id).sort((x, y) => x.t - y.t);
+  const E = ui.actEd; if (!E) return;
+  const falta = E.partes.findIndex(p => !p.id); if (falta >= 0) { E.sel = falta; pintarActEd(); return toast(`Elige qué se hizo en la parte ${falta + 1}`); }
+  ui.actEd = null;
+  const marcas = [], t = s => E.T0 + s * 1000;
+  E.partes.forEach((p, i) => { const sig = E.partes[i + 1]; marcas.push({ t: t(p.ini), id: p.id, n: p.n, tipo: p.tipo }); if (p.fin < (sig ? sig.ini : E.dur)) marcas.push({ t: t(p.fin), id: '', n: 'Sin actividad', tipo: null }); });
   const recs = E.ids.map(id => state.sesionesFC.find(s => s.id === id)).filter(Boolean);
   recs.forEach(r => { r.muestras = { ...r.muestras, act: clon(marcas) }; });
   closeModal();
-  return tras(async () => { for (const r of recs) await P.muestras(r); }, `Actividades guardadas en ${recs.length} ${recs.length === 1 ? 'sesión' : 'sesiones'}`);
+  return tras(async () => { for (const r of recs) await P.muestras(r); }, `Partes guardadas en ${recs.length} ${recs.length === 1 ? 'sesión' : 'sesiones'}`);
 }
 
 /* ---------- Aviso si la clase empezó hace más de 5 minutos y no se está grabando la FC ---------- */
@@ -3507,7 +3573,7 @@ function vPagosAlumno() {
 }
 
 /* ---------- Modales ---------- */
-function openModal(html) { const m = document.getElementById('modal'); m.innerHTML = `<div class="bg-surface w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto" role="dialog" aria-modal="true" style="padding-bottom:max(20px, env(safe-area-inset-bottom,0px))">${html}</div>`; m.hidden = false; setTimeout(() => m.querySelector('input,select,textarea')?.focus(), 30); }
+function openModal(html, ancho = 'sm:max-w-lg') { const m = document.getElementById('modal'); m.innerHTML = `<div class="bg-surface w-full ${ancho} rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto" role="dialog" aria-modal="true" style="padding-bottom:max(20px, env(safe-area-inset-bottom,0px))">${html}</div>`; m.hidden = false; setTimeout(() => m.querySelector('input,select,textarea')?.focus(), 30); }
 function closeModal() { const m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; ui.actEd = null; if (ui.liveTmp) { const x = ui.liveTmp; ui.liveTmp = null; guardarLive(x.nuevos, {}); } }
 const modalHead = t => `<div class="flex items-center justify-between"><h2 class="text-3xl font-bold">${t}</h2><button type="button" class="btn btn-ghost !p-2" data-close aria-label="Cerrar">✕</button></div>`;
 const reales = () => state.alumnos.filter(a => !a.anon);
@@ -3941,7 +4007,7 @@ document.addEventListener('click', async e => {
     const ms = ids.map(id => queueEmail(alumno(id), 'bienvenida')); ui.sel = new Set();
     return tras(async () => { for (const m of ms) await P.email(m); }, `${ms.length} ${ms.length === 1 ? 'email de bienvenida preparado' : 'emails de bienvenida preparados'}`);
   }
-  const t = e.target.closest('[data-go],[data-role],[data-alumno],[data-open],[data-aviso],[data-filtro],[data-clase],[data-periodo],[data-copy],[data-close],[data-preview],[data-bt],[data-bt-off],[data-sim],[data-live],[data-sendall],[data-reset],[data-fill],[data-logout],[data-auth-tab],[data-reload],[data-ia-gen],[data-ia-pub],[data-hrfull],[data-hrclose],[data-add-slot],[data-del-slot],[data-partido],[data-pick],[data-golpe],[data-ppunto],[data-undo],[data-psaque],[data-pmodo],[data-pfin],[data-preabrir],[data-pset],[data-ia-local],[data-pia],[data-ajstep],[data-asextra],[data-gdel],[data-ptab],[data-bmes],[data-bt-all],[data-moneda],[data-sorteo-manual],[data-sacador],[data-saque-sigue],[data-oro-resta],[data-plado],[data-bienvenida-uno],[data-saque-par],[data-doble],[data-pborrar],[data-pborrar-ok],[data-oro-edit],[data-oro-fix],[data-pmail],[data-csv],[data-fc-unir],[data-fc-unir-ok],[data-live-unir-ok],[data-rpe],[data-rpe-atras],[data-rpe-saltar],[data-rpe-fin],[data-rpe-edit],[data-rpe-set],[data-zona],[data-act-sig],[data-act-ed],[data-act-add],[data-act-del],[data-act-ok],[data-asig],[data-aviso-ir],[data-aviso-no],[data-ctab],[data-ses-grupo],[data-rueda],[data-pago-ed],[data-pago-del],[data-aj-ed],[data-aj-del],[data-est-amb],[data-est-sort],[data-est-ver],[data-est-grupo-ir]');
+  const t = e.target.closest('[data-go],[data-role],[data-alumno],[data-open],[data-aviso],[data-filtro],[data-clase],[data-periodo],[data-copy],[data-close],[data-preview],[data-bt],[data-bt-off],[data-sim],[data-live],[data-sendall],[data-reset],[data-fill],[data-logout],[data-auth-tab],[data-reload],[data-ia-gen],[data-ia-pub],[data-hrfull],[data-hrclose],[data-add-slot],[data-del-slot],[data-partido],[data-pick],[data-golpe],[data-ppunto],[data-undo],[data-psaque],[data-pmodo],[data-pfin],[data-preabrir],[data-pset],[data-ia-local],[data-pia],[data-ajstep],[data-asextra],[data-gdel],[data-ptab],[data-bmes],[data-bt-all],[data-moneda],[data-sorteo-manual],[data-sacador],[data-saque-sigue],[data-oro-resta],[data-plado],[data-bienvenida-uno],[data-saque-par],[data-doble],[data-pborrar],[data-pborrar-ok],[data-oro-edit],[data-oro-fix],[data-pmail],[data-csv],[data-fc-unir],[data-fc-unir-ok],[data-live-unir-ok],[data-rpe],[data-rpe-atras],[data-rpe-saltar],[data-rpe-fin],[data-rpe-edit],[data-rpe-set],[data-zona],[data-act-sig],[data-act-ed],[data-act-add],[data-act-del],[data-act-ok],[data-act-paso],[data-act-fila],[data-grab-todas],[data-grab-ir],[data-asig],[data-aviso-ir],[data-aviso-no],[data-ctab],[data-ses-grupo],[data-rueda],[data-pago-ed],[data-pago-del],[data-aj-ed],[data-aj-del],[data-est-amb],[data-est-sort],[data-est-ver],[data-est-grupo-ir]');
   if (!t) { if (e.target.id === 'modal') closeModal(); return; }
   const d = t.dataset;
   if (t.tagName === 'A') e.preventDefault();
@@ -4029,8 +4095,12 @@ document.addEventListener('click', async e => {
   if (d.actSig !== undefined) return siguienteActividad();
   if (d.actEd) return modalActividadesFC(d.actEd);
   if (d.actOk !== undefined) return guardarActEd();
-  if (d.actDel !== undefined && ui.actEd) { ui.actEd.marcas.splice(+d.actDel, 1); return pintarActEd(); }
-  if (d.actAdd !== undefined && ui.actEd) { const E = ui.actEd, ult = E.marcas[E.marcas.length - 1]; const t = Math.min(E.T0 + E.dur * 1000, ult ? ult.t + 120000 : E.T0); E.marcas.push({ t, id: '', n: '', tipo: null }); return pintarActEd(); }
+  if (d.actDel !== undefined && ui.actEd) { ui.actEd.partes.splice(+d.actDel, 1); return pintarActEd(); }
+  if (d.actPaso && ui.actEd) { const [i, k, n] = d.actPaso.split(':'); ui.actEd.sel = +i; moverParte(+i, k, ui.actEd.partes[+i][k] + +n); pintarFilasAct(); return charts.chActEd?.update('none'); }
+  if (d.actFila !== undefined && ui.actEd) { ui.actEd.sel = +d.actFila; document.querySelectorAll('.act-fila').forEach((x, i) => x.classList.toggle('on', i === ui.actEd.sel)); return charts.chActEd?.update('none'); }
+  if (d.grabTodas !== undefined) { ui.grabTodas = !ui.grabTodas; return render(); }
+  if (d.grabIr !== undefined) return document.getElementById('grabaciones')?.scrollIntoView({ behavior: RM() ? 'auto' : 'smooth' });
+  if (d.actAdd !== undefined && ui.actEd) return anadirParte();
   if (d.fcUnir !== undefined) return modalUnirFC();
   if (d.fcUnirOk !== undefined) return unirFC();
   if (d.csv) return exportarCSV(d.csv);
@@ -4085,9 +4155,9 @@ document.addEventListener('change', e => {
   const eg = e.target.closest?.('[data-est-grupo]'); if (eg) { ui.estGrupo = eg.value; return render(); }
   const ea = e.target.closest?.('[data-est-alumno]'); if (ea) { ui.estAlumno = ea.value; return render(); }
   const as = e.target.closest?.('[data-act-sel]'); if (as) { if (as.value) cambiarActividad(as.value); return; }
-  const am = e.target.closest?.('[data-act-mk]'); if (am && ui.actEd) { const x = ui.actEd.lista.find(a => a.id === am.value), m = ui.actEd.marcas[+am.dataset.actMk]; if (m) Object.assign(m, x ? { id: x.id, n: x.n, tipo: x.tipo } : { id: '', n: '', tipo: null }); return pintarActEd(); }
+  const am = e.target.closest?.('[data-act-mk]'); if (am && ui.actEd) { const E = ui.actEd, i = +am.dataset.actMk, x = E.lista.find(a => a.id === am.value), p = E.partes[i]; if (p) Object.assign(p, x ? { id: x.id, n: x.n, tipo: x.tipo } : { id: '', n: '', tipo: null }); E.sel = i; return pintarActEd(); }
+  const ah = e.target.closest?.('[data-act-hora]'); if (ah && ui.actEd) { const [i, k] = ah.dataset.actHora.split(':'), v = ah.value.trim().match(/^(\d{1,3})(?:[:.,](\d{1,2}))?$/); ui.actEd.sel = +i; if (v) moverParte(+i, k, +v[1] * 60 + +(v[2] || 0)); else toast('Escribe el tiempo como minutos:segundos, por ejemplo 15:30'); pintarFilasAct(); return charts.chActEd?.update('none'); }
   const av = e.target.closest?.('[data-act-ver]'); if (av && ui.actEd) { ui.actEd.r = av.value; return pintarActEd(true); }
-  const ar = e.target.closest?.('[data-act-t]'); if (ar && ui.actEd) return pintarActEd();
   const cs = e.target.closest?.('[data-fc-sel]'); if (cs) { ui.fcSel = ui.fcSel || new Set(); if (cs.checked) ui.fcSel.add(cs.dataset.fcSel); else ui.fcSel.delete(cs.dataset.fcSel); return; }
   if (e.target.dataset?.reusar !== undefined && ui.plan && e.target.value !== '') { const fi = +e.target.dataset.reusar; const V = ui.plan.d.versiones[ui.plan.v]; const t = bibliotecaTareas(V.fases[fi].tipo)[+e.target.value]; if (t) { V.fases[fi].tareas.push(clon(t)); planSucio(); render(); toast('Tarea añadida'); } return; }
   if (e.target.id === 'waSel') {
@@ -4224,7 +4294,6 @@ async function onSubmit(f) {
   }
 }
 document.addEventListener('input', e => {
-  if (e.target.dataset?.actT !== undefined && ui.actEd) { const i = +e.target.dataset.actT, m = ui.actEd.marcas[i]; m.t = ui.actEd.T0 + +e.target.value * 1000; const l = document.querySelector(`[data-act-lbl="${i}"]`); if (l) l.textContent = mmss(+e.target.value); clearTimeout(ui.actEdT); ui.actEdT = setTimeout(() => pintarActEd(true), 60); return; }
   if (e.target.dataset?.p && ui.plan) { planEditar(e.target.dataset.p, e.target.value); if (e.target.tagName === 'TEXTAREA' && e.target.classList.contains('auto')) { e.target.style.height = 'auto'; e.target.style.height = (e.target.scrollHeight + 2) + 'px'; } return; }
   if (!ui.wa || !['waTxt', 'waNom'].includes(e.target.id)) return;
   if (e.target.id === 'waTxt') { ui.wa.texto = e.target.value; const pv = $('#waPrev'); if (pv) pv.textContent = waRellenar(ui.wa.texto, ui.wa.gid); } else ui.wa.nombre = e.target.value;
