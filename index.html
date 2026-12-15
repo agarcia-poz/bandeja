@@ -354,6 +354,15 @@
   .zred { position: absolute; left: 0; right: 0; top: 0; height: 7px; border-radius: 10px 10px 0 0; background: rgb(255 255 255 / .85); font-size: 0; }
   .zcel { border-radius: 6px; background: rgb(255 255 255 / .14); color: #fff; font-size: 11.5px; font-weight: 700; display: flex; align-items: flex-start; justify-content: flex-start; padding: 4px 6px; border: 2px solid transparent; transition: background-color var(--t-fast, .15s) ease; }
   .zcel:hover { background: rgb(255 255 255 / .26); } .zcel.on { background: rgb(var(--ball)); color: rgb(var(--ball-ink)); border-color: #fff; }
+  .hm1 { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 5px; border-radius: 12px; background: rgb(var(--turf) / .9); }
+  .hm1h { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  .hm1c { min-height: 54px; min-width: 0; border-radius: 6px; background: rgb(var(--surface)); border: 2px solid transparent; padding: 2px 4px 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .hm1z { font-size: 10px; line-height: 1.2; font-weight: 600; color: rgb(var(--muted)); }
+  .hm1r { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+  .hm1i { display: inline-block; font-size: 11px; font-weight: 800; line-height: 1.35; padding: 0 4px; border-radius: 5px; background: rgb(var(--surface)); }
+  .hm1n { font-size: 12px; font-weight: 800; line-height: 1.4; padding: 0 5px; border-radius: 5px; font-variant-numeric: tabular-nums; }
+  .hm1net { height: 6px; margin: 2px 0; border-radius: 3px; background: rgb(255 255 255 / .9); font-size: 0; }
+  .hm1l { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; font-size: 12px; color: rgb(var(--muted)); }
   .hmc { border-radius: 6px; display: grid; place-items: center; font-family: 'Saira Condensed', sans-serif; font-weight: 800; font-size: 18px; background: rgb(255 255 255 / .1); }
   /* Pantalla completa: nombre y % tan grandes como permita cada recuadro (se ajusta al tamaño del panel) */
   @supports (font-size: 1cqh) {
@@ -449,7 +458,7 @@ const S = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const KEY = 'bandeja-demo-v4';
+const KEY = 'bandeja-demo-v5';
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -604,6 +613,19 @@ function seedPartidos(st) {
   const golpe = () => GOLPES[Math.floor(r() * GOLPES.length)][0];
   /* FC de ejemplo: los errores llegan con el pulso algo más alto que los winners */
   const conFC = (m, ev) => { if (ev.tipo === 'p') return; if (r() < .8) ev.z = ev.tipo === 'w' ? [0, 1, 0, 1, 2, 3, 4, 5][Math.floor(r() * 8)] : [0, 1, 2, 3, 4, 5, 4, 5][Math.floor(r() * 8)]; ev.f = m.jugadores.map((p, q) => { const a = p.id && st.alumnos.find(x => x.id === p.id); return a ? Math.round(fcMaxTeo(a) * (.62 + r() * .22 + (ev.tipo === 'e' && ev.j === q ? .07 : 0))) : null; }); };
+  /* Hora de cada punto y una grabación del pulsómetro de cada alumno durante el partido (para el tiempo en cada zona de FC) */
+  const conTiempo = m => {
+    const ini = new Date(m.fecha + 'T19:00:00').getTime(); let t = ini;
+    m.eventos.forEach(ev => { t += 15000 + Math.floor(r() * 25000); ev.t = t; });
+    const n = Math.round((t - ini) / 1000) + 30;
+    m.jugadores.forEach((p, q) => { const a = p.id && st.alumnos.find(x => x.id === p.id); if (!a) return;
+      const anc = m.eventos.filter(ev => ev.f?.[q] != null).map(ev => [(ev.t - ini) / 1000, ev.f[q]]); if (!anc.length) return;
+      const fc = []; let k = 0;
+      for (let i = 0; i < n; i++) { while (k < anc.length - 1 && anc[k + 1][0] <= i) k++; const [x0, y0] = anc[k], [x1, y1] = anc[Math.min(k + 1, anc.length - 1)]; const y = i <= x0 || x1 === x0 ? y0 : y0 + (y1 - y0) * (i - x0) / (x1 - x0); fc.push(Math.round(y + (r() - .5) * 4)); }
+      const max = fcMaxTeo(a), z = [0, 0, 0, 0, 0]; fc.forEach(v => { const zz = zoneOf(v, max); if (zz) z[zz - 1]++; });
+      st.sesionesFC.push({ id: 'FM' + m.id + q, alumno: a.id, fecha: m.fecha, duracion: Math.max(1, Math.round(n / 60)), fcMed: Math.round(fc.reduce((x, y) => x + y, 0) / n), fcMax: Math.max(...fc), zonas: z.map(x => Math.round(x / 60)), kcal: Math.round(fc.reduce((x, v) => x + keytel(a, v), 0) / 60), fuente: 'Pulsómetro (partido de ejemplo)', tipo: 'partido', muestras: { hz: 1, t0: ini, fc, segs: [{ t0: ini, n }] } });
+    });
+  };
   const planes = [['G1', '1set', 6], ['G2', '3sets', 13], ['G3', '1set', 13], ['G1', '1set', 13], ['G2', '1set', 6]];
   planes.forEach(([gid, formato, dd], n) => {
     const miembros = st.alumnos.filter(a => a.grupo === gid);
@@ -617,7 +639,7 @@ function seedPartidos(st) {
       m.eventos.push(x < .42 ? { tipo: 'e', j, g: golpe(), par } : x < .7 ? { tipo: 'w', j: jw, g: golpe(), par } : { tipo: 'p', j: null, g: null, par });
       conFC(m, m.eventos[m.eventos.length - 1]);
     }
-    m.resultado = resultadoTxt(motor(m)); out.push(m);
+    m.resultado = resultadoTxt(motor(m)); conTiempo(m); out.push(m);
   });
   // Juegos tácticos de ejemplo: 2 vs 2 con saque tie-break y 2 vs 1 (3 rotaciones)
   [['G1', '2v2', 'tiebreak'], ['G2', '2v1', 'pareja']].forEach(([gid, modo, saque], n) => {
@@ -630,7 +652,7 @@ function seedPartidos(st) {
       const cand = jugsLado(m, s2, lado), j = cand[Math.floor(r() * cand.length)];
       const ev = tipo === 'p' ? { tipo: 'p', j: null, g: null, par } : { tipo, j, g: golpe(), par }; m.eventos.push(ev); conFC(m, ev);
     }
-    m.resultado = resultadoTxt(motor(m)); out.push(m);
+    m.resultado = resultadoTxt(motor(m)); conTiempo(m); out.push(m);
   });
   return out;
 }
@@ -1031,9 +1053,9 @@ function vAlumnoDetalle(id) {
     </div>
   </section>
   <section class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 class="text-2xl font-bold">Frecuencia cardíaca por sesión</h2><span class="text-[13px] text-muted">% sobre su FC máxima teórica</span></div><div class="h-64"><canvas id="chFC"></canvas></div></section>
-  ${(() => { const modoA = ui.amodo || 'partido'; const F = mediasPor(filasFC(), METRICAS_FC), Pm = mediasPor(filasPartidos(modoA), METRICAS_P); return `<section class="grid xl:grid-cols-2 gap-4">
+  ${(() => { const modoA = ui.amodo || 'partido'; const F = mediasPor(filasFC(), METRICAS_FC); return `<section class="grid xl:grid-cols-2 gap-4">
     <div class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-3">Pulsómetro frente a grupo y escuela</h2>${F.alumno(a.id) ? cmpTabla(METRICAS_FC, F.alumno(a.id), F.grupo(a.grupo), F.escuela, 'Alumno') : '<p class="text-muted">Sin sesiones con pulsómetro.</p>'}</div>
-    <div class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="text-2xl font-bold">${MODO_TXT[modoA]} frente a grupo y escuela</h2>${modoSeg(modoA)}</div>${Pm.alumno(a.id) ? cmpTabla(METRICAS_P, Pm.alumno(a.id), Pm.grupo(a.grupo), Pm.escuela, 'Alumno') : '<p class="text-muted">Sin datos registrados.</p>'}</div>
+    <div class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="text-2xl font-bold">${MODO_TXT[modoA]} frente a grupo y escuela</h2>${modoSeg(modoA)}</div>${cmpModos(modoA, a)}</div>
   </section>`; })()}
   <section class="grid lg:grid-cols-2 gap-4">
     <div class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2 flex flex-wrap items-center justify-between gap-2"><h2 class="text-2xl font-bold">Sesiones registradas</h2>${ss.length > 1 ? `<button class="btn btn-ghost !py-1.5 text-[13px]" data-fc-unir title="Marca dos o más sesiones del mismo día">Unir sesiones marcadas</button>` : ''}</div><table class="data min-w-[600px]"><thead><tr><th class="w-8"></th><th>Fecha</th><th>Media</th><th>Máx.</th><th>Zonas</th><th>kcal</th><th title="Esfuerzo percibido (1-10) y carga sRPE (RPE × min)">RPE</th></tr></thead><tbody>
@@ -1041,8 +1063,8 @@ function vAlumnoDetalle(id) {
     <div class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2"><h2 class="text-2xl font-bold">Pagos</h2></div><table class="data min-w-[460px]"><thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th class="text-right">Importe</th><th class="w-10"><span class="sr-only">Editar</span></th></tr></thead><tbody>
       ${pagos.map(p => `<tr><td>${fmtDate(p.fecha)}</td><td>${conceptoTxt(p)}${p.clases ? `<div class="text-[12px] text-muted">+${p.clases} ${p.clases === 1 ? 'clase' : 'clases'}</div>` : ''}</td><td>${p.metodo}</td><td class="text-right num text-lg font-bold">${fmtEur(p.importe)}</td><td><button class="ibtn" data-pago-ed="${p.id}" aria-label="Editar el pago del ${fmtDate(p.fecha)}" title="Editar">✎</button></td></tr>`).join('') || '<tr><td colspan="5" class="text-muted">Sin pagos registrados.</td></tr>'}</tbody></table></div>
   </section>
-  ${vFisioAlumno(a.id)}
-  ${vMapaAlumno(a.id, ui.amodo || 'todo')}
+  ${vFisioAlumno(a.id, ui.amodo || 'partido')}
+  ${vMapaAlumno(a.id, ui.amodo || 'partido')}
   ${vGolpeosAlumno(a)}
   ${vActividadesAlumno(a)}
   ${vPerfilGolpes(a.id)}
@@ -1069,7 +1091,7 @@ function iaPanel(a) {
   </section>`;
 }
 function zoneBar(z) { const tot = z.reduce((s, x) => s + x, 0) || 1; return `<div class="zbar" title="${z.map((m, i) => `Z${i + 1}: ${m} min`).join(' · ')}">${z.map((m, i) => `<span class="z${i + 1}" style="width:${m / tot * 100}%"></span>`).join('')}</div>`; }
-function afterAlumnoDetalle(id) { fcChart('chFC', id); fisioChart(id); golpeosChart(id); actividadesChart(id); }
+function afterAlumnoDetalle(id) { fcChart('chFC', id); fisioChart(id, ui.amodo || 'partido'); golpeosChart(id); actividadesChart(id); }
 function fcChart(canvasId, id) {
   const a = alumno(id); const ss = sesionesDe(id);
   const M = mediasPor(filasFC(), METRICAS_FC); const gm = M.grupo(a.grupo).med, em = M.escuela.med;
@@ -2486,8 +2508,9 @@ function statsDe(m, set = null) {
     const id = m.jugadores[j]?.id, al = id ? alumno(id) : null, fmax = al ? fcMaxTeo(al) : null;
     const fcs = fmax ? P.filter(p => p.ev.j === j && (p.ev.tipo === 'w' || p.ev.tipo === 'e')).map(p => ({ t: p.ev.tipo, v: fcEvento(m, p.ev, j) })).filter(x => x.v != null) : [];
     const zf = Array.from({ length: 6 }, () => ({ w: 0, e: 0 })); fcs.forEach(x => { zf[zoneOf(x.v, fmax)][x.t]++; });
+    const tz = fcs.length ? tiempoZonasFC(m, j, P.map(p => p.ev.t)) : null;   // segundos en cada zona de FC entre el primer y el último punto
     const fcW = fcs.some(x => x.t === 'w') ? media(fcs.filter(x => x.t === 'w').map(x => x.v / fmax)) : null, fcE = fcs.some(x => x.t === 'e') ? media(fcs.filter(x => x.t === 'e').map(x => x.v / fmax)) : null;
-    return { j, k, won: wonJ, lost: lostJ, enf, win, ge, gw, gEnf: topGolpe(ge), gWin: topGolpe(gw), fcW, fcE, nFcW: fcs.filter(x => x.t === 'w').length, nFcE: fcs.filter(x => x.t === 'e').length, zf: fcs.length ? zf : null,
+    return { j, k, won: wonJ, lost: lostJ, enf, win, ge, gw, gEnf: topGolpe(ge), gWin: topGolpe(gw), fcW, fcE, nFcW: fcs.filter(x => x.t === 'w').length, nFcE: fcs.filter(x => x.t === 'e').length, zf: fcs.length ? zf : null, tz,
       srvN: srv.length, srvW, pctSrv: srv.length ? srvW / srv.length : null, sgN: sg.length, sgW, oroRN: oroR.length, oroRW, oroRL: oroR.length - oroRW, pctOroR: oroR.length ? oroRW / oroR.length : null, pctEnf: lostJ ? enf / lostJ : null, pctWin: wonJ ? win / wonJ : null, pctOro: pk.pctOro ?? null, pctBreak: pk.pctBreak ?? null, ppj: pk.ppj ?? null, indice: pk.indice ?? null,
       dif: win - enf, pctPts: mios.length ? wonJ / mios.length : null, pctSvPar: pk.pctSv ?? null, pctRsPar: pk.pctRs ?? null, pctHold: pk.svJ ? pk.held / pk.svJ : null };
   });
@@ -2532,6 +2555,13 @@ function cmpTabla(metricas, yo, grp, esc, etiquetaYo = 'Tú') {
     ${metricas.map(([k, l, f, low]) => `<tr><td>${l}</td><td class="text-right num text-lg font-bold">${yo?.[k] == null ? '—' : f(yo[k])} ${sig(k, low, yo?.[k], grp?.[k])}</td><td class="text-right tnum">${grp?.[k] == null ? '—' : f(grp[k])}</td><td class="text-right tnum">${esc?.[k] == null ? '—' : f(esc[k])}</td></tr>`).join('')}
   </tbody></table></div><p class="text-[12.5px] text-muted mt-2">▲ mejor que la media de su grupo · ▼ peor. En FC media y máxima no hay mejor ni peor: depende del objetivo de la sesión.</p>`;
 }
+/* Alumno frente a su grupo y la escuela: partidos con partidos y juegos tácticos con juegos tácticos, nunca mezclados.
+   En «Conjunto» salen las dos tablas, cada una con sus propias medias. */
+function cmpModos(modo, a, etiqueta = 'Alumno') {
+  const L = MODOS(modo);
+  return L.map(md => { const Pm = mediasPor(filasPartidos(md), METRICAS_P), yo = Pm.alumno(a.id);
+    return `<div class="min-w-0 ${L.length > 1 ? 'mt-5 first:mt-0' : ''}">${L.length > 1 ? `<h3 class="text-lg font-bold mb-1">${MODO_TXT[md]}</h3>` : ''}${yo ? cmpTabla(METRICAS_P, yo, Pm.grupo(a.grupo), Pm.escuela, etiqueta) : `<p class="text-muted">Sin ${md === 'tactico' ? 'juegos tácticos' : 'partidos'} registrados.</p>`}</div>`; }).join('');
+}
 
 /* ==========================================================
    ESTADÍSTICAS: un alumno, un grupo o toda la escuela
@@ -2540,9 +2570,9 @@ function resumenAlumno(a, FP, FT) {
   const as = asistenciaDe(a.id), ss = sesionesDe(a.id).filter(s => s.tipo !== 'partido'), max = fcMaxTeo(a), G = golpeosAlumno(a);
   const fp = FP.filter(f => f.alumno === a.id), ft = FT.filter(f => f.alumno === a.id);
   return { id: a.id, nombre: a.nombre, grupo: a.grupo, asis: as.tot ? as.pres / as.tot : null, nFC: ss.length, min: ss.reduce((t, s) => t + s.duracion, 0), fcm: media(ss.map(s => s.fcMed / max)), tr: media(ss.map(s => etrimp(s.zonas))), rpe: media(ss.map(s => s.rpe ?? null)), golpes: G.lista.length ? G.total : null,
-    par: fp.length, tac: ft.length, win: media(fp.map(f => f.pctWin)), enf: media(fp.map(f => f.pctEnf)), fcE: media([...fp, ...ft].map(f => f.fcE ?? f.fcEnf ?? null)) };
+    par: fp.length, tac: ft.length, win: media(fp.map(f => f.pctWin)), enf: media(fp.map(f => f.pctEnf)), fcE: media(fp.map(f => f.fcE ?? f.fcEnf ?? null)) };   // solo partidos: los juegos tácticos no se mezclan
 }
-const COLS_EST = [['nombre', 'Alumno', null], ['asis', 'Asistencia', v => pct(v)], ['nFC', 'Sesiones FC', v => v], ['fcm', 'FC media', v => pct(v)], ['tr', 'eTRIMP/sesión', v => Math.round(v)], ['rpe', 'RPE', v => dec(v, 1)], ['golpes', 'Golpeos', v => v.toLocaleString('es-ES')], ['par', 'Partidos', v => v], ['tac', 'Juegos tácticos', v => v], ['win', '% winners', v => pct(v)], ['enf', '% errores', v => pct(v)], ['fcE', 'FC en errores', v => pct(v)]];
+const COLS_EST = [['nombre', 'Alumno', null], ['asis', 'Asistencia', v => pct(v)], ['nFC', 'Sesiones FC', v => v], ['fcm', 'FC media', v => pct(v)], ['tr', 'eTRIMP/sesión', v => Math.round(v)], ['rpe', 'RPE', v => dec(v, 1)], ['golpes', 'Golpeos', v => v.toLocaleString('es-ES')], ['par', 'Partidos', v => v], ['tac', 'Juegos tácticos', v => v], ['win', '% winners', v => pct(v)], ['enf', '% errores', v => pct(v)], ['fcE', 'FC en errores (partidos)', v => pct(v)]];
 function vEstadisticas() {
   const amb = ui.estAmb || 'escuela', grupos = state.grupos, als = reales();
   if (!ui.estGrupo || !grupo(ui.estGrupo).id) ui.estGrupo = grupos[0]?.id; if (!ui.estAlumno || !alumno(ui.estAlumno)) ui.estAlumno = als[0]?.id;
@@ -2557,13 +2587,13 @@ function vEstadisticas() {
   return cab + ctr + vEstGrupo(lista, amb === 'escuela' ? null : ui.estGrupo);
 }
 function vEstAlumno(a) {
-  const FP = filasPartidos('partido'), FT = filasPartidos('tactico'), R = resumenAlumno(a, FP, FT), F = mediasPor(filasFC(), METRICAS_FC), Pm = mediasPor(filasPartidos(ui.amodo || 'partido'), METRICAS_P), modo = ui.amodo || 'partido';
+  const FP = filasPartidos('partido'), FT = filasPartidos('tactico'), R = resumenAlumno(a, FP, FT), F = mediasPor(filasFC(), METRICAS_FC), modo = ui.amodo || 'partido';
   const f = (v, fn) => v == null ? '—' : fn(v);
   return `<section class="grid grid-cols-2 lg:grid-cols-4 gap-3">${stat('Asistencia', f(R.asis, pct), `${asistenciaDe(a.id).pres} clases`)}${stat('Sesiones de pulsómetro', R.nFC, `${R.min} min registrados`)}${stat('FC media', f(R.fcm, pct), `eTRIMP medio ${f(R.tr, Math.round)}`)}${stat('Esfuerzo (RPE)', f(R.rpe, v => dec(v, 1)), 'media de sus valoraciones')}${stat('Golpeos', f(R.golpes, v => v.toLocaleString('es-ES')), 'acumulados')}${stat('Partidos', R.par, `${R.tac} juegos tácticos`)}${stat('% winners', f(R.win, pct), 'en partidos')}${stat('% errores', f(R.enf, pct), 'en partidos')}</section>
   <section class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 class="text-2xl font-bold">Frecuencia cardíaca por sesión</h2><span class="text-[13px] text-muted">% sobre su FC máxima teórica</span></div><div class="h-64"><canvas id="chFC"></canvas></div></section>
   <section class="grid xl:grid-cols-2 gap-4"><div class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-3">Pulsómetro frente a grupo y escuela</h2>${F.alumno(a.id) ? cmpTabla(METRICAS_FC, F.alumno(a.id), F.grupo(a.grupo), F.escuela, 'Alumno') : '<p class="text-muted">Sin sesiones con pulsómetro.</p>'}</div>
-    <div class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="text-2xl font-bold">${MODO_TXT[modo]} frente a grupo y escuela</h2>${modoSeg(modo)}</div>${Pm.alumno(a.id) ? cmpTabla(METRICAS_P, Pm.alumno(a.id), Pm.grupo(a.grupo), Pm.escuela, 'Alumno') : '<p class="text-muted">Sin datos registrados.</p>'}</div></section>
-  ${vActividadesAlumno(a)}${vGolpeosAlumno(a)}${vFisioAlumno(a.id)}${vMapaAlumno(a.id, modo)}${vPerfilGolpes(a.id)}`;
+    <div class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="text-2xl font-bold">${MODO_TXT[modo]} frente a grupo y escuela</h2>${modoSeg(modo)}</div>${cmpModos(modo, a)}</div></section>
+  ${vActividadesAlumno(a)}${vGolpeosAlumno(a)}${vFisioAlumno(a.id, modo)}${vMapaAlumno(a.id, modo)}${vPerfilGolpes(a.id)}`;
 }
 function vEstGrupo(lista, gid) {
   const FP = filasPartidos('partido'), FT = filasPartidos('tactico'), R = lista.map(a => resumenAlumno(a, FP, FT)), ids = lista.map(a => a.id), f = (v, fn) => v == null ? '—' : fn(v);
@@ -2585,14 +2615,14 @@ function vEstGrupo(lista, gid) {
     ${state.grupos.map(g => { const r = R.filter(x => x.grupo === g.id); if (!r.length) return ''; const gg = r.filter(x => x.golpes != null), pg = Pm.grupo(g.id); return `<tr class="click" data-est-grupo-ir="${g.id}"><td class="font-semibold">${esc(g.nombre)}</td><td class="text-right tnum">${r.length}</td><td class="text-right tnum">${f(media(r.map(x => x.asis)), pct)}</td><td class="text-right tnum">${f(media(r.map(x => x.fcm)), pct)}</td><td class="text-right tnum">${f(media(r.map(x => x.tr)), Math.round)}</td><td class="text-right tnum">${f(media(r.map(x => x.rpe)), v => dec(v, 1))}</td><td class="text-right tnum">${gg.length ? Math.round(gg.reduce((t, x) => t + x.golpes, 0) / gg.length) : '—'}</td><td class="text-right tnum">${f(pg.pctWin, pct)}</td><td class="text-right tnum">${f(pg.pctEnf, pct)}</td></tr>`; }).join('')}</tbody></table></section>`}
   ${Object.keys(gd).length ? `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-2">Golpeos por tipo de golpe</h2><div class="flex flex-wrap gap-2">${Object.entries(gd).sort((x, y) => y[1] - x[1]).map(([c, v]) => `<span class="chip chip-neutral !py-1.5 !px-3 !text-[13.5px]"><b class="mr-1">${esc(c)}</b>${esc(GOLPE_TN[c] || '')} · ${v.toLocaleString('es-ES')} <span class="text-muted ml-1">(${pct(v / golpes)})</span></span>`).join('')}</div></section>` : ''}
   ${vActividadesAlumno(lista, `Frecuencia cardíaca por actividad ${quien}`)}
-  ${vFisioAlumno(null, fisioVarios(ids), `Corazón y táctica ${quien}`)}
-  ${vMapaAlumno(ids, ui.amodo || 'todo', `Mapa de calor ${quien}`)}`;
+  ${vFisioAlumno(ids, ui.amodo || 'partido', `Corazón y táctica ${quien}`, true)}
+  ${vMapaAlumno(ids, ui.amodo || 'partido', `Mapa de calor ${quien}`)}`;
 }
 function afterEstadisticas() {
   const amb = ui.estAmb || 'escuela';
-  if (amb === 'alumno') { const id = ui.estAlumno; fcChart('chFC', id); fisioChart(id); golpeosChart(id); actividadesChart(id); return; }
+  if (amb === 'alumno') { const id = ui.estAlumno; fcChart('chFC', id); fisioChart(id, ui.amodo || 'partido'); golpeosChart(id); actividadesChart(id); return; }
   const lista = reales().filter(a => amb === 'escuela' || a.grupo === ui.estGrupo), ids = lista.map(a => a.id);
-  fisioChart(null, fisioVarios(ids)); actividadesChart(ids);
+  fisioChart(ids, ui.amodo || 'partido'); actividadesChart(ids);
   const sem = {}, add = (d, k, v) => { if (d > TODAY_ISO || d < SEASON_START) return; const w = weekKey(d); (sem[w] = sem[w] || { g: 0, t: 0, n: 0 })[k] += v; if (k === 't') sem[w].n++; };
   lista.forEach(a => { golpeosAlumno(a).lista.forEach(x => add(x.fecha, 'g', x.t)); sesionesDe(a.id).filter(s => s.tipo !== 'partido').forEach(s => add(s.fecha, 't', etrimp(s.zonas))); });
   const W = Object.keys(sem).sort(); if (!W.length) return;
@@ -2629,17 +2659,17 @@ function exportarCSV(tipo) {
 /* ---------- Vistas de partidos ---------- */
 function vPartidos() {
   const lista = [...(state.partidos || [])].sort((a, b) => (b.fecha + b.creado).localeCompare(a.fecha + a.creado));
-  const modoM = ui.amodo || 'partido'; const M = mediasPor(filasPartidos(modoM), METRICAS_P);
+  const modoM = ui.amodo || 'partido'; const ML = MODOS(modoM).map(md => ({ md, M: mediasPor(filasPartidos(md), METRICAS_P) }));
   return pageHead('Marcador', 'Partidos y juegos tácticos punto a punto: cada winner o error no forzado suma el punto a la pareja que corresponde y alimenta las estadísticas de cada jugador.', `<button class="btn btn-primary" data-open="partido" data-modo="partido">Nuevo partido</button><button class="btn btn-ghost" data-open="partido" data-modo="tactico">Nuevo juego táctico</button>${lista.length ? `<button class="btn btn-ghost" data-csv="eventos" title="Todos los puntos con golpe, jugador y frecuencia cardíaca">Exportar puntos (CSV)</button>` : ''}`) + `
   ${lista.length ? `<div class="panel scroll-x"><table class="data min-w-[680px]"><thead><tr><th>Fecha</th><th>Tipo</th><th>Pareja 1</th><th>Pareja 2</th><th>Resultado</th><th>Estado</th></tr></thead><tbody>
     ${lista.map(m => { const st = motor(m); const rp = registradoPor(m); return `<tr class="click" data-partido="${m.id}"><td>${fmtDate(m.fecha)}</td><td>${esTactico(m) ? 'Juego táctico' : m.tipo === 'clase' ? 'Clase' : 'Partido'}${rp ? `<div class="text-[12px] text-muted">Registrado por ${esc(rp)}</div>` : ''}</td>${esT21(m) ? `<td colspan="2">${esc(vsTxt(m))}</td>` : `<td class="${st.fin && st.ganador === 0 ? 'font-bold' : ''}">${esc(nombrePar(m, 0))}</td><td class="${st.fin && st.ganador === 1 ? 'font-bold' : ''}">${esc(nombrePar(m, 1))}</td>`}<td class="num text-lg font-bold">${resultadoTxt(st)}</td><td>${m.estado === 'terminado' ? '<span class="chip chip-neutral">Terminado</span>' : '<span class="chip chip-ok">En juego</span>'}</td></tr>`; }).join('')}
   </tbody></table></div>` : `<div class="panel p-6"><h2 class="text-2xl font-bold">Aún no hay nada marcado</h2><p class="text-muted mt-1 max-w-xl">Elige las dos parejas y empieza a marcar. Puedes registrar partidos y juegos tácticos de clase.</p><div class="flex flex-wrap gap-2 mt-3"><button class="btn btn-primary" data-open="partido" data-modo="partido">Nuevo partido</button><button class="btn btn-ghost" data-open="partido" data-modo="tactico">Nuevo juego táctico</button></div></div>`}
-  ${vParejas()}
-  ${M.nEscuela ? `<section class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-1"><h2 class="text-2xl font-bold">Medias por grupo · ${MODO_TXT[modoM]}</h2>${modoSeg(modoM)}</div><p class="text-[13px] text-muted mb-3">Media de cada alumno en todos sus partidos, agrupada. Los juegos tácticos se cuentan aparte porque sus winners y errores no son comparables a los de un partido; «Conjunto» los junta.</p>
-    <div class="scroll-x"><table class="data min-w-[720px]"><thead><tr><th>Grupo</th><th class="text-right">Alumnos</th>${METRICAS_P.map(x => `<th class="text-right">${x[1]}</th>`).join('')}</tr></thead><tbody>
+  ${vParejas(modoM)}
+  ${ML.some(x => x.M.nEscuela) ? `<section class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-1"><h2 class="text-2xl font-bold">Medias por grupo · ${MODO_TXT[modoM]}</h2>${modoSeg(modoM)}</div><p class="text-[13px] text-muted mb-3">Media de cada alumno en todos sus partidos, agrupada. Los juegos tácticos se calculan siempre aparte porque sus winners y errores no son comparables a los de un partido; «Conjunto» enseña las dos tablas, cada una con sus propias medias.</p>
+    ${ML.map(({ md, M }) => `${ML.length > 1 ? `<h3 class="text-lg font-bold mt-4 mb-1">${MODO_TXT[md]}</h3>` : ''}${M.nEscuela ? `<div class="scroll-x"><table class="data min-w-[720px]"><thead><tr><th>Grupo</th><th class="text-right">Alumnos</th>${METRICAS_P.map(x => `<th class="text-right">${x[1]}</th>`).join('')}</tr></thead><tbody>
     ${state.grupos.filter(g => M.nGrupo(g.id)).map(g => { const v = M.grupo(g.id); return `<tr><td class="font-semibold">${esc(g.nombre)}</td><td class="text-right tnum">${M.nGrupo(g.id)}</td>${METRICAS_P.map(([k, , f]) => `<td class="text-right tnum">${v[k] == null ? '—' : f(v[k])}</td>`).join('')}</tr>`; }).join('')}
     <tr><td class="font-bold">Escuela</td><td class="text-right tnum font-bold">${M.nEscuela}</td>${METRICAS_P.map(([k, , f]) => `<td class="text-right tnum font-bold">${M.escuela[k] == null ? '—' : f(M.escuela[k])}</td>`).join('')}</tr>
-    </tbody></table></div></section>` : ''}`;
+    </tbody></table></div>` : `<p class="text-muted text-[13.5px]">Sin ${md === 'tactico' ? 'juegos tácticos' : 'partidos'} registrados.</p>`}`).join('')}</section>` : ''}`;
 }
 
 const modoSeg = modo => `<div class="inline-flex bg-surface2 rounded-full p-1 text-[14px] font-semibold self-start flex-wrap" role="tablist">${[['partido', 'Partidos'], ['tactico', 'Juegos tácticos'], ['todo', 'Conjunto']].map(([k, l]) => `<button class="px-4 py-1.5 rounded-full whitespace-nowrap ${modo === k ? 'bg-court text-courtink' : 'text-muted'}" role="tab" aria-selected="${modo === k}" data-amodo="${k}">${l}</button>`).join('')}</div>`;
@@ -2769,21 +2799,82 @@ function resumenZonas(Z) {
   if (red >= 4 && fondo >= 4) { const er = (Z.e[0] + Z.e[1]) / red, ef = (Z.e[4] + Z.e[5]) / fondo; out.push(`En la red el ${pct(er)} de sus puntos decisivos son errores; desde el fondo, el ${pct(ef)}.`); }
   return out;
 }
-function vMapaPartido(m, S, sel) {
-  const P = S.st.puntos.filter(p => sel == null || p.set === sel);
-  const js = S.jug.map(x => ({ x, Z: cuentaZonas(P.filter(p => p.ev.j === x.j).map(p => p.ev)) })).filter(o => o.Z.n);
-  if (!js.length) return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Mapa de calor</h2><p class="text-[13.5px] text-muted max-w-2xl">Al marcar un winner o un error, toca primero la zona de la pista desde la que se golpeó (red, media o fondo, lado de derecha o de revés) y después el golpe. Aquí verás de dónde salen los winners y los errores de cada jugador.</p></section>`;
-  return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Mapa de calor</h2><p class="text-[13px] text-muted mb-3">Desde qué zona de su media pista golpea cada jugador sus winners y sus errores no forzados (la red, arriba).</p>
-    <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">${js.map(({ x, Z }) => `<div class="min-w-0"><div class="font-semibold mb-2">${esc(nombreJ(m, x.j))}</div><div class="grid grid-cols-2 gap-3">${mapaCalor(Z.w, 'w', 'Winners')}${mapaCalor(Z.e, 'e', 'Errores')}</div>${resumenZonas(Z).map(t => `<p class="text-[13px] text-muted mt-2">${esc(t)}</p>`).join('')}</div>`).join('')}</div></section>`;
+/* ---------- Un único mapa de calor para todos los jugadores ----------
+   La pista entera: pareja 1 (o el dúo) abajo y pareja 2 (o el solitario) arriba, con la red en medio. Cada zona de cada media pista
+   es la de quien golpea (ev.z: red/media/fondo × revés/derecha). El lado de cada jugador (derecha o revés) se deduce de su posición
+   en la pareja (el primero de cada pareja juega en la derecha) y en 2 vs 1, del lado desde el que golpea más cuando está en el dúo.
+   Su lado va sombreado con su color y un borde propio (continuo, discontinuo, de puntos o doble), y cada golpe lleva sus iniciales. */
+const JUG_COL = ['#2563EB', '#EA580C', '#7C3AED', '#0F766E'], JUG_BORDE = ['solid', 'dashed', 'dotted', 'double'], JUG_BORDE_TXT = ['borde continuo', 'borde discontinuo', 'borde de puntos', 'borde doble'];
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgbaHex = (h, a) => `rgba(${hexRgb(h).join(',')},${a})`;
+const mezclaHex = (h, a, base = '#FFFFFF') => { const b = hexRgb(base); return '#' + hexRgb(h).map((c, i) => Math.round(b[i] + (c - b[i]) * a).toString(16).padStart(2, '0')).join(''); };
+const LADO_TXT = c => c == null ? 'toda la media pista' : c ? 'derecha' : 'revés';
+function inicialesJ(m) {
+  const ini = idxJ(m).map(j => { const p = String(nombreJ(m, j)).trim().split(/\s+/); return ((p[0]?.[0] || '') + (p[1]?.[0] || p[0]?.[1] || '')).toUpperCase() || `J${j + 1}`; });
+  return ini.map((x, j) => ini.filter(y => y === x).length > 1 ? x + (j + 1) : x);
 }
-function vMapaAlumno(id, modo = 'todo', titulo = 'Mapa de calor') {
-  const evs = [], ids = new Set(Array.isArray(id) ? id : [id]);
-  (state.partidos || []).forEach(m => { if (modo !== 'todo' && (esTactico(m) ? 'tactico' : 'partido') !== modo) return; m.jugadores.forEach((x, j) => { if (x?.id && ids.has(x.id)) m.eventos.forEach(ev => { if (ev.j === j) evs.push(ev); }); }); });
-  const Z = cuentaZonas(evs);
-  if (!Z.n) return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">${titulo}</h2><p class="text-[13.5px] text-muted max-w-2xl">Se rellena cuando al marcar un winner o un error se indica la zona de la pista desde la que se golpeó.</p></section>`;
-  return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">${titulo}</h2><p class="text-[13px] text-muted mb-3">De dónde salen los winners y los errores no forzados (${MODO_TXT[modo].toLowerCase()}). La red está arriba.</p>
-    <div class="grid sm:grid-cols-[auto_1fr] gap-5 items-start"><div class="grid grid-cols-2 gap-4 max-w-[440px]">${mapaCalor(Z.w, 'w', 'Winners')}${mapaCalor(Z.e, 'e', 'Errores')}</div>
-    <div class="min-w-0 scroll-x"><table class="data min-w-[300px]"><thead><tr><th>Zona</th><th class="text-right">Winners</th><th class="text-right">Errores</th><th class="text-right">% errores</th></tr></thead><tbody>${ZONAS_P.map((n, k) => ({ n, w: Z.w[k], e: Z.e[k] })).filter(r => r.w + r.e).map(r => `<tr><td>${esc(r.n)}</td><td class="text-right tnum text-ok">${r.w}</td><td class="text-right tnum text-bad">${r.e}</td><td class="text-right num text-lg font-bold">${pct(r.e / (r.w + r.e))}</td></tr>`).join('')}</tbody></table>${resumenZonas(Z).map(t => `<p class="text-[13px] text-muted mt-2">${esc(t)}</p>`).join('')}</div></div></section>`;
+function datosMapa(m, P) {
+  const t21 = esT21(m), J = idxJ(m), ini = inicialesJ(m);
+  const C = [0, 1].map(() => [0, 1, 2].map(() => [{}, {}]));   // C[mitad][fila][columna][jugador] = { w, e }; mitad 0 = abajo, columna 1 = derecha
+  const tot = J.map(() => ({ w: 0, e: 0 })), duo = J.map(() => [0, 0]); let mx = 1;
+  P.forEach(p => { const ev = p.ev; if (ev.j == null || ev.z == null || (ev.tipo !== 'w' && ev.tipo !== 'e')) return; const h = ladoP(p, ev.j); if (h == null) return;
+    const f = ev.z >> 1, c = ev.z % 2, x = C[h][f][c][ev.j] = C[h][f][c][ev.j] || { w: 0, e: 0 }; x[ev.tipo]++; mx = Math.max(mx, x[ev.tipo]); tot[ev.j][ev.tipo]++; if (t21 && h === 0) duo[ev.j][c]++; });
+  const lado = J.map(j => !t21 ? (j % 2 === 0 ? 1 : 0) : duo[j][0] === duo[j][1] ? null : duo[j][1] > duo[j][0] ? 1 : 0);
+  const duenos = [0, 1].map(h => [0, 1].map(c => t21 ? (h === 0 ? J.filter(j => lado[j] === c) : []) : J.filter(j => parDe(j) === h && lado[j] === c)));
+  // Cuántos de sus winners y errores con zona salen de su lado
+  const suyo = J.map(j => { let n = 0, s = 0; [0, 1].forEach(h => [0, 1, 2].forEach(f => [0, 1].forEach(c => { const x = C[h][f][c][j]; if (!x) return; const k = x.w + x.e; n += k; if (lado[j] != null && c === lado[j] && (t21 ? h === 0 : h === parDe(j))) s += k; }))); return { n, s }; });
+  return { t21, J, ini, C, tot, lado, duenos, suyo, mx, n: tot.reduce((t, x) => t + x.w + x.e, 0) };
+}
+const mitadTxt = (D, h) => D.t21 ? (h ? 'Solitario' : 'Dúo') : `Pareja ${h + 1}`;
+const filasMitad = h => h ? [2, 1, 0] : [0, 1, 2];   // la de arriba se ve desde enfrente: fondo arriba, red junto a la red
+const colsMitad = h => h ? [1, 0] : [0, 1];          // y su derecha queda a nuestra izquierda
+function vMapaUnico(m, D, yo = null) {
+  const pill = (v, t) => { if (!v) return ''; const a = .2 + .8 * v / D.mx; return `<span class="hm1n" style="background:rgb(var(${t === 'w' ? '--ok' : '--bad'}) / ${a.toFixed(2)});color:${a > .7 ? '#fff' : 'rgb(var(--ink))'}" title="${v} ${t === 'w' ? (v === 1 ? 'winner' : 'winners') : (v === 1 ? 'error no forzado' : 'errores no forzados')}">${t === 'w' ? '✓' : '✗'}${v}</span>`; };
+  const ficha = j => `<span class="hm1i" style="border:2px ${JUG_BORDE[j]} ${JUG_COL[j]};color:${JUG_COL[j]}">${esc(D.ini[j])}</span>`;
+  const celda = (h, f, c) => { const own = D.duenos[h][c], o = own.length === 1 ? own[0] : null, xs = D.J.filter(j => D.C[h][f][c][j]);
+    const z = `${FILAS_P[f]} · ${c ? 'derecha' : 'revés'}`;
+    const desc = `${mitadTxt(D, h)}, ${z.toLowerCase()}${o != null ? `, lado de ${nombreJ(m, o)}` : ''}: ${xs.length ? xs.map(j => `${nombreJ(m, j)} ${D.C[h][f][c][j].w} winners y ${D.C[h][f][c][j].e} errores`).join('; ') : 'sin golpes'}`;
+    return `<div class="hm1c" role="listitem" aria-label="${esc(desc)}" style="${o != null ? `background:linear-gradient(${rgbaHex(JUG_COL[o], .2)},${rgbaHex(JUG_COL[o], .2)}),rgb(var(--surface));border:2px ${JUG_BORDE[o]} ${JUG_COL[o]}` : ''}"><span class="hm1z" aria-hidden="true">${z}</span>${xs.map(j => `<span class="hm1r ${yo === j ? 'font-bold' : ''}" aria-hidden="true">${ficha(j)}${pill(D.C[h][f][c][j].w, 'w')}${pill(D.C[h][f][c][j].e, 'e')}</span>`).join('')}</div>`; };
+  const etiquetas = h => D.t21 && h === 1 ? `<div class="hm1l"><span class="col-span-2 text-center">Solitario · toda la media pista (cambia en cada ronda)</span></div>`
+    : `<div class="hm1l">${colsMitad(h).map(c => `<span class="${c === colsMitad(h)[1] ? 'text-right' : ''}">${D.duenos[h][c].length ? D.duenos[h][c].map(j => `${ficha(j)} `).join('') : ''}${c ? 'Derecha' : 'Revés'}</span>`).join('')}</div>`;
+  const mitad = h => `<div class="hm1h" role="list" aria-label="${mitadTxt(D, h)}">${filasMitad(h).map(f => colsMitad(h).map(c => celda(h, f, c)).join('')).join('')}</div>`;
+  return `<figure class="flex flex-col items-center gap-1.5 min-w-0 w-full max-w-[440px]"><figcaption class="sr-only">Mapa de calor de la pista entera: ${mitadTxt(D, 1).toLowerCase()} arriba, ${mitadTxt(D, 0).toLowerCase()} abajo y la red en medio.</figcaption>
+    <div class="text-[12.5px] font-semibold text-muted">${mitadTxt(D, 1)} · fondo</div>${etiquetas(1)}
+    <div class="hm1">${mitad(1)}<div class="hm1net" aria-hidden="true">red</div>${mitad(0)}</div>
+    ${etiquetas(0)}<div class="text-[12.5px] font-semibold text-muted">${mitadTxt(D, 0)} · fondo</div></figure>`;
+}
+function vMapaPartido(m, S, sel) {
+  const P = S.st.puntos.filter(p => sel == null || p.set === sel), D = datosMapa(m, P);
+  if (!D.n) return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Mapa de calor</h2><p class="text-[13.5px] text-muted max-w-2xl">Al marcar un winner o un error, toca primero la zona de la pista desde la que se golpeó (red, media o fondo, lado de derecha o de revés) y después el golpe. Aquí verás de dónde salen los winners y los errores de todos los jugadores en una sola pista.</p></section>`;
+  const leyenda = D.J.filter(j => D.tot[j].w + D.tot[j].e).map(j => { const Z = cuentaZonas(P.filter(p => p.ev.j === j).map(p => p.ev)), u = D.suyo[j];
+    return `<li class="min-w-0"><div class="flex flex-wrap items-center gap-1.5"><span class="hm1i" style="border:2px ${JUG_BORDE[j]} ${JUG_COL[j]};color:${JUG_COL[j]}">${esc(D.ini[j])}</span><span class="font-semibold">${esc(nombreJ(m, j))}</span><span class="text-[12.5px] text-muted">${D.t21 ? `en el dúo juega ${D.lado[j] == null ? 'en los dos lados' : `de ${LADO_TXT(D.lado[j])}`}` : `pareja ${parDe(j) + 1} · ${LADO_TXT(D.lado[j])} · ${JUG_BORDE_TXT[j]}`}</span></div>
+      <p class="text-[13px] text-muted mt-0.5">${D.tot[j].w} winners y ${D.tot[j].e} errores con zona${D.lado[j] != null && u.n ? `; el ${pct(u.s / u.n)} desde su lado` : ''}. ${resumenZonas(Z).map(esc).join(' ')}</p></li>`; }).join('');
+  return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Mapa de calor</h2><p class="text-[13px] text-muted mb-3">Todos los jugadores en una sola pista. Cada uno tiene sombreado su lado, con su color y su tipo de borde, y sus golpes llevan sus iniciales: ✓ winners y ✗ errores no forzados (cuanto más intenso el color, más golpes).</p>
+    <div class="grid lg:grid-cols-[auto_1fr] gap-5 items-start justify-items-center lg:justify-items-start">${vMapaUnico(m, D)}<ul class="flex flex-col gap-3 min-w-0 w-full">${leyenda}</ul></div></section>`;
+}
+/* El mismo mapa para el email: tablas con colores en línea (sin SVG ni JS), que Gmail y Outlook respetan */
+function emailMapa(m, D, yo = null) {
+  const pill = (v, t) => { if (!v) return ''; const a = .2 + .8 * v / D.mx, col = t === 'w' ? '#15803D' : '#B91C1C'; return `<span style="display:inline-block;background:${mezclaHex(col, a)};color:${a > .62 ? '#fff' : EC.ink};font-weight:800;font-size:12px;padding:0 5px;border-radius:5px;margin-left:3px">${t === 'w' ? '✓' : '✗'}${v}</span>`; };
+  const ficha = j => `<span style="display:inline-block;border:2px ${JUG_BORDE[j]} ${JUG_COL[j]};color:${JUG_COL[j]};background:#fff;font-weight:800;font-size:11px;padding:0 4px;border-radius:5px">${esc(D.ini[j])}</span>`;
+  const celda = (h, f, c) => { const own = D.duenos[h][c], o = own.length === 1 ? own[0] : null, xs = D.J.filter(j => D.C[h][f][c][j]);
+    return `<td width="50%" valign="top" style="padding:3px"><div style="background:${o != null ? mezclaHex(JUG_COL[o], .16) : '#F8FAFD'};${o != null ? `border:2px ${JUG_BORDE[o]} ${JUG_COL[o]};` : 'border:2px solid #F8FAFD;'}border-radius:6px;padding:3px 5px;min-height:46px"><div style="font-size:10px;color:${EC.muted};font-weight:600">${FILAS_P[f]} · ${c ? 'derecha' : 'revés'}</div>${xs.map(j => `<div style="padding-top:2px;white-space:nowrap;${yo === j ? 'font-weight:800' : ''}">${ficha(j)}${pill(D.C[h][f][c][j].w, 'w')}${pill(D.C[h][f][c][j].e, 'e')}</div>`).join('')}</div></td>`; };
+  const etiquetas = h => `<tr>${D.t21 && h === 1 ? `<td colspan="2" align="center" style="font-size:12px;color:${EC.muted};padding:3px">Solitario · toda la media pista (cambia en cada ronda)</td>` : colsMitad(h).map((c, i) => `<td width="50%" align="${i ? 'right' : 'left'}" style="font-size:12px;color:${EC.muted};padding:3px">${D.duenos[h][c].map(j => `${ficha(j)} `).join('')}${c ? 'Derecha' : 'Revés'}</td>`).join('')}</tr>`;
+  const mitad = h => filasMitad(h).map(f => `<tr>${colsMitad(h).map(c => celda(h, f, c)).join('')}</tr>`).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:420px;margin:0 auto">
+    <tr><td align="center" style="font-size:12px;font-weight:700;color:${EC.muted};padding-bottom:2px">${mitadTxt(D, 1)} · fondo</td></tr>
+    <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${etiquetas(1)}</table></td></tr>
+    <tr><td style="background:${EC.court};border-radius:12px;padding:4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${mitad(1)}<tr><td colspan="2" style="padding:3px 2px"><div style="height:6px;background:#fff;border-radius:3px;font-size:0;line-height:0">&nbsp;</div></td></tr>${mitad(0)}</table></td></tr>
+    <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${etiquetas(0)}</table></td></tr>
+    <tr><td align="center" style="font-size:12px;font-weight:700;color:${EC.muted};padding-top:2px">${mitadTxt(D, 0)} · fondo</td></tr></table>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12.5px;margin-top:10px">${D.J.filter(j => D.tot[j].w + D.tot[j].e).map(j => `<tr><td style="padding:3px 0;${yo === j ? 'font-weight:800' : ''}">${ficha(j)} ${esc(nombreJ(m, j))}${yo === j ? ' (tú)' : ''} · ${D.t21 ? (D.lado[j] == null ? 'dúo: los dos lados' : `dúo: ${LADO_TXT(D.lado[j])}`) : `${LADO_TXT(D.lado[j])}, ${JUG_BORDE_TXT[j]}`} · ${D.tot[j].w} winners, ${D.tot[j].e} errores${D.lado[j] != null && D.suyo[j].n ? ` · ${pct(D.suyo[j].s / D.suyo[j].n)} desde su lado` : ''}</td></tr>`).join('')}</table>`;
+}
+function vMapaAlumno(id, modo = 'partido', titulo = 'Mapa de calor') {
+  const ids = new Set(Array.isArray(id) ? id : [id]);
+  const L = MODOS(modo).map(md => { const evs = []; (state.partidos || []).forEach(m => { if (modoDe(m) !== md) return; m.jugadores.forEach((x, j) => { if (x?.id && ids.has(x.id)) m.eventos.forEach(ev => { if (ev.j === j) evs.push(ev); }); }); }); return { md, Z: cuentaZonas(evs) }; });
+  if (!L.some(x => x.Z.n)) return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">${titulo}</h2><p class="text-[13.5px] text-muted max-w-2xl">Se rellena cuando al marcar un winner o un error se indica la zona de la pista desde la que se golpeó.</p></section>`;
+  return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">${titulo}</h2><p class="text-[13px] text-muted mb-3">De dónde salen los winners y los errores no forzados. La red está arriba.${L.length > 1 ? ' Partidos y juegos tácticos por separado.' : ''}</p>
+    ${L.map(({ md, Z }) => `<div class="min-w-0 ${L.length > 1 ? 'border-t border-line pt-4 mt-4 first:border-0 first:pt-0 first:mt-0' : ''}">${L.length > 1 || modo !== 'todo' ? `<h3 class="text-lg font-bold mb-2">${MODO_TXT[md]}</h3>` : ''}${!Z.n ? '<p class="text-[13.5px] text-muted">Sin zonas marcadas todavía.</p>' : `<div class="grid sm:grid-cols-[auto_1fr] gap-5 items-start"><div class="grid grid-cols-2 gap-4 max-w-[440px]">${mapaCalor(Z.w, 'w', 'Winners')}${mapaCalor(Z.e, 'e', 'Errores')}</div>
+    <div class="min-w-0 scroll-x"><table class="data min-w-[300px]"><thead><tr><th>Zona</th><th class="text-right">Winners</th><th class="text-right">Errores</th><th class="text-right">% errores</th></tr></thead><tbody>${ZONAS_P.map((n, k) => ({ n, w: Z.w[k], e: Z.e[k] })).filter(r => r.w + r.e).map(r => `<tr><td>${esc(r.n)}</td><td class="text-right tnum text-ok">${r.w}</td><td class="text-right tnum text-bad">${r.e}</td><td class="text-right num text-lg font-bold">${pct(r.e / (r.w + r.e))}</td></tr>`).join('')}</tbody></table>${resumenZonas(Z).map(t => `<p class="text-[13px] text-muted mt-2">${esc(t)}</p>`).join('')}</div></div>`}</div>`).join('')}</section>`;
 }
 function pickGolpe(m, j, tipo) {
   ui.zonaSel = null;
@@ -2978,61 +3069,116 @@ function vRondasT21(m, S) {
     ${st.rondas.map((x, i) => `<tr><td>${i + 1}</td><td class="font-semibold">${esc(corto(nombreJ(m, x.solo)))}</td><td class="text-right tnum">${x.pts[0]}</td><td class="text-right tnum">${x.pts[1]}</td>${J.map(j => { const k = x.lados[j], b = x.pts[k] - x.pts[1 - k]; return `<td class="text-right tnum ${b > 0 ? 'text-ok' : b < 0 ? 'text-bad' : ''}">${bal(b)}</td>`; }).join('')}</tr>`).join('') || `<tr><td colspan="${4 + J.length}" class="text-muted">Aún no se ha completado ninguna ronda.</td></tr>`}
     <tr><td colspan="4" class="font-bold">Balance total</td>${J.map(j => `<td class="text-right num text-lg font-bold ${st.balanceJ[j] > 0 ? 'text-ok' : st.balanceJ[j] < 0 ? 'text-bad' : ''}">${bal(st.balanceJ[j])}</td>`).join('')}</tr></tbody></table></section>`;
 }
-/* Relación entre la FC y la táctica: dónde caen los winners y los errores según la zona de FC */
+/* Relación entre la FC y la táctica: dónde caen los winners y los errores según la zona de FC y cuánto tiempo pasó
+   el jugador en cada zona (así se ve si un pico de errores en una zona se debe solo a que pasó más tiempo en ella) */
 const ZONA_FC = ['Por debajo del 50 %', 'Zona 1 · Recuperación', 'Zona 2 · Aeróbica suave', 'Zona 3 · Aeróbica', 'Zona 4 · Umbral', 'Zona 5 · Máxima'];
-function tablaZonasFC(zf) {
-  return `<div class="scroll-x"><table class="data min-w-[360px]"><thead><tr><th>Zona de FC</th><th class="text-right">Winners</th><th class="text-right">Errores</th><th class="text-right" title="De los winners y errores en esa zona, cuántos fueron errores">% errores</th></tr></thead><tbody>
-    ${zf.map((z, i) => ({ z, i })).filter(({ z }) => z.w + z.e).map(({ z, i }) => `<tr><td>${ZONA_FC[i]}</td><td class="text-right tnum text-ok">${z.w}</td><td class="text-right tnum text-bad">${z.e}</td><td class="text-right num text-lg font-bold">${pct(z.e / (z.w + z.e))}</td></tr>`).join('')}</tbody></table></div>`;
+const zonasVacias = () => Array.from({ length: 6 }, () => ({ w: 0, e: 0 }));
+const modoDe = m => esTactico(m) ? 'tactico' : 'partido';
+const MODOS = modo => modo === 'todo' ? ['partido', 'tactico'] : [modo === 'tactico' ? 'tactico' : 'partido'];   // «Conjunto» = los dos, cada uno por su lado
+const durTxt = s => s < 60 ? `${Math.round(s)} s` : `${dec(s / 60, 1)} min`;
+const zonaNom = i => i ? `la zona ${i} (${ZONA_CORTA[i - 1].toLowerCase()})` : 'por debajo del 50 %';
+/* Segundos que pasó el jugador j en cada zona de FC entre el primer y el último punto (o los puntos que se pasen),
+   según su grabación del pulsómetro (1 muestra por segundo). null si no hay grabación con hora que lo cubra. */
+const _tzCache = new Map();
+function tiempoZonasFC(m, j, ts = m.eventos.map(e => e.t)) {
+  const id = m.jugadores[j]?.id, al = id ? alumno(id) : null; if (!al) return null;
+  const T = ts.filter(Boolean); if (T.length < 2) return null;
+  const t0 = Math.min(...T), t1 = Math.max(...T), max = fcMaxTeo(al);
+  const key = `${m.id}|${j}|${t0}|${t1}|${max}|${state.sesionesFC.length}`; if (_tzCache.has(key)) return _tzCache.get(key);
+  const s = [0, 0, 0, 0, 0, 0], vistos = new Set();
+  for (const r of state.sesionesFC) {
+    const M = r.muestras; if (r.alumno !== id || !M?.fc?.length) continue;
+    const segs = M.segs || (M.t0 ? [{ t0: M.t0, n: M.fc.length }] : []); let off = 0;
+    for (const sg of segs) {
+      if (sg.t0 != null) { const a = Math.max(0, Math.ceil((t0 - sg.t0) / 1000)), b = Math.min(sg.n - 1, Math.floor((t1 - sg.t0) / 1000));
+        for (let i = a; i <= b; i++) { const v = M.fc[off + i], seg = Math.round((sg.t0 + i * 1000) / 1000); if (v && !vistos.has(seg)) { vistos.add(seg); s[zoneOf(v, max)]++; } } }
+      off += sg.n;
+    }
+  }
+  const out = vistos.size ? s : null; _tzCache.set(key, out); return out;
 }
-function fisioResumen(zf, fcW, fcE, r, tu = false) {
+/* zf: winners y errores por zona (todos los que tienen FC); tz: segundos en cada zona; zr: winners y errores de los juegos con grabación (para la tasa) */
+function tablaZonasFC(zf, tz = null, zr = zf) {
+  const tot = tz ? tz.reduce((a, b) => a + b, 0) : 0, ritmo = (n, s) => s >= 30 ? dec(n / (s / 60), 2) : '—';
+  const filas = zf.map((z, i) => ({ z, i, s: tz?.[i] || 0, r: zr[i] })).filter(x => x.z.w + x.z.e || x.s >= 30);
+  return `<div class="scroll-x"><table class="data ${tz ? 'min-w-[500px]' : 'min-w-[340px]'}"><thead><tr><th>Zona de FC</th>${tz ? '<th class="text-right" title="Tiempo que pasó en esa zona durante el juego, según la grabación del pulsómetro">Tiempo</th>' : ''}<th class="text-right">Winners</th><th class="text-right">Errores</th><th class="text-right" title="De los winners y errores en esa zona, cuántos fueron errores">% errores</th>${tz ? '<th class="text-right" title="Winners por cada minuto pasado en esa zona">Win/min</th><th class="text-right" title="Errores no forzados por cada minuto pasado en esa zona">Err/min</th>' : ''}</tr></thead><tbody>
+    ${filas.map(({ z, i, s, r }) => `<tr><td class="whitespace-nowrap" title="${ZONA_FC[i]}">${i ? `Z${i} · ${ZONA_CORTA[i - 1]}` : '&lt; 50 %'}</td>${tz ? `<td class="text-right tnum whitespace-nowrap">${s ? durTxt(s) : '—'}${s ? ` <span class="text-muted text-[12px]">${pct(s / tot)}</span>` : ''}</td>` : ''}<td class="text-right tnum text-ok">${z.w}</td><td class="text-right tnum text-bad">${z.e}</td><td class="text-right num text-lg font-bold">${z.w + z.e ? pct(z.e / (z.w + z.e)) : '—'}</td>${tz ? `<td class="text-right tnum">${ritmo(r.w, s)}</td><td class="text-right tnum font-semibold">${ritmo(r.e, s)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+    ${tz ? '<p class="text-[12.5px] text-muted mt-2">Win/min y Err/min: winners y errores no forzados por cada minuto que pasó en esa zona. Si una zona tiene muchos errores pero también mucho tiempo, su Err/min no será alto.</p>' : '<p class="text-[12.5px] text-muted mt-2">Sin grabación del pulsómetro con hora: no se puede saber cuánto tiempo pasó en cada zona ni los winners y errores por minuto.</p>'}`;
+}
+/* ¿El pico de errores de una zona se debe al tiempo que pasó en ella? */
+function frasesTiempoZonas(tz, zr, tu = false) {
+  if (!tz) return [];
+  const tot = tz.reduce((a, b) => a + b, 0), E = zr.reduce((t, z) => t + z.e, 0); if (tot < 120 || E < 3) return [];
+  const top = zr.map((z, i) => ({ i, e: z.e, s: tz[i] })).filter(x => x.s >= 60).sort((a, b) => b.e - a.e)[0]; if (!top || !top.e) return [];
+  const rt = top.e / (top.s / 60), rm = E / (tot / 60), q = rt / rm;
+  const alta = zr.map((z, i) => ({ i, e: z.e, s: tz[i], r: z.e / (tz[i] / 60) })).filter(x => x.s >= 60 && x.e >= 2).sort((a, b) => b.r - a.r)[0];
+  const extra = alta && alta.i !== top.i && alta.r > rm * 1.25 ? ` Donde más ${tu ? 'fallaste' : 'falló'} por minuto fue en ${zonaNom(alta.i)}: ${dec(alta.r, 2)} errores por minuto en ${durTxt(alta.s)}.` : '';
+  return [`La zona con más errores fue ${zonaNom(top.i)}, con ${top.e}, y allí ${tu ? 'pasaste' : 'pasó'} el ${pct(top.s / tot)} del tiempo (${durTxt(top.s)}). Por minuto en esa zona ${tu ? 'fallaste' : 'falló'} ${dec(rt, 2)} veces, frente a ${dec(rm, 2)} de media en todo el tiempo grabado: ${q > 1.25 ? 'en esa zona se falla más de lo normal, no es solo cuestión de tiempo' : q < .8 ? 'en realidad allí se falla menos que en el resto; el pico se debe al tiempo que se pasó en ella' : 'el pico se explica sobre todo por el tiempo que se pasó en ella'}.${extra}`];
+}
+function fisioResumen(zf, fcW, fcE, r, tu = false, tz = null, zr = zf) {
   const out = [], su = tu ? 'tu' : 'su', sus = tu ? 'tus' : 'sus';
   if (fcW != null && fcE != null) { const d = (fcE - fcW) * 100; out.push(`${tu ? 'Tu' : 'Su'} FC media fue del ${pct(fcW)} de ${su} máxima en los winners y del ${pct(fcE)} en los errores no forzados${Math.abs(d) >= 2 ? `: ${d > 0 ? (tu ? 'fallas con el pulso más alto' : 'falla con el pulso más alto') : (tu ? 'fallas con el pulso más bajo' : 'falla con el pulso más bajo')} (${dec(Math.abs(d), 1)} puntos de diferencia).` : ': prácticamente la misma.'}`); }
   if (zf) { const alta = zf.slice(4).reduce((t, z) => ({ w: t.w + z.w, e: t.e + z.e }), { w: 0, e: 0 }), baja = zf.slice(0, 4).reduce((t, z) => ({ w: t.w + z.w, e: t.e + z.e }), { w: 0, e: 0 });
     if (alta.w + alta.e >= 4 && baja.w + baja.e >= 4) out.push(`Con la FC por encima del 80 % de ${su} máxima, el ${pct(alta.e / (alta.w + alta.e))} de ${sus} puntos decisivos fueron errores; por debajo, el ${pct(baja.e / (baja.w + baja.e))}.`); }
+  out.push(...frasesTiempoZonas(tz, zr, tu));
   if (r != null) out.push(`Relación entre FC y error: r = ${dec(r, 2)} (${Math.abs(r) < .1 ? 'sin relación apreciable' : Math.abs(r) < .3 ? 'débil' : Math.abs(r) < .5 ? 'moderada' : 'fuerte'}${Math.abs(r) >= .1 ? (r > 0 ? ', más errores cuanto más alta es la FC' : ', más errores cuanto más baja es la FC') : ''}).`);
   return out;
 }
 function vFisioPartido(m, S) {
   const js = S.jug.filter(x => x.zf);
   if (!js.length) return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Frecuencia cardíaca y juego</h2><p class="text-[13.5px] text-muted max-w-2xl">Todavía no hay FC en los puntos de este partido. Conecta los pulsómetros en «Pulsómetros», asigna cada uno a su jugador y marca el partido en la misma pantalla: en cada winner o error no forzado se anota la FC del jugador. Si el pulso se grabó en otro dispositivo, se une por la hora al guardar su sesión.</p></section>`;
-  return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Frecuencia cardíaca y juego</h2><p class="text-[13px] text-muted mb-3">FC del jugador (en % de su máxima teórica) en el momento de cada winner y de cada error no forzado.</p>
-    <div class="grid lg:grid-cols-2 gap-5">${js.map(x => `<div class="min-w-0"><div class="font-semibold mb-1">${esc(nombreJ(m, x.j))} <span class="text-[12.5px] text-muted font-normal">${x.nFcW} winners · ${x.nFcE} errores con FC</span></div>${tablaZonasFC(x.zf)}${fisioResumen(x.zf, x.fcW, x.fcE).map(t => `<p class="text-[13.5px] text-muted mt-2">${esc(t)}</p>`).join('')}</div>`).join('')}</div></section>`;
+  return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Frecuencia cardíaca y juego</h2><p class="text-[13px] text-muted mb-3">FC del jugador (en % de su máxima teórica) en el momento de cada winner y de cada error no forzado, y tiempo que pasó en cada zona entre el primer y el último punto.</p>
+    <div class="grid xl:grid-cols-2 gap-5">${js.map(x => `<div class="min-w-0"><div class="font-semibold mb-1">${esc(nombreJ(m, x.j))} <span class="text-[12.5px] text-muted font-normal">${x.nFcW} winners · ${x.nFcE} errores con FC${x.tz ? ` · ${durTxt(x.tz.reduce((a, b) => a + b, 0))} grabados` : ''}</span></div>${tablaZonasFC(x.zf, x.tz)}${fisioResumen(x.zf, x.fcW, x.fcE, null, false, x.tz).map(t => `<p class="text-[13.5px] text-muted mt-2">${esc(t)}</p>`).join('')}</div>`).join('')}</div></section>`;
 }
 function correl(xs, ys) {
   const n = xs.length; if (n < 8) return null; const mx = media(xs), my = media(ys); let sxy = 0, sxx = 0, syy = 0;
   for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
   return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
 }
-/* Todos los partidos de un alumno: FC en winners y errores, reparto por zonas y correlación FC–error */
-function fisioVarios(ids) {
-  const out = { n: 0, w: 0, e: 0, zf: Array.from({ length: 6 }, () => ({ w: 0, e: 0 })), pares: [] };
-  ids.forEach(id => { const F = fisioTactica(id); out.n += F.n; out.w += F.w; out.e += F.e; F.zf.forEach((z, i) => { out.zf[i].w += z.w; out.zf[i].e += z.e; }); out.pares.push(...F.pares); });
+/* Partidos (o juegos tácticos, nunca mezclados) de uno o varios alumnos: FC en winners y errores, reparto y tiempo por zonas y correlación FC–error */
+function fisioVarios(ids, modo = 'partido') {
+  const out = { n: 0, w: 0, e: 0, zf: zonasVacias(), zr: zonasVacias(), zt: [0, 0, 0, 0, 0, 0], nT: 0, nJ: 0, pares: [] };
+  [].concat(ids).forEach(id => { const F = fisioTactica(id, modo); ['n', 'w', 'e', 'nT', 'nJ'].forEach(k => { out[k] += F[k]; }); F.zf.forEach((z, i) => { out.zf[i].w += z.w; out.zf[i].e += z.e; out.zr[i].w += F.zr[i].w; out.zr[i].e += F.zr[i].e; out.zt[i] += F.zt[i]; }); out.pares.push(...F.pares); });
+  out.tz = out.nT ? out.zt : null;
   out.fcW = out.w ? media(out.pares.filter(x => x[1] === 0).map(x => x[0])) : null; out.fcE = out.e ? media(out.pares.filter(x => x[1] === 1).map(x => x[0])) : null;
   out.r = correl(out.pares.map(x => x[0]), out.pares.map(x => x[1]));
   return out;
 }
-function fisioTactica(id, modo = 'todo') {
-  const out = { n: 0, w: 0, e: 0, zf: Array.from({ length: 6 }, () => ({ w: 0, e: 0 })), pares: [] };
+function fisioTactica(id, modo = 'partido') {
+  const out = { n: 0, w: 0, e: 0, zf: zonasVacias(), zr: zonasVacias(), zt: [0, 0, 0, 0, 0, 0], nT: 0, nJ: 0, pares: [] };
   const a = alumno(id); if (!a) return out; const max = fcMaxTeo(a);
   (state.partidos || []).forEach(m => {
-    if (modo !== 'todo' && (esTactico(m) ? 'tactico' : 'partido') !== modo) return;
+    if (modo !== 'todo' && modoDe(m) !== modo) return;
     const j = m.jugadores.findIndex(x => x.id === id); if (j < 0) return;
+    const tz = tiempoZonasFC(m, j); let hay = false;
     m.eventos.forEach(ev => { if (ev.j !== j || (ev.tipo !== 'w' && ev.tipo !== 'e')) return; const bpm = fcEvento(m, ev, j); if (bpm == null) return;
-      out.n++; out[ev.tipo]++; out.zf[zoneOf(bpm, max)][ev.tipo]++; out.pares.push([bpm / max, ev.tipo === 'e' ? 1 : 0]); });
+      const z = zoneOf(bpm, max); hay = true; out.n++; out[ev.tipo]++; out.zf[z][ev.tipo]++; if (tz) out.zr[z][ev.tipo]++; out.pares.push([bpm / max, ev.tipo === 'e' ? 1 : 0]); });
+    if (hay) out.nJ++; if (hay && tz) { out.nT++; tz.forEach((s, i) => { out.zt[i] += s; }); }
   });
+  out.tz = out.nT ? out.zt : null;
   out.fcW = out.w ? media(out.pares.filter(x => x[1] === 0).map(x => x[0])) : null; out.fcE = out.e ? media(out.pares.filter(x => x[1] === 1).map(x => x[0])) : null;
   out.r = correl(out.pares.map(x => x[0]), out.pares.map(x => x[1]));
   return out;
 }
-function vFisioAlumno(id, F = fisioTactica(id), titulo = 'Corazón y táctica') {
-  if (!F.n) return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">${titulo}</h2><p class="text-[13.5px] text-muted max-w-2xl">Aquí se verá cómo se relaciona la frecuencia cardíaca con los winners y los errores no forzados. Se rellena cuando el pulsómetro está conectado mientras se marca un partido o un juego táctico.</p></section>`;
-  return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">${titulo}</h2><p class="text-[13px] text-muted mb-3">Frecuencia cardíaca en el momento de cada winner y error no forzado, en todos los partidos y juegos tácticos.</p>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">${stat('Puntos con FC', F.n, `${F.w} winners · ${F.e} errores`)}${stat('FC en winners', F.fcW == null ? '—' : pct(F.fcW), 'media, % de su máxima')}${stat('FC en errores', F.fcE == null ? '—' : pct(F.fcE), 'media, % de su máxima')}${stat('Relación FC–error', F.r == null ? '—' : dec(F.r, 2), F.r == null ? 'faltan datos (mín. 8 puntos)' : Math.abs(F.r) < .1 ? 'sin relación apreciable' : Math.abs(F.r) < .3 ? 'débil' : Math.abs(F.r) < .5 ? 'moderada' : 'fuerte')}</div>
-    <div class="grid lg:grid-cols-2 gap-5"><div class="h-56 min-w-0"><canvas id="chFisio" aria-label="Winners y errores por zona de frecuencia cardíaca"></canvas></div><div class="min-w-0">${tablaZonasFC(F.zf)}${fisioResumen(F.zf, F.fcW, F.fcE, null).map(t => `<p class="text-[13.5px] text-muted mt-2">${esc(t)}</p>`).join('')}</div></div></section>`;
+/* «Corazón y táctica» de uno o varios alumnos. Partidos y juegos tácticos por separado; «Conjunto» enseña los dos bloques. */
+function vFisioAlumno(ids, modo = 'partido', titulo = 'Corazón y táctica', sel = false) {
+  const L = MODOS(modo).map(md => ({ md, F: fisioVarios(ids, md) }));
+  const cab = `<div class="flex flex-wrap items-center justify-between gap-2 mb-1"><h2 class="text-2xl font-bold">${titulo}</h2>${sel ? modoSeg(modo) : ''}</div>`;
+  if (!L.some(x => x.F.n)) return `<section class="panel p-5 min-w-0">${cab}<p class="text-[13.5px] text-muted max-w-2xl">Aquí se verá cómo se relaciona la frecuencia cardíaca con los winners y los errores no forzados${modo === 'todo' ? '' : ` (${MODO_TXT[modo].toLowerCase()})`}. Se rellena cuando el pulsómetro está conectado mientras se marca un partido o un juego táctico.</p></section>`;
+  return `<section class="panel p-5 min-w-0">${cab}<p class="text-[13px] text-muted mb-3">Frecuencia cardíaca en el momento de cada winner y error no forzado, y tiempo en cada zona de FC según la grabación del pulsómetro. Partidos y juegos tácticos se analizan por separado.</p>
+    ${L.map(({ md, F }) => `<div class="min-w-0 ${L.length > 1 ? 'border-t border-line pt-4 mt-4 first:border-0 first:pt-0 first:mt-0' : ''}">${L.length > 1 ? `<h3 class="text-xl font-bold mb-3">${MODO_TXT[md]}</h3>` : ''}${!F.n ? `<p class="text-[13.5px] text-muted">Sin ${md === 'tactico' ? 'juegos tácticos' : 'partidos'} con FC todavía.</p>` : `
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">${stat('Puntos con FC', F.n, `${F.w} winners · ${F.e} errores`)}${stat('FC en winners', F.fcW == null ? '—' : pct(F.fcW), 'media, % de su máxima')}${stat('FC en errores', F.fcE == null ? '—' : pct(F.fcE), 'media, % de su máxima')}${stat('Relación FC–error', F.r == null ? '—' : dec(F.r, 2), F.r == null ? 'faltan datos (mín. 8 puntos)' : Math.abs(F.r) < .1 ? 'sin relación apreciable' : Math.abs(F.r) < .3 ? 'débil' : Math.abs(F.r) < .5 ? 'moderada' : 'fuerte')}${stat('Tiempo grabado', F.tz ? durTxt(F.zt.reduce((a, b) => a + b, 0)) : '—', `${F.nT} de ${F.nJ} ${md === 'tactico' ? 'juegos' : 'partidos'} con grabación`)}</div>
+    <div class="grid lg:grid-cols-2 gap-5"><div class="h-56 min-w-0"><canvas id="chFisio-${md}" aria-label="Winners y errores por zona de frecuencia cardíaca${F.tz ? ' y minutos en cada zona' : ''} (${MODO_TXT[md].toLowerCase()})"></canvas></div><div class="min-w-0">${tablaZonasFC(F.zf, F.tz, F.zr)}${fisioResumen(F.zf, F.fcW, F.fcE, null, false, F.tz, F.zr).map(t => `<p class="text-[13.5px] text-muted mt-2">${esc(t)}</p>`).join('')}</div></div>`}</div>`).join('')}</section>`;
 }
-function fisioChart(id, F = fisioTactica(id)) { if (!F.n) return;
-  const ejes = F.zf.map((z, i) => ({ z, i })).filter(({ z }) => z.w + z.e);
-  mkChart('chFisio', { type: 'bar', data: { labels: ejes.map(({ i }) => i ? `Z${i}` : '<50 %'), datasets: [{ label: 'Winners', data: ejes.map(({ z }) => z.w), backgroundColor: cv('--ok') }, { label: 'Errores no forzados', data: ejes.map(({ z }) => z.e), backgroundColor: cv('--bad') }] }, options: baseOpts({ y: { title: 'Puntos', beginAtZero: true } }) });
+function fisioChart(ids, modo = 'partido') {
+  MODOS(modo).forEach(md => { const F = fisioVarios(ids, md); if (!F.n) return;
+    const ejes = F.zf.map((z, i) => ({ z, i, s: F.tz?.[i] || 0 })).filter(x => x.z.w + x.z.e || x.s >= 30);
+    const o = baseOpts({ y: { title: 'Puntos', beginAtZero: true } });
+    const ds = [{ type: 'bar', label: 'Winners', data: ejes.map(({ z }) => z.w), backgroundColor: cv('--ok') }, { type: 'bar', label: 'Errores no forzados', data: ejes.map(({ z }) => z.e), backgroundColor: cv('--bad') }];
+    if (F.tz) { o.scales.y1 = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: o.scales.y.ticks, border: { display: false }, title: { display: true, text: 'Minutos en la zona', color: cv('--muted') } };
+      ds.push({ type: 'line', label: 'Minutos en la zona', data: ejes.map(x => +(x.s / 60).toFixed(1)), borderColor: cv('--court'), backgroundColor: cv('--court'), borderDash: [6, 4], pointStyle: 'rectRot', pointRadius: 5, tension: .3, yAxisID: 'y1' }); }
+    mkChart(`chFisio-${md}`, { data: { labels: ejes.map(({ i }) => i ? `Z${i}` : '<50 %'), datasets: ds }, options: o });
+  });
 }
 function modalPartido(modo0) {
   const alu = ui.role === 'alumno';
@@ -3108,9 +3254,9 @@ function vMetrica([k, l, f, low], yo, g, e) {
       : `<div class="text-[12px] text-muted tnum mt-0.5">Grupo ${esc_(g?.[k])} · Escuela ${esc_(e?.[k])}</div>`}
   </div>`;
 }
-function parejasDe(id) {
+function parejasDe(id, modo = 'partido') {
   const P = {};
-  (state.partidos || []).forEach(m => { const j = m.jugadores.findIndex(x => x.id === id); if (j < 0 || !m.eventos.length || esT21(m)) return; const S = statsDe(m); const k = parDe(j); const comp = m.jugadores[companero(j)]; const key = comp?.id || comp?.nombre || '—';
+  (state.partidos || []).forEach(m => { const j = m.jugadores.findIndex(x => x.id === id); if (j < 0 || !m.eventos.length || esT21(m) || (modo !== 'todo' && modoDe(m) !== modo)) return; const S = statsDe(m); const k = parDe(j); const comp = m.jugadores[companero(j)]; const key = comp?.id || comp?.nombre || '—';
     const x = P[key] = P[key] || { nombre: comp?.id && alumno(comp.id) && !alumno(comp.id).anon ? alumno(comp.id).nombre : (comp?.nombre || 'Compañero'), n: 0, fin: 0, g: 0, won: 0, tot: 0, w: 0, e: 0, wc: 0, ec: 0 };
     x.n++; if (S.st.fin) { x.fin++; if (S.st.ganador === k) x.g++; } x.won += S.pair[k].won; x.tot += S.pair[k].won + S.pair[k].lost; x.w += S.jug[j].win; x.e += S.jug[j].enf; x.wc += S.jug[companero(j)].win; x.ec += S.jug[companero(j)].enf; });
   return Object.values(P).sort((a, b) => b.won / (b.tot || 1) - a.won / (a.tot || 1));
@@ -3121,49 +3267,58 @@ function vPartidosAlumno() {
   const enJuego = todos.filter(m => puedeMarcar(m) && m.estado !== 'terminado' && !motor(m).fin);
   const mios = todos.filter(m => m.jugadores.some(j => j.id === a.id) && m.eventos.length && (modo === 'todo' || esTactico(m) === tac)).sort((x, y) => y.fecha.localeCompare(x.fecha));
   const nTac = todos.filter(m => esTactico(m) && m.eventos.length && m.jugadores.some(j => j.id === a.id)).length;
-  const M = mediasPor(filasPartidos(modo), METRICAS_ALL); const yo = M.alumno(a.id), g = M.grupo(a.grupo), e = M.escuela;
-  const cabecera = pageHead('Mis partidos', tac ? 'Juegos tácticos de clase: se cuentan aparte de los partidos porque la puntuación es distinta.' : modo === 'todo' ? 'Partidos y juegos tácticos juntos. Ojo: en los juegos tácticos los winners y errores no equivalen a los de un partido.' : 'Tus estadísticas agrupadas por tipo de juego y comparadas con tu grupo y con toda la escuela. ▲ indica que estás mejor que la media de tu grupo; ▼, que estás peor.', `<button class="btn btn-primary" data-open="partido">Registrar un partido</button>`) +
+  // Partidos con partidos y juegos tácticos con juegos tácticos: en «Conjunto» cada uno conserva sus propias medias
+  const B = MODOS(modo).map(md => { const M = mediasPor(filasPartidos(md), METRICAS_ALL); return { md, yo: M.alumno(a.id), g: M.grupo(a.grupo), e: M.escuela, mios: mios.filter(m => modoDe(m) === md) }; }).filter(x => x.mios.length);
+  const yo = B[0]?.yo, conj = modo === 'todo';
+  const cabecera = pageHead('Mis partidos', tac ? 'Juegos tácticos de clase: se cuentan aparte de los partidos porque la puntuación es distinta.' : conj ? 'Partidos y juegos tácticos en la misma pantalla, pero cada uno comparado por separado: en los juegos tácticos los winners y errores no equivalen a los de un partido.' : 'Tus estadísticas agrupadas por tipo de juego y comparadas con tu grupo y con toda la escuela. ▲ indica que estás mejor que la media de tu grupo; ▼, que estás peor.', `<button class="btn btn-primary" data-open="partido">Registrar un partido</button>`) +
     `<div class="inline-flex bg-surface2 rounded-full p-1 text-[14px] font-semibold self-start" role="tablist">${[['partido', 'Partidos'], ['tactico', `Juegos tácticos${nTac ? ` (${nTac})` : ''}`], ['todo', 'Conjunto']].map(([k, l]) => `<button class="px-4 py-1.5 rounded-full whitespace-nowrap ${modo === k ? 'bg-court text-courtink' : 'text-muted'}" role="tab" aria-selected="${modo === k}" data-amodo="${k}">${l}</button>`).join('')}</div>` +
     (enJuego.length ? `<section class="panel p-4 flex flex-col gap-2"><h2 class="text-xl font-bold">Sin terminar</h2>${enJuego.map(m => `<button class="text-left rounded-xl bg-surface2/70 px-3 py-2 hover:bg-surface2" data-partido="${m.id}"><span class="font-semibold">${esc(vsTxt(m))}</span> <span class="text-muted text-[13px]">· ${fmtDate(m.fecha)} · ${resultadoTxt(motor(m))} · seguir marcando</span></button>`).join('')}</section>` : '');
   if (!mios.length) return cabecera + `<div class="panel p-6"><h2 class="text-2xl font-bold">${tac ? 'Aún no hay juegos tácticos tuyos' : 'Todavía no hay partidos tuyos'}</h2><p class="text-muted mt-1">${tac ? 'Aparecerán cuando tu entrenador marque un juego táctico en clase en el que participes.' : 'Cuando tu entrenador marque un partido en el que juegues, o registres uno tú con «Registrar un partido», aparecerán aquí tus winners, errores, saque, resto y puntos clave.'}</p></div>`;
   const fin = mios.filter(m => motor(m).fin), gan = fin.filter(m => { const j = m.jugadores.findIndex(x => x.id === a.id); return ganoJ(motor(m), { j, k: parDe(j) }); }).length;
-  const prs = parejasDe(a.id);
+  const prs = B.map(x => ({ md: x.md, L: parejasDe(a.id, x.md) })).filter(x => x.L.length);
   return cabecera + `
   <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
     ${stat(tac ? 'Juegos' : 'Partidos', mios.length, `${fin.length} terminados`)}
     ${stat('Ganados', fin.length ? `${gan}/${fin.length}` : '—', fin.length ? pct(gan / fin.length) : 'sin partidos terminados', gan * 2 >= fin.length && fin.length ? 'text-ok' : '')}
-    ${stat('Puntos ganados', yo?.pctPts == null ? '—' : pct(yo.pctPts), 'de los puntos jugados por tu pareja')}
-    ${stat('Winners − errores', yo?.dif == null ? '—' : (yo.dif > 0 ? '+' : '') + dec(yo.dif, 1), 'de media por partido', yo?.dif < 0 ? 'text-bad' : 'text-ok')}
+    ${stat('Puntos ganados', yo?.pctPts == null ? '—' : pct(yo.pctPts), conj ? `de los puntos jugados (${MODO_TXT[B[0].md].toLowerCase()})` : 'de los puntos jugados por tu pareja')}
+    ${stat('Winners − errores', yo?.dif == null ? '—' : (yo.dif > 0 ? '+' : '') + dec(yo.dif, 1), conj ? `de media (${MODO_TXT[B[0].md].toLowerCase()})` : 'de media por partido', yo?.dif < 0 ? 'text-bad' : 'text-ok')}
   </section>
-  <section class="grid lg:grid-cols-2 gap-4">
+  ${B.map(({ md, yo, g, e, mios }) => `${conj ? `<h2 class="text-2xl font-bold mt-2">${MODO_TXT[md]}</h2>` : ''}<section class="grid lg:grid-cols-2 gap-4">
     ${CAT_P.map(c => `<article class="panel p-5 min-w-0"><h2 class="text-2xl font-bold">${c.t}</h2><p class="text-[13px] text-muted mb-1">${c.d}</p>${c.m.map(x => vMetrica(x, yo, g, e)).join('')}
       ${c.id === 'clave' ? (() => { let n = 0, w = 0; mios.forEach(m => { const j = m.jugadores.findIndex(x => x.id === a.id); const x = statsDe(m).jug[j]; n += x.oroRN; w += x.oroRW; }); return n ? `<div class="pt-2.5 text-[14px]">Puntos de oro que has restado tú: <strong>${n}</strong> · ganados <strong class="text-ok">${w}</strong> · perdidos <strong class="text-bad">${n - w}</strong></div>` : ''; })() : ''}
       ${c.id === 'ataque' || c.id === 'errores' ? (() => { const { filas } = perfilGolpes(a.id); const f = [...filas].sort((p, q) => c.id === 'ataque' ? q.w - p.w : q.e - p.e)[0]; return f && (c.id === 'ataque' ? f.w : f.e) ? `<div class="pt-2.5 text-[14px]">${c.id === 'ataque' ? 'Golpe con más winners' : 'Golpe con más errores'}: <strong>${f.nom.toLowerCase()}</strong> (${c.id === 'ataque' ? f.w : f.e})</div>` : ''; })() : ''}</article>`).join('')}
-  </section>
-  ${vFisioAlumno(a.id)}
+  </section>`).join('')}
+  ${vFisioAlumno(a.id, modo)}
   ${vMapaAlumno(a.id, modo, 'Tu mapa de calor')}
   ${vPerfilGolpes(a.id, 'Tus golpes esta temporada')}
-  <section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Tu evolución</h2><p class="text-[13px] text-muted mb-2">Partido a partido. La línea discontinua es la media de tu grupo.</p><div class="h-64"><canvas id="chEvo" aria-label="Evolución de winners y errores por partido"></canvas></div></section>
-  ${prs.length ? `<section class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2"><h2 class="text-2xl font-bold">Con tus parejas</h2><p class="text-[13px] text-muted">Cómo os va juntos, ordenado por puntos ganados.</p></div>
-    <table class="data min-w-[620px]"><thead><tr><th>Pareja</th><th class="text-right">Partidos</th><th class="text-right">Ganados</th><th class="text-right">% puntos</th><th class="text-right">Tus W / E</th><th class="text-right">Sus W / E</th></tr></thead><tbody>
-    ${prs.map(x => `<tr><td class="font-semibold">${esc(x.nombre)}</td><td class="text-right tnum">${x.n}</td><td class="text-right tnum">${x.fin ? `${x.g}/${x.fin}` : '—'}</td><td class="text-right num text-lg font-bold">${x.tot ? pct(x.won / x.tot) : '—'}</td><td class="text-right tnum"><span class="text-ok">${x.w}</span> / <span class="text-bad">${x.e}</span></td><td class="text-right tnum"><span class="text-ok">${x.wc}</span> / <span class="text-bad">${x.ec}</span></td></tr>`).join('')}
-    </tbody></table></section>` : ''}
+  <section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Tu evolución</h2><p class="text-[13px] text-muted mb-2">Partido a partido. ${conj ? 'Línea continua y círculos: partidos; discontinua y rombos: juegos tácticos.' : 'La línea discontinua es la media de tu grupo.'}</p><div class="h-64"><canvas id="chEvo" aria-label="Evolución de winners y errores por partido"></canvas></div></section>
+  ${prs.length ? `<section class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2"><h2 class="text-2xl font-bold">Con tus parejas</h2><p class="text-[13px] text-muted">Cómo os va juntos, ordenado por puntos ganados.${conj ? ' Partidos y juegos tácticos por separado.' : ''}</p></div>
+    ${prs.map(({ md, L }) => `${conj ? `<h3 class="px-5 pt-2 text-lg font-bold">${MODO_TXT[md]}</h3>` : ''}<table class="data min-w-[620px]"><thead><tr><th>Pareja</th><th class="text-right">${md === 'tactico' ? 'Juegos' : 'Partidos'}</th><th class="text-right">Ganados</th><th class="text-right">% puntos</th><th class="text-right">Tus W / E</th><th class="text-right">Sus W / E</th></tr></thead><tbody>
+    ${L.map(x => `<tr><td class="font-semibold">${esc(x.nombre)}</td><td class="text-right tnum">${x.n}</td><td class="text-right tnum">${x.fin ? `${x.g}/${x.fin}` : '—'}</td><td class="text-right num text-lg font-bold">${x.tot ? pct(x.won / x.tot) : '—'}</td><td class="text-right tnum"><span class="text-ok">${x.w}</span> / <span class="text-bad">${x.e}</span></td><td class="text-right tnum"><span class="text-ok">${x.wc}</span> / <span class="text-bad">${x.ec}</span></td></tr>`).join('')}
+    </tbody></table>`).join('')}</section>` : ''}
   <div class="panel scroll-x"><div class="px-5 pt-5 pb-2"><h2 class="text-2xl font-bold">Todos tus partidos</h2></div><table class="data min-w-[760px]"><thead><tr><th>Fecha</th><th>Partido</th><th>Resultado</th><th class="text-right">Winners</th><th class="text-right">Errores</th><th class="text-right">% puntos</th><th class="text-right">Con tu saque</th><th class="text-right">Índice win</th></tr></thead><tbody>
     ${mios.map(m => { const j = m.jugadores.findIndex(x => x.id === a.id); const S = statsDe(m); const x = S.jug[j]; const gano = S.st.fin ? ganoJ(S.st, { j, k: parDe(j) }) : null; return `<tr class="click" data-partido="${m.id}"><td>${fmtDate(m.fecha)}</td><td>${esc(vsTxt(m))}${esTactico(m) && modo === 'todo' ? ' <span class="chip chip-neutral">táctico</span>' : ''}</td><td class="tnum">${resultadoTxt(S.st)} ${gano == null ? '' : gano ? '<span class="chip chip-ok">Ganado</span>' : '<span class="chip chip-neutral">Perdido</span>'}</td><td class="text-right tnum text-ok">${x.win}</td><td class="text-right tnum text-bad">${x.enf}</td><td class="text-right tnum">${x.pctPts == null ? '—' : pct(x.pctPts)}</td><td class="text-right tnum">${x.srvN ? pct(x.pctSrv) : '—'}</td><td class="text-right tnum">${x.indice == null ? '—' : dec(x.indice, 2)}</td></tr>`; }).join('')}
   </tbody></table></div>`;
 }
 function afterPartidosAlumno() {
-  const a = alumno(ui.studentLogged); const modo = ui.amodo || 'partido'; fisioChart(a.id);
+  const a = alumno(ui.studentLogged); const modo = ui.amodo || 'partido'; fisioChart(a.id, modo);
   const filas = filasPartidos(modo).filter(f => f.alumno === a.id).sort((x, y) => x.fecha.localeCompare(y.fecha));
   if (!filas.length) return;
-  const M = mediasPor(filasPartidos(modo), METRICAS_ALL); const g = M.grupo(a.grupo);
-  const p100 = v => v == null ? null : +(v * 100).toFixed(1);
-  mkChart('chEvo', { type: 'line', data: { labels: filas.map(f => fmtDate(f.fecha, { day: 'numeric', month: 'short' })), datasets: [
-    { label: '% winners', data: filas.map(f => p100(f.pctWin)), borderColor: cv('--ok'), backgroundColor: cv('--ok'), tension: .3, pointRadius: 4 },
-    { label: '% errores no forzados', data: filas.map(f => p100(f.pctEnf)), borderColor: cv('--bad'), backgroundColor: cv('--bad'), tension: .3, pointRadius: 4 },
-    { label: 'Grupo · winners', data: filas.map(() => p100(g.pctWin)), borderColor: cv('--ok', .5), borderDash: [6, 4], pointRadius: 0 },
-    { label: 'Grupo · errores', data: filas.map(() => p100(g.pctEnf)), borderColor: cv('--bad', .5), borderDash: [6, 4], pointRadius: 0 }
-  ] }, options: baseOpts({ y: { title: '%', beginAtZero: true } }) });
+  const p100 = v => v == null ? null : +(v * 100).toFixed(1), etq = filas.map(f => fmtDate(f.fecha, { day: 'numeric', month: 'short' }));
+  const tacF = f => (state.partidos || []).some(m => m.id === f.partido && esTactico(m)) || f.modo === 'tactico';
+  let ds;
+  if (modo === 'todo') {   // cada serie solo con los suyos: nunca se mezclan partidos y juegos tácticos
+    const serie = (tac, k, l, col, dash) => ({ label: l, data: filas.map(f => tacF(f) === tac ? p100(f[k]) : null), borderColor: cv(col, tac ? .6 : 1), backgroundColor: cv(col, tac ? .6 : 1), borderDash: dash, pointStyle: tac ? 'rectRot' : 'circle', spanGaps: true, tension: .3, pointRadius: 5 });
+    ds = [serie(false, 'pctWin', 'Partidos · % winners', '--ok'), serie(false, 'pctEnf', 'Partidos · % errores', '--bad'), serie(true, 'pctWin', 'Tácticos · % winners', '--ok', [6, 4]), serie(true, 'pctEnf', 'Tácticos · % errores', '--bad', [6, 4])];
+  } else {
+    const g = mediasPor(filasPartidos(modo), METRICAS_ALL).grupo(a.grupo);
+    ds = [
+      { label: '% winners', data: filas.map(f => p100(f.pctWin)), borderColor: cv('--ok'), backgroundColor: cv('--ok'), tension: .3, pointRadius: 4 },
+      { label: '% errores no forzados', data: filas.map(f => p100(f.pctEnf)), borderColor: cv('--bad'), backgroundColor: cv('--bad'), tension: .3, pointRadius: 4 },
+      { label: 'Grupo · winners', data: filas.map(() => p100(g.pctWin)), borderColor: cv('--ok', .5), borderDash: [6, 4], pointRadius: 0 },
+      { label: 'Grupo · errores', data: filas.map(() => p100(g.pctEnf)), borderColor: cv('--bad', .5), borderDash: [6, 4], pointRadius: 0 }];
+  }
+  mkChart('chEvo', { type: 'line', data: { labels: etq, datasets: ds }, options: baseOpts({ y: { title: '%', beginAtZero: true } }) });
 }
 
 /* ==========================================================
@@ -3252,7 +3407,14 @@ function emailPartido(a, m) {
   const M = mediasPor(filasPartidos(tac ? 'tactico' : 'partido').filter(f => f.partido !== m.id), METRICAS_ALL);
   const hab = M.alumno(a.id), gr = M.grupo(a.grupo), es = M.escuela;
   const conFC = a.salud !== false && S.jug.some(x => x.zf);
-  const claves = lecturaPartido(m), fcTxt = conFC && yo.zf ? fisioResumen(yo.zf, yo.fcW, yo.fcE, null, true) : [];
+  const claves = lecturaPartido(m), fcTxt = conFC && yo.zf ? fisioResumen(yo.zf, yo.fcW, yo.fcE, null, true, yo.tz) : [];
+  // Tiempo en cada zona de FC y winners/errores por minuto (de su grabación del pulsómetro)
+  const tdz = 'padding:6px 0;border-top:1px solid ' + EC.line, tzTot = yo?.tz ? yo.tz.reduce((x, y) => x + y, 0) : 0, rit = (n, sg) => sg >= 30 ? dec(n / (sg / 60), 2) : '—';
+  const filaTZ = conFC && yo.zf && yo.tz ? `<tr><td style="padding:8px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px"><tr style="color:${EC.muted};font-size:12px"><td>Zona de FC</td><td align="right">Tiempo</td><td align="right">Win</td><td align="right">ENF</td><td align="right">Err/min</td></tr>
+      ${yo.zf.map((z, i) => ({ z, i, sg: yo.tz[i] })).filter(x => x.z.w + x.z.e || x.sg >= 30).map(({ z, i, sg }) => `<tr><td style="${tdz}">${ZONA_FC[i]}</td><td align="right" style="${tdz};white-space:nowrap">${sg ? `${durTxt(sg)} · ${pct(sg / tzTot)}` : '—'}</td><td align="right" style="${tdz};color:#16A36A">${z.w}</td><td align="right" style="${tdz};color:#E23C48">${z.e}</td><td align="right" style="${tdz};font-weight:800">${rit(z.e, sg)}</td></tr>`).join('')}</table>
+      <div style="font-size:11.5px;color:${EC.muted};padding-top:4px">Err/min: errores no forzados por cada minuto que pasaste en esa zona. Así se ve si muchos errores en una zona se deben solo a que pasaste más tiempo en ella.</div></td></tr>` : '';
+  // Mapa de calor de todos los jugadores en una sola pista
+  const DM = datosMapa(m, st.puntos), fichaMapa = DM.n ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Mapa de calor</div><div style="font-size:12.5px;color:${EC.muted};padding-top:2px">Desde dónde salieron los winners (✓) y los errores no forzados (✗) de cada jugador. Cada uno tiene sombreado su lado de la pista, con su color y su tipo de borde; cuanto más intenso el color, más golpes. La red está en medio.</div></td></tr><tr><td style="padding:8px 18px 0">${emailMapa(m, DM, j)}</td></tr>` : '';
   const v = (o, k, f) => o?.[k] == null ? '—' : f(o[k]);
   const filas = [['Winners', 'win', x => dec(x, 1)], ['Errores no forzados', 'enf', x => dec(x, 1)], ['% winners', 'pctWin', pct], ['% errores', 'pctEnf', pct], ['% puntos ganados', 'pctPts', pct]];
   const td = 'padding:7px 0;border-top:1px solid ' + EC.line;
@@ -3269,13 +3431,14 @@ function emailPartido(a, m) {
     <tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Tú frente a tu media, tu grupo y la escuela</div></td></tr>
     <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13.5px"><tr style="color:${EC.muted};font-size:12px"><td>&nbsp;</td><td align="right">Hoy</td><td align="right">Tu media</td><td align="right">Grupo</td><td align="right">Escuela</td></tr>
       ${filas.map(([l, k, f]) => `<tr><td style="${td}">${l}</td><td align="right" style="${td};font-weight:800">${v(yo, k, f)}</td><td align="right" style="${td}">${v(hab, k, f)}</td><td align="right" style="${td}">${v(gr, k, f)}</td><td align="right" style="${td}">${v(es, k, f)}</td></tr>`).join('')}</table></td></tr>
-    ${fcTxt.length ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Tu corazón y tu juego</div></td></tr><tr><td style="padding:0 24px;font-size:14.5px;line-height:1.55">${fcTxt.map(x => `<p style="margin:0 0 10px">${esc(x)}</p>`).join('')}</td></tr>` : ''}
+    ${fichaMapa}
+    ${fcTxt.length ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Tu corazón y tu juego</div></td></tr><tr><td style="padding:0 24px;font-size:14.5px;line-height:1.55">${fcTxt.map(x => `<p style="margin:0 0 10px">${esc(x)}</p>`).join('')}</td></tr>${filaTZ}` : ''}
     <tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Claves del ${quien}</div></td></tr>
     <tr><td style="padding:0 24px;font-size:14.5px;line-height:1.55">${claves.map(x => `<p style="margin:0 0 10px"><strong>${esc(x.t)}.</strong> ${esc(x.d)}</p>`).join('')}</td></tr>
     <tr><td style="padding:8px 24px 18px"><a href="${APP_URL}" style="display:inline-block;background:${EC.court};color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:999px">Ver todo mi informe</a></td></tr>
     <tr><td style="padding:14px 24px 20px;background:${EC.bg};font-size:11.5px;color:${EC.muted};line-height:1.5">Estadísticas calculadas punto a punto con el marcador de la escuela. ${tac ? 'Los juegos tácticos se cuentan aparte de los partidos: sus winners y errores no son comparables.' : ''} La FC se muestra en porcentaje de tu frecuencia cardíaca máxima teórica (220 − edad). Interpretación orientativa.</td></tr>
   </table></td></tr></table></body></html>`;
-  const body = `Hola ${nombre}:\n\nAsí fue tu ${quien} del ${fecha} (${vsTxt(m)}): ${res}${gano == null ? '' : gano ? ', ganado' : ', perdido'}.\nTus datos: ${yo.win} winners, ${yo.enf} errores no forzados${yo.pctPts == null ? '' : ` y ${pct(yo.pctPts)} de los puntos ganados`}.\n\n${fcTxt.length ? fcTxt.join('\n') + '\n\n' : ''}Claves:\n${claves.map(x => `· ${x.t}. ${x.d}`).join('\n')}\n\nVer todo tu informe: ${APP_URL}\n\n${state.settings.escuela}`;
+  const body = `Hola ${nombre}:\n\nAsí fue tu ${quien} del ${fecha} (${vsTxt(m)}): ${res}${gano == null ? '' : gano ? ', ganado' : ', perdido'}.\nTus datos: ${yo.win} winners, ${yo.enf} errores no forzados${yo.pctPts == null ? '' : ` y ${pct(yo.pctPts)} de los puntos ganados`}.\n\n${DM.n && DM.tot[j] && DM.tot[j].w + DM.tot[j].e ? `Mapa de calor: ${DM.tot[j].w} winners y ${DM.tot[j].e} errores con zona${DM.lado[j] != null && DM.suyo[j].n ? `, el ${pct(DM.suyo[j].s / DM.suyo[j].n)} desde tu lado (${LADO_TXT(DM.lado[j])})` : ''}.\n\n` : ''}${fcTxt.length ? fcTxt.join('\n') + '\n\n' : ''}Claves:\n${claves.map(x => `· ${x.t}. ${x.d}`).join('\n')}\n\nVer todo tu informe: ${APP_URL}\n\n${state.settings.escuela}`;
   return { subject: `Tu ${quien} del ${fmtDate(m.fecha, { day: 'numeric', month: 'long' })}: ${res}${gano == null ? '' : gano ? ' · ganado' : ''}`, body, html };
 }
 /* Un email por jugador que sea alumno con email (los invitados no reciben nada) */
@@ -3301,16 +3464,16 @@ function vPerfilGolpes(id, titulo = 'Perfil de golpes de la temporada') {
       ${filas.map(f => `<div class="grid grid-cols-[1fr_7rem_1fr] gap-2 items-center" role="row"><div class="flex justify-end items-center gap-2" role="cell"><span class="tnum text-[13px] text-bad font-semibold">${f.e || ''}</span><span class="h-3 rounded-l-full" style="width:${f.e / mx * 100}%;background:rgb(var(--bad))"></span></div><div class="text-center text-[13px] font-semibold" role="cell" title="${f.nom}">${f.nom}</div><div class="flex items-center gap-2" role="cell"><span class="h-3 rounded-r-full" style="width:${f.w / mx * 100}%;background:rgb(var(--ok))"></span><span class="tnum text-[13px] text-ok font-semibold">${f.w || ''}</span></div></div>`).join('')}
     </div></section>`;
 }
-/* Qué parejas funcionan mejor juntas */
-function vParejas() {
-  const P = {};
-  (state.partidos || []).forEach(m => { if (!m.eventos.length) return; const S = statsDe(m); [0, 1].forEach(k => { const a = m.jugadores[k * 2]?.id, b = m.jugadores[k * 2 + 1]?.id; if (!a || !b || !alumno(a) || !alumno(b)) return; const key = [a, b].sort().join('+'); const x = P[key] = P[key] || { a, b, n: 0, g: 0, fin: 0, won: 0, tot: 0, dif: 0 }; x.n++; if (S.st.fin) { x.fin++; if (S.st.ganador === k) x.g++; } x.won += S.pair[k].won; x.tot += S.pair[k].won + S.pair[k].lost; x.dif += S.pair[k].dif; }); });
-  const L = Object.values(P).filter(x => x.tot >= 10).sort((x, y) => y.won / y.tot - x.won / x.tot).slice(0, 8);
-  if (!L.length) return '';
-  return `<section class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2"><h2 class="text-2xl font-bold">Parejas que mejor funcionan</h2><p class="text-[13px] text-muted">Ordenadas por porcentaje de puntos ganados juntos.</p></div>
-    <table class="data min-w-[560px]"><thead><tr><th>Pareja</th><th class="text-right">Partidos</th><th class="text-right">Ganados</th><th class="text-right">% puntos</th><th class="text-right">Winners − ENF</th></tr></thead><tbody>
+/* Qué parejas funcionan mejor juntas (partidos y juegos tácticos 2 vs 2 por separado; los 2 vs 1 no tienen parejas fijas) */
+function vParejas(modo = 'partido') {
+  const T = MODOS(modo).map(md => { const P = {};
+    (state.partidos || []).forEach(m => { if (!m.eventos.length || modoDe(m) !== md || esT21(m)) return; const S = statsDe(m); [0, 1].forEach(k => { const a = m.jugadores[k * 2]?.id, b = m.jugadores[k * 2 + 1]?.id; if (!a || !b || !alumno(a) || !alumno(b)) return; const key = [a, b].sort().join('+'); const x = P[key] = P[key] || { a, b, n: 0, g: 0, fin: 0, won: 0, tot: 0, dif: 0 }; x.n++; if (S.st.fin) { x.fin++; if (S.st.ganador === k) x.g++; } x.won += S.pair[k].won; x.tot += S.pair[k].won + S.pair[k].lost; x.dif += S.pair[k].dif; }); });
+    return { md, L: Object.values(P).filter(x => x.tot >= 10).sort((x, y) => y.won / y.tot - x.won / x.tot).slice(0, 8) }; }).filter(x => x.L.length);
+  if (!T.length) return '';
+  return `<section class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2"><h2 class="text-2xl font-bold">Parejas que mejor funcionan</h2><p class="text-[13px] text-muted">Ordenadas por porcentaje de puntos ganados juntos. Partidos y juegos tácticos por separado.</p></div>
+    ${T.map(({ md, L }) => `${T.length > 1 || modo !== 'partido' ? `<h3 class="px-5 pt-2 text-lg font-bold">${MODO_TXT[md]}</h3>` : ''}<table class="data min-w-[560px]"><thead><tr><th>Pareja</th><th class="text-right">${md === 'tactico' ? 'Juegos' : 'Partidos'}</th><th class="text-right">Ganados</th><th class="text-right">% puntos</th><th class="text-right">Winners − ENF</th></tr></thead><tbody>
     ${L.map(x => `<tr><td class="font-semibold">${esc(corto(alumno(x.a).nombre))} / ${esc(corto(alumno(x.b).nombre))}</td><td class="text-right tnum">${x.n}</td><td class="text-right tnum">${x.fin ? `${x.g}/${x.fin}` : '—'}</td><td class="text-right num text-lg font-bold">${pct(x.won / x.tot)}</td><td class="text-right tnum ${x.dif < 0 ? 'text-bad' : 'text-ok'}">${x.dif > 0 ? '+' : ''}${x.dif}</td></tr>`).join('')}
-    </tbody></table></section>`;
+    </tbody></table>`).join('')}</section>`;
 }
 /* Fijos que llevan varias clases seguidas sin venir */
 function faltasSeguidas() {
@@ -3812,7 +3975,7 @@ const P = {
     await need(sb.from('partidos').upsert({ id: m.id, fecha: m.fecha, tipo: m.tipo, grupo_id: m.grupo && grupo(m.grupo).id ? m.grupo : null, jugadores: m.jugadores, alumnos: m.jugadores.map(j => j.id).filter(Boolean), formato: m.formato, punto_oro: m.oro, saque_inicial: m.saque || 0, extra: { sacadores: m.sacadores || null, sorteo: m.sorteo ?? null, ladoInv: !!m.ladoInv, tactico: m.tactico || null, saqueOk: !!m.saqueOk, emails: !!m.emailsEnviados }, eventos: m.eventos, estado: m.estado, resultado: m.resultado, actualizado: new Date().toISOString() }));
     if (m.estado !== 'terminado' && m.eventos.length % 10) return;   // estadísticas: al cerrar y cada 10 puntos
     const { st, jug } = statsDe(m);
-    const filas = jug.filter(x => m.jugadores[x.j]?.id).map(x => ({ partido_id: m.id, alumno_id: m.jugadores[x.j].id, pareja: x.k, fecha: m.fecha, ganado: st.fin ? ganoJ(st, x) : null, enf: x.enf, win: x.win, pct_enf: x.pctEnf, pct_win: x.pctWin, g_enf: x.gEnf, g_win: x.gWin, pct_oro: x.pctOro, pct_break: x.pctBreak, ppj: x.ppj, indice: x.indice, golpes_enf: x.ge, golpes_win: x.gw, pct_puntos: x.pctPts, pct_saque: x.pctSrv, pct_saque_pareja: x.pctSvPar, pct_resto_pareja: x.pctRsPar, pct_juegos_saque: x.pctHold, pct_oro_resto: x.pctOroR, fc_win: x.fcW, fc_enf: x.fcE, fc_zonas: x.zf, modo: esTactico(m) ? 'tactico' : 'partido' }));
+    const filas = jug.filter(x => m.jugadores[x.j]?.id).map(x => ({ partido_id: m.id, alumno_id: m.jugadores[x.j].id, pareja: x.k, fecha: m.fecha, ganado: st.fin ? ganoJ(st, x) : null, enf: x.enf, win: x.win, pct_enf: x.pctEnf, pct_win: x.pctWin, g_enf: x.gEnf, g_win: x.gWin, pct_oro: x.pctOro, pct_break: x.pctBreak, ppj: x.ppj, indice: x.indice, golpes_enf: x.ge, golpes_win: x.gw, pct_puntos: x.pctPts, pct_saque: x.pctSrv, pct_saque_pareja: x.pctSvPar, pct_resto_pareja: x.pctRsPar, pct_juegos_saque: x.pctHold, pct_oro_resto: x.pctOroR, fc_win: x.fcW, fc_enf: x.fcE, fc_zonas: x.zf ? x.zf.map((z, i) => ({ ...z, s: x.tz ? x.tz[i] : null })) : null, modo: esTactico(m) ? 'tactico' : 'partido' }));
     await need(sb.from('stats_jugador').delete().eq('partido_id', m.id));
     if (filas.length) await need(sb.from('stats_jugador').insert(filas));
   },
