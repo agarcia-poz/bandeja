@@ -129,6 +129,13 @@
   .navlink[aria-current="page"] { background: rgb(var(--turf-ink) / .14); color: rgb(var(--turf-ink)); }
   .navlink[aria-current="page"] .dot { background: rgb(var(--ball)); }
   .navlink .dot { width: 8px; height: 8px; border-radius: 999px; background: rgb(var(--turf-ink) / .3); flex: none; }
+  .navlink svg { width: 20px; height: 20px; flex: none; }
+  .lat-min { width: 76px; padding-left: 10px; padding-right: 10px; }
+  .lat-min .navlink { justify-content: center; padding: .7rem 0; position: relative; }
+  .lat-min .navlink[aria-current="page"] { box-shadow: inset 3px 0 0 rgb(var(--ball)); }
+  .lat-n { position: absolute; top: 2px; right: 6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: rgb(var(--ball)); color: rgb(var(--ball-ink)); font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
+  .lat-b { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; color: rgb(var(--turf-ink) / .85); }
+  .lat-b:hover { background: rgb(var(--turf-ink) / .12); } .lat-b svg { width: 20px; height: 20px; }
   .tab { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .45rem .6rem; font-size: 11.5px; font-weight: 600; color: rgb(var(--muted)); }
   .tab[aria-current="page"] { color: rgb(var(--court)); }
   .tab svg { width: 22px; height: 22px; }
@@ -211,27 +218,34 @@
   .dock-chip .dpct { font-family: var(--f-display); font-weight: 800; font-size: 1.35rem; color: var(--zd); line-height: 1; }
   .dock-chip .dppm { font-size: 11.5px; opacity: .8; }
   /* Marcador */
-  .scoreboard { background: #07122a; color: #fff; border-radius: 20px; padding: .9rem 1rem 1rem; display: flex; flex-direction: column; gap: .35rem; }
+  .scoreboard { background: #07122a; color: #fff; border-radius: 20px; padding: .6rem .8rem .7rem; display: flex; flex-direction: column; gap: .2rem; }
   .sb-head { display: flex; align-items: center; gap: .6rem; font-size: 13px; font-weight: 600; opacity: .9; }
   .sb-badge { background: rgb(var(--ball)); color: rgb(var(--ball-ink)); border-radius: 999px; padding: .1rem .6rem; font-weight: 700; }
   .sb-badge.oro { background: #ffcf3a; color: #241a00; }
-  .sb-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(auto-fit, minmax(0, max-content)); grid-auto-flow: column; align-items: center; gap: .5rem; border-radius: 14px; padding: .35rem .5rem; }
+  .sb-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(auto-fit, minmax(0, max-content)); grid-auto-flow: column; align-items: center; gap: .5rem; border-radius: 14px; padding: .2rem .5rem; }
   .sb-row.srv { background: rgb(255 255 255 / .07); }
   .sb-name { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: clamp(1rem, 3.6vw, 1.35rem); min-width: 0; }
   .sb-ball { width: 12px; height: 12px; border-radius: 999px; flex: none; background: transparent; }
   .sb-row.srv .sb-ball { background: rgb(var(--ball)); }
   .sb-set { font-family: var(--f-display); font-size: 1.6rem; font-weight: 700; opacity: .55; min-width: 1.4rem; text-align: center; }
   .sb-set.won { opacity: 1; }
-  .sb-games { font-family: var(--f-display); font-size: 2.2rem; font-weight: 800; min-width: 2.2rem; text-align: center; background: rgb(255 255 255 / .1); border-radius: 10px; }
-  .sb-pts { font-family: var(--f-display); font-size: clamp(2.6rem, 9vw, 3.6rem); font-weight: 800; min-width: 4.2rem; text-align: center; color: rgb(var(--ball)); line-height: 1; }
+  .sb-games { font-family: var(--f-display); font-size: 2rem; line-height: 1.2; font-weight: 800; min-width: 2.2rem; text-align: center; background: rgb(255 255 255 / .1); border-radius: 10px; }
+  .sb-pts { font-family: var(--f-display); font-size: clamp(2.4rem, 8vw, 3rem); font-weight: 800; min-width: 4.2rem; text-align: center; color: rgb(var(--ball)); line-height: 1; }
   .sb-final { font-weight: 700; color: rgb(var(--ball)); padding: .2rem .5rem; }
-  .pcol { display: flex; flex-direction: column; gap: .75rem; padding: .75rem; border-radius: 20px; background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-top: 6px solid rgb(var(--court)); }
-  .pcol-1 { border-top-color: rgb(var(--z4)); }
-  .pcol-head { display: flex; justify-content: space-between; font-weight: 700; color: rgb(var(--muted)); font-size: 13px; padding: 0 .25rem; }
-  .pcard { display: flex; flex-direction: column; gap: .5rem; padding: .75rem; border-radius: 16px; background: rgb(var(--surface2) / .6); }
-  .pbtn { min-height: 64px; border-radius: 14px; font-weight: 800; font-size: 1.1rem; color: #fff; transition: transform .1s ease, filter .15s ease; }
+  /* La pista de marcaje: cada jugador en su sitio, visto desde donde está el evaluador (siempre abajo) */
+  .pboard { display: grid; gap: 6px; padding: 6px; border-radius: 20px; background: rgb(var(--turf)); }
+  .pb-h { grid-template-columns: minmax(0, 1fr) 6px minmax(0, 1fr); grid-template-rows: repeat(2, auto); }
+  .pb-v { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 6px auto; }
+  .pcard { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: .5rem; padding: .6rem; border-radius: 14px; background: rgb(var(--surface)); }
+  .pcard.saca { box-shadow: 0 0 0 3px rgb(var(--ball)); }
+  .pcard-n { display: flex; align-items: center; gap: .4rem; min-width: 0; font-family: var(--f-display); font-size: 1.25rem; font-weight: 700; line-height: 1.15; }
+  .pcard-i { flex: none; font-family: var(--f-sans, inherit); font-size: 11px; font-weight: 800; line-height: 1.35; padding: 1px 4px; border-radius: 6px; border: 2px var(--jb) var(--jc); background: var(--jf); color: #0B1B33; }
+  .pcard-d { display: flex; flex-wrap: wrap; column-gap: .5rem; font-size: 12.5px; line-height: 1.35; color: rgb(var(--muted)); }
+  .pbtn { min-height: 58px; border-radius: 12px; font-weight: 800; font-size: 1.05rem; line-height: 1.1; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; transition: transform .1s ease, filter .15s ease; }
+  .pbtn span { font-size: .95rem; }
+  @media (min-width: 640px) { .pbtn { min-height: 66px; flex-direction: row; gap: .45rem; font-size: 1.15rem; } .pcard { padding: .75rem; } .pcard-n { font-size: 1.4rem; } }
   .pbtn:active { transform: scale(.97); } .pbtn:hover { filter: brightness(1.07); } .pbtn:disabled { opacity: .4; }
-  .pbtn-w { background: rgb(var(--ok)); } .pbtn-e { background: rgb(var(--bad)); }
+  .pbtn-w { background: #0E7A4B; } .pbtn-e { background: #C22A36; }
   .gbtn { min-height: 72px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: rgb(var(--surface2)); color: rgb(var(--ink)); padding: .4rem; }
   .gbtn-w { box-shadow: inset 0 -4px 0 rgb(var(--ok)); } .gbtn-e { box-shadow: inset 0 -4px 0 rgb(var(--bad)); }
   .gbtn:hover { background: rgb(var(--line)); }
@@ -322,7 +336,7 @@
   .oro-banner { display: flex; align-items: center; justify-content: center; gap: .6rem; font-family: var(--f-display); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: clamp(1.5rem, 5.5vw, 2.4rem); color: #ffd84a; line-height: 1; padding: .2rem 0 .35rem; animation: oroPulse 1.3s ease-in-out infinite; }
   .oro-banner small { font-family: var(--f-sans, inherit); letter-spacing: 0; text-transform: none; font-size: .45em; font-weight: 700; color: #ffe9a8; }
   @keyframes oroPulse { 50% { transform: scale(1.045); } }
-  .pcol.oro-resta { box-shadow: 0 0 0 3px #ffcf3a, 0 10px 32px -12px rgb(255 196 40 / .8); }
+  .pcard.oro-resta { box-shadow: 0 0 0 3px #ffcf3a, 0 10px 32px -12px rgb(255 196 40 / .8); }
   .oro-pide { border: 2px solid #ffcf3a !important; background: linear-gradient(135deg, rgb(255 207 58 / .18), rgb(var(--surface)) 60%); animation: enterUp var(--t-slow) var(--ease-back) both; }
 
   /* ===== Celebraciones ===== */
@@ -349,11 +363,30 @@
   .ibtn { width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 10px; color: rgb(var(--muted)); font-weight: 700; transition: background-color var(--t-fast) ease, color var(--t-fast) ease; }
   .ibtn:hover:not(:disabled) { background: rgb(var(--surface2)); color: rgb(var(--ink)); } .ibtn:disabled { opacity: .3; }
   .ibtn.text-bad { color: rgb(var(--bad)); }
-  .zpista, .hm { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 3px; padding: 10px 3px 3px; border-radius: 10px; background: rgb(var(--turf, var(--court)) / .9); width: 100%; max-width: 200px; aspect-ratio: 10 / 9; }
+  /* Pista completa vista desde la posición del evaluador: .pv-h apaisada (lateral) y .pv-v vertical (detrás de un fondo) */
+  .pv { display: grid; gap: 3px; padding: 4px; border-radius: 12px; background: rgb(var(--turf) / .92); width: 100%; }
+  .pv-h { grid-template-columns: repeat(3, minmax(0, 1fr)) 7px repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(64px, 1fr)); aspect-ratio: 2 / 1; max-width: 480px; }
+  .pv-v { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 260px; }
+  .pv-red { border-radius: 4px; background: rgb(255 255 255 / .92); font-size: 0; }
+  .pv-c { min-width: 0; min-height: 48px; border-radius: 7px; border: 2px solid transparent; background: rgb(255 255 255 / .1); color: rgb(255 255 255 / .82); font-size: 12px; line-height: 1.15; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; transition: background-color var(--t-fast) ease; }
+  .pv-c:hover { background: rgb(255 255 255 / .24); }
+  .pv-c small { font-size: 11px; font-weight: 600; }
+  .pv-c.suyo { background: var(--jf); border: 3px var(--jb) var(--jc); color: #0B1B33; }
+  .pv-c.on, .pv-c.suyo.on { background: rgb(var(--ball)); color: rgb(var(--ball-ink)); border: 3px solid #fff; }
+  .pv-r { min-width: 0; border-radius: 7px; background: rgb(255 255 255 / .06); color: rgb(255 255 255 / .75); font-size: 12px; font-weight: 600; display: grid; place-items: center; text-align: center; padding: 2px; overflow-wrap: anywhere; }
+  .pv-tu { display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: rgb(var(--muted)); }
+  .pv-tu::before { content: ''; border: 5px solid transparent; border-bottom-color: currentColor; margin-top: -5px; }
+  .pvm { display: grid; gap: 3px; padding: 4px; border-radius: 10px; background: rgb(var(--turf) / .92); width: 100%; }
+  .pvm-h { grid-template-columns: minmax(0, 1fr) 5px minmax(0, 1fr); grid-template-rows: repeat(2, minmax(30px, auto)); }
+  .pvm-v { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(30px, auto) 5px minmax(30px, auto); }
+  .pvm-j { min-width: 0; border-radius: 6px; background: var(--jf, rgb(255 255 255 / .9)); border: 2px var(--jb, solid) var(--jc, #fff); color: #0B1B33; font-size: 12.5px; font-weight: 700; line-height: 1.2; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 3px 4px; overflow: hidden; }
+  .pvm-j small { font-size: 11px; font-weight: 600; }
+  .evalu { display: grid; grid-template-columns: 62px minmax(0, 1fr) 62px; grid-template-rows: 48px auto 48px; gap: 6px; align-items: stretch; }
+  .evalu-b { min-height: 44px; min-width: 44px; border-radius: 12px; background: rgb(var(--surface2)); color: rgb(var(--ink)); font-size: 12.5px; font-weight: 700; line-height: 1.2; padding: 4px; border: 2px solid transparent; }
+  .evalu-b.on { background: rgb(var(--ball)); color: rgb(var(--ball-ink)); border-color: rgb(var(--ink)); }
+  .hm { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 3px; padding: 10px 3px 3px; border-radius: 10px; background: rgb(var(--turf, var(--court)) / .9); width: 100%; max-width: 200px; aspect-ratio: 10 / 9; }
   .hm { max-width: 170px; }
   .zred { position: absolute; left: 0; right: 0; top: 0; height: 7px; border-radius: 10px 10px 0 0; background: rgb(255 255 255 / .85); font-size: 0; }
-  .zcel { border-radius: 6px; background: rgb(255 255 255 / .14); color: #fff; font-size: 11.5px; font-weight: 700; display: flex; align-items: flex-start; justify-content: flex-start; padding: 4px 6px; border: 2px solid transparent; transition: background-color var(--t-fast, .15s) ease; }
-  .zcel:hover { background: rgb(255 255 255 / .26); } .zcel.on { background: rgb(var(--ball)); color: rgb(var(--ball-ink)); border-color: #fff; }
   .hm1 { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 5px; border-radius: 12px; background: rgb(var(--turf) / .9); }
   .hm1h { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
   .hm1c { min-height: 54px; min-width: 0; border-radius: 6px; background: rgb(var(--surface)); border: 2px solid transparent; padding: 2px 4px 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -384,6 +417,7 @@
   #avisoGrab { position: fixed; z-index: 95; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 10px); width: min(680px, calc(100% - 32px)); }
   .aviso-grab { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; padding: .8rem 1rem; border-radius: 18px; background: rgb(var(--bad)); color: #fff; box-shadow: 0 14px 34px -14px rgb(0 0 0 / .55); animation: seqin var(--t-med, .25s) ease-out; }
   .aviso-grab .btn-ghost { color: #fff; border-color: rgb(255 255 255 / .5); }
+  #avisoSenal { position: fixed; z-index: 95; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 12px; right: 12px; max-width: 680px; margin: 0 auto; }
   @media (prefers-reduced-motion: reduce) { .aviso-grab { animation: none; } }
   .hf-sel { min-height: 48px; max-width: min(46vw, 420px); border-radius: 999px; background: rgb(255 255 255 / .14); color: #fff; font-weight: 700; padding: 0 1rem; border: 0; }
   .hf-sel option, .hf-sel optgroup { color: #0c1b38; }
@@ -695,7 +729,8 @@ function fcVivo(alumnoId) {
   const s = live.slots.find(x => x.alumno === alumnoId && x.hr && (x.device || x.sim));
   if (!s) return null;
   const ahora = Date.now(), w = s.samples.filter(p => ahora - p.t <= FC_VENTANA * 1000);
-  return w.length ? Math.round(w.reduce((t, p) => t + p.hr, 0) / w.length) : s.hr;
+  if (w.length) return Math.round(w.reduce((t, p) => t + p.hr, 0) / w.length);
+  return ahora - (s.tHR || 0) < SIN_SENAL * 1000 ? s.hr : null;   // sin datos recientes no se anota nada (antes se repetía el último pulso)
 }
 /* FC de una sesión guardada en el instante t (si se grabó con la hora de inicio; admite sesiones unidas por tramos) */
 function fcEnMuestras(r, t) {
@@ -729,7 +764,7 @@ state.informes = state.informes || {};
 state.statsAnon = state.statsAnon || [];
 if (!LIVE && Array.isArray(state.tarifas) && state.tarifas.length) TARIFAS = state.tarifas;
 const save = () => { if (!LIVE) S.set(KEY, state); };
-let ui = { role: 'admin', view: 'panel', alumnoId: null, studentLogged: null, filtroGrupo: 'todos', claseKey: null, pmodo: null, pset: null, auth: LIVE ? 'cargando' : 'ok', isAdmin: !LIVE };
+let ui = { activas: [], role: 'admin', view: 'panel', alumnoId: null, studentLogged: null, filtroGrupo: 'todos', claseKey: null, pmodo: null, pset: null, auth: LIVE ? 'cargando' : 'ok', isAdmin: !LIVE };
 const alumno = id => state.alumnos.find(a => a.id === id);
 const SIN_GRUPO = { id: null, nombre: 'Sin grupo', dia: 1, hora: '--:--', fin: '--:--', tarifa: 'T1', nivel: '' };
 const grupo = id => state.grupos.find(g => g.id === id) || { ...SIN_GRUPO, tarifa: TARIFAS[0].id };
@@ -845,17 +880,19 @@ function shell(content) {
   const pendientes = state.outbox.filter(e => e.estado === 'En cola').length;
   const who = ui.role === 'admin' ? (LIVE ? esc(ui.email || 'Administrador') : 'Andrés · administrador') : esc(alumno(ui.studentLogged).nombre);
   const canSwitch = !LIVE || ui.isAdmin; const canLogout = LIVE || ui.role === 'alumno';
+  const mini = !!S.get('bandeja-panel-min');   // panel lateral minimizado: solo iconos (se recuerda en este dispositivo)
+  const latBtn = `<button class="lat-b" data-lateral aria-expanded="${!mini}" aria-label="${mini ? 'Ampliar el panel lateral' : 'Minimizar el panel lateral'}" title="${mini ? 'Ampliar panel' : 'Minimizar panel'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="${mini ? 'M13.5 9.5 16 12l-2.5 2.5' : 'M16 9.5 13.5 12l2.5 2.5'}"/></svg></button>`;
   return `
   <div class="lg:flex min-h-full">
-    <aside class="hidden lg:flex flex-col w-64 shrink-0 bg-turf text-turfink sticky top-0 h-screen px-4 py-5 gap-6" style="top:env(safe-area-inset-top,0px)">
-      <div class="flex items-center gap-3 px-2">${LOGO}<div><div class="font-display text-2xl font-bold leading-none">Bandeja</div><div class="text-[12.5px] opacity-75">${esc(state.settings.escuela)}</div></div></div>
+    <aside class="hidden lg:flex flex-col ${mini ? 'lat-min items-stretch' : 'w-64 px-4'} shrink-0 bg-turf text-turfink sticky top-0 h-screen py-5 gap-6 overflow-y-auto" style="top:env(safe-area-inset-top,0px)">
+      ${mini ? `<div class="flex flex-col items-center gap-3">${LOGO}${latBtn}</div>` : `<div class="flex items-center gap-3 pl-2">${LOGO}<div class="min-w-0 flex-1"><div class="font-display text-2xl font-bold leading-none">Bandeja</div><div class="text-[12.5px] opacity-75">${esc(state.settings.escuela)}</div></div>${latBtn}</div>`}
       <nav class="flex flex-col gap-1" aria-label="Secciones">
-        ${nav.map(([k, l]) => `<a href="#" class="navlink" data-go="${k}" ${cur === k ? 'aria-current="page"' : ''}><span class="dot"></span>${l}${k === 'emails' && pendientes ? `<span class="ml-auto chip bg-ball text-ballink">${pendientes}</span>` : ''}</a>`).join('')}
+        ${nav.map(([k, l]) => `<a href="#" class="navlink" data-go="${k}" ${cur === k ? 'aria-current="page"' : ''} ${mini ? `title="${l}"` : ''}>${mini ? `${I[k] || I.panel}<span class="sr-only">${l}</span>${k === 'emails' && pendientes ? `<span class="lat-n">${pendientes}</span>` : ''}` : `<span class="dot"></span>${l}${k === 'emails' && pendientes ? `<span class="ml-auto chip bg-ball text-ballink">${pendientes}</span>` : ''}`}</a>`).join('')}
       </nav>
       <div class="mt-auto flex flex-col gap-3">
-        ${canSwitch ? roleSwitch(true) : ''}
-        <div class="text-[12.5px] opacity-75 px-2 truncate">${who}</div>
-        ${canLogout ? `<button class="navlink" data-logout>${I.out}Salir</button>` : ''}
+        ${mini ? '' : `${canSwitch ? roleSwitch(true) : ''}
+        <div class="text-[12.5px] opacity-75 px-2 truncate">${who}</div>`}
+        ${canLogout ? `<button class="navlink" data-logout ${mini ? 'title="Salir"' : ''}>${I.out}${mini ? '<span class="sr-only">Salir</span>' : 'Salir'}</button>` : ''}
       </div>
     </aside>
     <div class="flex-1 min-w-0 pb-24 lg:pb-10">
@@ -1059,7 +1096,7 @@ function vAlumnoDetalle(id) {
   </section>`; })()}
   <section class="grid lg:grid-cols-2 gap-4">
     <div class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2 flex flex-wrap items-center justify-between gap-2"><h2 class="text-2xl font-bold">Sesiones registradas</h2>${ss.length > 1 ? `<button class="btn btn-ghost !py-1.5 text-[13px]" data-fc-unir title="Marca dos o más sesiones del mismo día">Unir sesiones marcadas</button>` : ''}</div><table class="data min-w-[600px]"><thead><tr><th class="w-8"></th><th>Fecha</th><th>Media</th><th>Máx.</th><th>Zonas</th><th>kcal</th><th title="Esfuerzo percibido (1-10) y carga sRPE (RPE × min)">RPE</th></tr></thead><tbody>
-      ${[...ss].reverse().map(s => `<tr><td><input type="checkbox" class="w-4 h-4" data-fc-sel="${s.id}" ${ui.fcSel?.has(s.id) ? 'checked' : ''} aria-label="Seleccionar la sesión del ${fmtDate(s.fecha)}"></td><td>${fmtDate(s.fecha)}${s.fuente ? `<div class="text-[11.5px] text-muted">${esc(s.fuente)} · ${s.duracion} min</div>` : ''}${s.muestras?.fc?.length && (s.muestras.segs || s.muestras.t0) ? `<button class="text-court font-semibold underline underline-offset-2 text-[12px]" data-act-ed="${s.id}">${(n => n > 1 ? `Ver gráfica · ${n} partes` : 'Ver gráfica y marcar partes')((s.muestras.act || []).filter(m => m.id).length)}</button>` : ''}</td><td class="tnum">${s.fcMed}</td><td class="tnum">${s.fcMax}</td><td class="w-40">${zoneBar(s.zonas)}</td><td class="tnum">${s.kcal}</td><td><button class="chip ${s.rpe ? '' : 'chip-neutral'} tnum" style="${s.rpe ? `background:rgb(var(${rpeColor(s.rpe)}) / .18)` : ''}" data-rpe-edit="${s.id}" title="${s.rpe ? `${RPE_TXT[s.rpe]} · carga sRPE ${srpe(s)}` : 'Añadir la RPE'}">${s.rpe ?? '+'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="text-muted">Aún no hay sesiones con sensor.</td></tr>'}</tbody></table></div>
+      ${[...ss].reverse().map(s => `<tr><td><input type="checkbox" class="w-4 h-4" data-fc-sel="${s.id}" ${ui.fcSel?.has(s.id) ? 'checked' : ''} aria-label="Seleccionar la sesión del ${fmtDate(s.fecha)}"></td><td>${fmtDate(s.fecha)}${s.fuente ? `<div class="text-[11.5px] text-muted">${esc(s.fuente)} · ${s.duracion} min${s.muestras?.rec ? ` · ${Math.round(s.muestras.rec.n / 60)} reconstruidos` : ''}</div>` : ''}${s.muestras?.fc?.length && (s.muestras.segs || s.muestras.t0) ? `<button class="text-court font-semibold underline underline-offset-2 text-[12px]" data-act-ed="${s.id}">${(n => n > 1 ? `Ver gráfica · ${n} partes` : 'Ver gráfica y marcar partes')((s.muestras.act || []).filter(m => m.id).length)}</button>` : ''}</td><td class="tnum">${s.fcMed}</td><td class="tnum">${s.fcMax}</td><td class="w-40">${zoneBar(s.zonas)}</td><td class="tnum">${s.kcal}</td><td><button class="chip ${s.rpe ? '' : 'chip-neutral'} tnum" style="${s.rpe ? `background:rgb(var(${rpeColor(s.rpe)}) / .18)` : ''}" data-rpe-edit="${s.id}" title="${s.rpe ? `${RPE_TXT[s.rpe]} · carga sRPE ${srpe(s)}` : 'Añadir la RPE'}">${s.rpe ?? '+'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="text-muted">Aún no hay sesiones con sensor.</td></tr>'}</tbody></table></div>
     <div class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2"><h2 class="text-2xl font-bold">Pagos</h2></div><table class="data min-w-[460px]"><thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th class="text-right">Importe</th><th class="w-10"><span class="sr-only">Editar</span></th></tr></thead><tbody>
       ${pagos.map(p => `<tr><td>${fmtDate(p.fecha)}</td><td>${conceptoTxt(p)}${p.clases ? `<div class="text-[12px] text-muted">+${p.clases} ${p.clases === 1 ? 'clase' : 'clases'}</div>` : ''}</td><td>${p.metodo}</td><td class="text-right num text-lg font-bold">${fmtEur(p.importe)}</td><td><button class="ibtn" data-pago-ed="${p.id}" aria-label="Editar el pago del ${fmtDate(p.fecha)}" title="Editar">✎</button></td></tr>`).join('') || '<tr><td colspan="5" class="text-muted">Sin pagos registrados.</td></tr>'}</tbody></table></div>
   </section>
@@ -1741,7 +1778,7 @@ function vResumenPlan(key) {
 /* La sesión vive fuera de las vistas: sigue registrando aunque cambies de pestaña
    (barra flotante abajo) y tiene una pantalla completa con el fondo del color de la zona. */
 const live = { running: false, start: 0, timer: null, slots: [mkSlot(0), mkSlot(1)], wake: null, act: null, marcas: [] };
-function mkSlot(i) { return { i, device: null, name: null, alumno: null, hr: null, samples: [], sim: null, status: 'libre', kcal: 0, z: [0, 0, 0, 0, 0], rec: [], segs: [], ult: 0 }; }
+function mkSlot(i) { return { i, device: null, name: null, alumno: null, hr: null, samples: [], sim: null, status: 'libre', kcal: 0, z: [0, 0, 0, 0, 0], rec: [], segs: [], ult: 0, tHR: 0, tCon: 0, tInt: 0, perdida: 0, ocupado: false, tok: null, ch: null, baja: false, callado: false }; }
 const BT_OK = typeof navigator !== 'undefined' && !!navigator.bluetooth;
 const MAX_SENSORES = 4;
 const ZONA_TXT = ['Por debajo de zona', 'Zona 1 · Recuperación', 'Zona 2 · Aeróbica suave', 'Zona 3 · Aeróbica', 'Zona 4 · Umbral', 'Zona 5 · Máxima'];
@@ -1776,6 +1813,7 @@ function vVivo() {
     <div class="flex flex-wrap gap-2">${delGrupo.map(({ a, n, k }) => `<button class="chip !py-1.5 !px-3 !text-[13.5px] ${k >= 0 ? 'bg-court text-courtink' : n === minN ? 'bg-ok/15 border border-ok/40' : 'chip-neutral'}" data-asig="${a.id}" aria-pressed="${k >= 0}">${esc(a.nombre.split(' ').slice(0, 2).join(' '))} · <b class="tnum">${n}</b>${k >= 0 ? ` · sensor ${k + 1}` : ''}</button>`).join('') || '<span class="text-[13.5px] text-muted">Este grupo no tiene alumnos.</span>'}</div></section>`;
   return pageHead('Sesión en vivo', 'Conecta los pulsómetros, asigna cada uno a un alumno e inicia la sesión. Puedes cambiar de pestaña (por ejemplo, al marcador de partidos): el registro sigue y lo verás en la barra de abajo.',
     `<button class="btn btn-ghost" data-grab-ir>Gráficas</button><button class="btn btn-ghost" data-hrfull>${I.expand}Pantalla completa</button><button class="btn ${live.running ? 'btn-ghost' : 'btn-primary'}" data-live="toggle">${live.running ? 'Finalizar y guardar' : 'Iniciar sesión'}</button>`) + `
+  ${vActivas()}
   ${bloqueGrupo}
   <section class="panel p-4 flex flex-col gap-2 min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="font-semibold text-[15px]">${live.running ? 'Actividad en curso:' : 'Se empieza por el calentamiento:'}</span>${actSelect('field !w-auto max-w-full flex-1 min-w-[12rem]')}<button class="btn btn-primary" data-act-sig>Siguiente actividad ›</button></div>
     ${live.marcas.length ? `<div class="flex flex-wrap gap-1.5">${live.marcas.map(m => `<span class="chip chip-neutral !text-[12.5px]"><b class="tnum mr-1">${mmss((m.t - live.start) / 1000)}</b>${esc(m.n.slice(0, 40))}</span>`).join('')}</div>` : '<p class="text-[13px] text-muted">Marca qué se está haciendo para tener la FC y los minutos de cada actividad. Si se te olvida, lo puedes corregir después sobre la gráfica.</p>'}
@@ -1795,7 +1833,7 @@ function slotCard(s, selHTML) {
   const tot = s.z.reduce((t, x) => t + x, 0) || 1;
   const err = ui.btError?.[s.i];
   return `<div class="zcard hz${s.hr ? z : 'x'} p-4 flex flex-col gap-3 min-w-0" id="slot${s.i}">
-    <div class="flex items-center justify-between gap-2"><div class="font-display text-xl font-bold">Sensor ${s.i + 1}</div><span class="chip ${s.status === 'conectado' || s.status === 'simulado' ? 'chip-ok' : s.status === 'conectando' ? 'chip-warn' : 'chip-neutral'}" data-f="status">${statusTxt(s)}</span></div>
+    <div class="flex items-center justify-between gap-2"><div class="font-display text-xl font-bold">Sensor ${s.i + 1}</div><span class="chip ${s.status === 'conectado' || s.status === 'simulado' ? 'chip-ok' : s.status === 'conectando' ? 'chip-warn' : s.status === 'sinsenal' ? 'chip-bad' : 'chip-neutral'}" data-f="status">${statusTxt(s)}</span></div>
     ${selHTML}
     <div class="flex items-end gap-4 flex-wrap">
       <div><div class="num text-7xl leading-none zfig"><span data-f="pct">${s.hr ? Math.round(s.hr / max * 100) : '––'}</span><span class="text-3xl">%</span><span class="trend" data-f="trend"></span></div><div class="text-[12.5px] font-semibold opacity-80">de su FC máxima</div></div>
@@ -1807,11 +1845,11 @@ function slotCard(s, selHTML) {
     <div class="flex justify-between text-[13px] font-semibold opacity-80 tnum"><span data-f="kcal">${Math.round(s.kcal)} kcal</span><span data-f="trimp">eTRIMP ${Math.round(etrimp(s.z.map(x => x / 60)))}</span></div>
     ${err ? `<div class="rounded-xl bg-white/80 text-[13px] text-[#0c1b38] p-3 flex flex-col gap-1.5" role="alert"><strong>${esc(err.titulo)}</strong><span>${esc(err.texto)}</span>${err.pasos ? `<ul class="list-disc pl-5">${err.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<span class="opacity-70">Detalle técnico: ${esc(err.tecnico)}</span></div>` : ''}
     <div class="flex flex-wrap gap-2">
-      ${s.device || s.sim ? `<button class="btn btn-ghost !py-1.5 !px-3 text-[13px]" data-bt-off="${s.i}">Desconectar</button>` : `<button class="btn btn-primary !py-1.5 !px-3 text-[13px]" data-bt="${s.i}" ${BT_OK ? '' : 'disabled style="opacity:.45"'}>${I.bt.replace('<svg', '<svg width="16" height="16"')}Conectar pulsómetro</button>${err ? `<button class="btn btn-ghost !py-1.5 !px-3 text-[13px]" data-bt-all="${s.i}" ${BT_OK ? '' : 'disabled'}>Buscar todos los dispositivos</button>` : ''}<button class="btn btn-ghost !py-1.5 !px-3 text-[13px]" data-sim="${s.i}">Simular</button>`}
+      ${s.device || s.sim ? `${s.perdida ? `<button class="btn btn-primary !py-1.5 !px-3 text-[13px]" data-bt-rec="${s.i}">Reconectar</button>` : ''}<button class="btn btn-ghost !py-1.5 !px-3 text-[13px]" data-bt-off="${s.i}">Desconectar</button>` : `<button class="btn btn-primary !py-1.5 !px-3 text-[13px]" data-bt="${s.i}" ${BT_OK ? '' : 'disabled style="opacity:.45"'}>${I.bt.replace('<svg', '<svg width="16" height="16"')}Conectar pulsómetro</button>${err ? `<button class="btn btn-ghost !py-1.5 !px-3 text-[13px]" data-bt-all="${s.i}" ${BT_OK ? '' : 'disabled'}>Buscar todos los dispositivos</button>` : ''}<button class="btn btn-ghost !py-1.5 !px-3 text-[13px]" data-sim="${s.i}">Simular</button>`}
       ${live.slots.length > 1 && !(s.device || s.sim) && s.i === live.slots.length - 1 ? `<button class="btn btn-ghost !py-1.5 !px-3 text-[13px]" data-del-slot>Quitar</button>` : ''}
     </div></div>`;
 }
-const statusTxt = s => s.status === 'libre' ? 'Sin conectar' : s.status === 'simulado' ? 'Simulador' : s.status === 'conectando' ? 'Conectando…' : (s.name || 'Conectado');
+const statusTxt = s => s.status === 'sinsenal' ? 'Sin señal' : s.perdida && s.status !== 'libre' ? 'Reconectando…' : s.status === 'libre' ? 'Sin conectar' : s.status === 'simulado' ? 'Simulador' : s.status === 'conectando' ? 'Conectando…' : (s.name || 'Conectado');
 const POS = [[60, 92], [140, 238], [140, 92], [60, 238]];
 function courtSVG() {
   return `<svg class="court-svg w-full max-w-[300px]" viewBox="0 0 200 330" role="img" aria-label="Pista con la posición de los sensores">
@@ -1855,10 +1893,13 @@ async function connectBT(i, todos = false) {
     const device = await navigator.bluetooth.requestDevice(todos ? { acceptAllDevices: true, optionalServices: ['heart_rate', 'battery_service'] } : { filters: [{ services: ['heart_rate'] }], optionalServices: ['battery_service'] });
     const otro = live.slots.find(x => x !== s && x.device && x.device.id === device.id);
     if (otro) { s.status = 'libre'; rerenderIf('vivo'); return toast(`Ese pulsómetro ya está en el sensor ${otro.i + 1}`); }
-    s.device = device; s.name = device.name || 'Pulsómetro';
+    s.device = device; s.name = device.name || 'Pulsómetro'; s.baja = s.callado = false; s.ocupado = true; s.tok = {};
     await conectarGATT(s, i);
+    if (s.device !== device) return;
+    s.ocupado = false; s.tCon = Date.now();
     s.status = 'conectado'; rerenderIf('vivo'); toast(`${s.name} conectado al sensor ${i + 1}`);
   } catch (err) {
+    s.ocupado = false;
     s.manualOff = true; if (s.device && s.onDisc) { s.device.removeEventListener('gattserverdisconnected', s.onDisc); s.onDisc = null; }
     try { s.device?.gatt?.disconnect(); } catch (e) {}
     setTimeout(() => { s.manualOff = false; }, 1000);
@@ -1868,28 +1909,83 @@ async function connectBT(i, todos = false) {
   }
 }
 async function conectarGATT(s, i) {
-  let ultimo;
+  const dev = s.device; let ultimo;
   for (let k = 0; k < 3; k++) {          // muchos sensores fallan el primer intento de conexión
+    if (s.device !== dev) return;          // mientras tanto se ha elegido otro pulsómetro
     try {
-      const server = await s.device.gatt.connect();
-      const svc = await server.getPrimaryService('heart_rate');
-      const ch = await svc.getCharacteristic('heart_rate_measurement');
-      await ch.startNotifications();
+      const server = await conLimite(dev.gatt.connect(), 12000);
+      const svc = await conLimite(server.getPrimaryService('heart_rate'), 8000);
+      const ch = await conLimite(svc.getCharacteristic('heart_rate_measurement'), 8000);
+      await conLimite(ch.startNotifications(), 8000);
+      if (s.device !== dev) return;
       if (!s.listener) { s.listener = e => onHR(i, parseHR(e.target.value).hr); }
-      ch.removeEventListener('characteristicvaluechanged', s.listener); ch.addEventListener('characteristicvaluechanged', s.listener);
-      if (!s.onDisc) { s.onDisc = () => reconectar(s, i); s.device.addEventListener('gattserverdisconnected', s.onDisc); }
+      s.ch?.removeEventListener('characteristicvaluechanged', s.listener);   // si no, tras reconectar llegaría cada latido dos veces
+      ch.removeEventListener('characteristicvaluechanged', s.listener); ch.addEventListener('characteristicvaluechanged', s.listener); s.ch = ch;
+      if (!s.onDisc) { s.onDisc = () => { if (s.manualOff || !s.device) return; perderSenal(s, i); revivir(s, i); }; dev.addEventListener('gattserverdisconnected', s.onDisc); }
       return;
     } catch (e) { ultimo = e; await espera(600 + k * 600); }
   }
   throw ultimo;
 }
-async function reconectar(s, i) {
-  if (!s.device || s.manualOff) return;
-  s.status = 'conectando'; s.hr = null; rerenderIf('vivo'); refreshLive(i);
-  try { await conectarGATT(s, i); s.status = 'conectado'; toast(`${s.name} reconectado`); }
-  catch (e) { s.status = 'libre'; const d = s.device; s.device = null; if (d && s.onDisc) d.removeEventListener('gattserverdisconnected', s.onDisc); s.onDisc = null; toast(`${s.name} se ha desconectado`); }
-  rerenderIf('vivo'); refreshLive(i);
+/* ---------- Vigilante de los pulsómetros ----------
+   A veces la conexión se queda congelada: el navegador dice que sigue conectado, pero no llegan datos. Cada 2 s se mira cuándo llegó
+   el último latido de cada sensor; si lleva 10 s mudo se corta y se vuelve a conectar solo (y se reintenta cada 15 s), y si a los 30 s
+   sigue sin señal durante una grabación, avisa en pantalla y con sonido para reconectarlo a mano. */
+const SIN_SENAL = 10, AVISO_SENAL = 30, REINTENTO = 15;   // segundos
+const conLimite = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('El pulsómetro no responde')), ms); })]).finally(() => clearTimeout(t)); };
+function perderSenal(s, i) { if (!s.perdida) s.perdida = s.tHR || Date.now(); s.hr = null; s.status = 'conectando'; rerenderIf('vivo'); refreshLive(i); }
+function vigilar() {
+  const ahora = Date.now();
+  live.slots.forEach((s, i) => {
+    if (!s.device || s.sim || s.ocupado || s.manualOff || ahora - Math.max(s.tHR, s.tCon) < SIN_SENAL * 1000) return;
+    if (!s.perdida) perderSenal(s, i);
+    if (ahora - s.tInt >= REINTENTO * 1000) revivir(s, i);
+  });
+  pintarAvisoSenal();
 }
+async function revivir(s, i) {
+  if (!s.device || s.ocupado || s.manualOff) return;
+  const dev = s.device, tok = s.tok = {}; s.ocupado = true; s.tInt = Date.now(); s.status = 'conectando'; rerenderIf('vivo'); refreshLive(i);
+  try {
+    if (s.onDisc) { dev.removeEventListener('gattserverdisconnected', s.onDisc); s.onDisc = null; }
+    try { dev.gatt.disconnect(); } catch (e) {}
+    await espera(700);
+    if (s.tok !== tok) return;
+    await conectarGATT(s, i);
+    if (s.tok === tok) { s.tCon = Date.now(); s.status = 'conectado'; }
+  } catch (e) { if (s.tok === tok) s.status = 'sinsenal'; }
+  if (s.tok !== tok) return;
+  s.ocupado = false; s.tInt = Date.now(); rerenderIf('vivo'); refreshLive(i);
+}
+/* Reconectar a mano: el navegador vuelve a pedir el pulsómetro; si se cancela, el vigilante sigue intentándolo con el de antes */
+async function reconectarManual(i) {
+  const s = live.slots[i], dev = s.device, nombre = s.name; if (!s) return;
+  s.tok = {}; s.ocupado = true;
+  if (dev && s.onDisc) { dev.removeEventListener('gattserverdisconnected', s.onDisc); s.onDisc = null; }
+  try { dev?.gatt?.disconnect(); } catch (e) {}
+  await connectBT(i);
+  if (!s.device && dev) { s.device = dev; s.name = nombre; s.ocupado = false; s.manualOff = false; s.status = 'sinsenal'; s.tInt = 0; rerenderIf('vivo'); }
+  pintarAvisoSenal();
+}
+let audio = null;
+function prepararSonido() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} }   // iOS solo deja sonar si se prepara con un toque
+function pitido() {
+  try { navigator.vibrate?.([250, 120, 250]); } catch (e) {}
+  if (!audio) return;
+  try { [0, .28, .56].forEach(d => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + d; o.type = 'square'; o.frequency.value = 880; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .2); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + .22); }); } catch (e) {}
+}
+function pintarAvisoSenal() {
+  const ahora = Date.now(); let el = document.getElementById('avisoSenal');
+  const L = !live.running ? [] : live.slots.filter(s => s.alumno && !s.sim && !s.baja && !s.callado && ahora - Math.max(s.tHR, live.desde || live.start) >= AVISO_SENAL * 1000);
+  if (!L.length) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'avisoSenal'; el.setAttribute('role', 'alert'); document.body.appendChild(el); live.tPitido = 0; }
+  if (ahora - (live.tPitido || 0) >= 60000) { live.tPitido = ahora; pitido(); }
+  const firma = L.map(s => s.i).join(), hace = Math.round((ahora - Math.max(live.desde || live.start, Math.min(...L.map(s => s.tHR || live.desde || live.start)))) / 1000), txt = hace < 90 ? `${hace} s` : `${Math.round(hace / 60)} min`;
+  if (el.dataset.f === firma) { const h = el.querySelector('[data-hace]'); if (h) h.textContent = txt; return; } el.dataset.f = firma;
+  el.innerHTML = `<div class="aviso-grab"><span class="hf-rec shrink-0" aria-hidden="true"></span><div class="flex-1 min-w-[13rem]"><strong>Sin señal del pulsómetro de ${esc(L.map(s => slotInfo(s).nombre).join(' y de '))}</strong><div class="text-[13px] opacity-90">Desde hace <span data-hace aria-hidden="true">${txt}</span>. ${L.some(s => s.device) ? 'La app sigue intentando reconectarlo sola; si no vuelve, tócalo aquí.' : 'La grabación sigue abierta: conéctalo para continuar.'}</div></div>
+    <div class="flex gap-2 flex-wrap">${L.map(s => `<button class="btn btn-primary !py-1.5 text-[13px]" data-bt-rec="${s.i}">${s.device ? 'Reconectar' : 'Conectar'}${L.length > 1 ? ` el de ${esc(slotInfo(s).nombre)}` : ''}</button>`).join('')}<button class="btn btn-ghost !py-1.5 text-[13px]" data-senal-callar>Seguir sin él</button></div></div>`;
+}
+setInterval(vigilar, 2000);
 function startSim(i) {
   const s = live.slots[i]; s.status = 'simulado'; s.name = 'Simulador';
   let hr = 92 + i * 6, target = 140;
@@ -1905,12 +2001,14 @@ function stopSlot(i) {
   if (s.device && s.onDisc) { s.device.removeEventListener('gattserverdisconnected', s.onDisc); s.onDisc = null; }
   if (s.sim) clearInterval(s.sim);
   if (s.device && s.device.gatt.connected) s.device.gatt.disconnect();
-  s.sim = null; s.device = null; s.status = 'libre'; s.hr = null;
-  rerenderIf('vivo'); refreshLive(i);
+  s.ch?.removeEventListener('characteristicvaluechanged', s.listener); s.ch = null;
+  s.sim = null; s.device = null; s.status = 'libre'; s.hr = null; s.tok = {}; s.ocupado = false; s.perdida = 0; s.baja = true;   // desconectado a propósito: no se avisa
+  rerenderIf('vivo'); refreshLive(i); pintarAvisoSenal();
 }
 function onHR(i, hr) {
   const s = live.slots[i]; s.hr = hr;
-  const now = Date.now();
+  const now = Date.now(); s.tHR = now;
+  if (s.perdida) { const seg = Math.round((now - s.perdida) / 1000); s.perdida = 0; s.callado = false; s.status = 'conectado'; rerenderIf('vivo'); toast(`Pulsómetro de ${slotInfo(s).nombre} recuperado (${seg < 90 ? `${seg} s` : `${Math.round(seg / 60)} min`} sin señal)`); pintarAvisoSenal(); }
   s.samples.push({ t: now, hr });
   if (live.running && s.alumno) {
     const a = alumno(s.alumno); const z = zoneOf(hr, fcMaxTeo(a));
@@ -1961,34 +2059,102 @@ function drawLive() {
   });
 }
 async function mantenerPantalla() { try { if (navigator.wakeLock && !live.wake) { live.wake = await navigator.wakeLock.request('screen'); live.wake.addEventListener('release', () => { live.wake = null; }); } } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (live.running || !document.getElementById('hrfull').hidden)) mantenerPantalla(); });
-function toggleLive() {
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return guardarActiva(true);
+  if (live.running || !document.getElementById('hrfull').hidden) mantenerPantalla();
+  vigilar();
+});
+window.addEventListener('pagehide', () => guardarActiva(true));
+/* ---------- Medición activa ----------
+   Mientras se graba, la medición se guarda sola en el dispositivo (cada 5 s) y en la nube (cada minuto). Si el navegador se cierra o
+   se recarga, queda como «medición activa», igual que un partido sin terminar: se puede continuar (también desde otro dispositivo),
+   guardar tal como está o descartar. id = hora de inicio, la misma que muestras.grab de las sesiones guardadas. */
+const ACTIVA_KEY = 'bandeja-fc-activa' + (LIVE ? '' : '-demo');
+const activasLocal = () => S.get(ACTIVA_KEY) || {};
+const fotoActiva = () => ({ id: live.start, start: live.start, upd: Date.now(), act: live.act, marcas: live.marcas, grupo: ui.vivoGrupo || null, slots: live.slots.filter(s => s.alumno).map(s => ({ alumno: s.alumno, name: s.name, z: s.z, kcal: s.kcal, rec: s.rec, segs: s.segs, ult: s.ult })) });
+function guardarActiva(nube) {
+  if (!live.running) return;
+  const x = fotoActiva(), L = activasLocal(); L[x.id] = x; S.set(ACTIVA_KEY, L); live.tLocal = x.upd;
+  if (LIVE && ui.isAdmin && (nube || x.upd - (live.tNube || 0) > 60000)) { live.tNube = x.upd; live.pNube = P.fcActiva(x).catch(() => {}); }
+}
+async function quitarActiva(id) {
+  const L = activasLocal(); delete L[id]; S.set(ACTIVA_KEY, L); ui.activas = ui.activas.filter(x => x.id !== +id);
+  if (LIVE) { await live.pNube; await P.borrarFcActiva(id).catch(() => {}); }
+}
+/* Junta las del dispositivo y las de la nube (la copia más reciente de cada una) y quita lo que ya esté guardado como sesión */
+function cargarActivas(nube = []) {
+  const aqui = activasLocal(), M = {}; [...Object.values(aqui), ...nube].forEach(x => { if (x?.id && (!M[x.id] || x.upd > M[x.id].upd)) M[x.id] = x; });
+  ui.activas = Object.values(M).filter(x => !(live.running && x.id === live.start)).map(x => ({ ...x, otra: !aqui[x.id] && Date.now() - x.upd < 150000, slots: (x.slots || []).filter(s => alumno(s.alumno) && !state.sesionesFC.some(r => r.alumno === s.alumno && r.muestras?.grab === x.id)) }))
+    .filter(x => { if (x.slots.some(s => s.rec?.length >= 10)) return true; quitarActiva(x.id); return false; }).sort((p, q) => q.start - p.start);
+}
+const activaTxt = x => `${iso(new Date(x.start)) === TODAY_ISO ? '' : fmtDate(iso(new Date(x.start))) + ' · '}Empezó a las ${horaDe(x.start)} · último dato a las ${horaDe(Math.max(...x.slots.map(s => s.ult || 0)) || x.upd)} · ${x.slots.map(s => `${alumno(s.alumno).nombre.split(' ')[0]} ${Math.round((s.rec?.length || 0) / 60)} min`).join(', ')}`;
+function vActivas() {
+  if (live.running || !ui.activas.length) return '';
+  return `<section class="panel p-4 flex flex-col gap-3 min-w-0 border-2 border-court"><div><h2 class="text-2xl font-bold">${ui.activas.length > 1 ? 'Mediciones activas' : 'Medición activa'}</h2><p class="text-[13.5px] text-muted">No se llegó a finalizar. Al continuarla, sigue en la misma sesión; el rato sin datos queda como un hueco.</p></div>
+    ${ui.activas.map(x => `<div class="rounded-2xl bg-surface2/60 p-3 flex flex-wrap items-center gap-2"><div class="flex-1 min-w-[13rem] text-[14px]">${x.otra ? '<strong>Parece que se está grabando ahora en otro dispositivo.</strong> ' : ''}${esc(activaTxt(x))}</div><button class="btn ${x.otra ? 'btn-ghost' : 'btn-primary'} !py-1.5 text-[13.5px]" data-fcact="seguir:${x.id}">${x.otra ? 'Continuarla aquí' : 'Continuar medición'}</button><button class="btn btn-ghost !py-1.5 text-[13.5px]" data-fcact="fin:${x.id}">Terminar y guardar</button><button class="btn btn-ghost !py-1.5 text-[13.5px] text-bad" data-fcact="borrar:${x.id}">Descartar</button></div>`).join('')}</section>`;
+}
+function continuarActiva(id) {
+  const x = ui.activas.find(a => a.id === +id); if (!x) return;
+  if (live.running) return toast('Ya hay una medición en marcha: finalízala antes de continuar esta');
+  const usados = new Set(); live.slots.forEach(s => { s.z = [0, 0, 0, 0, 0]; s.kcal = 0; s.rec = []; s.segs = []; s.ult = 0; });
+  x.slots.forEach(v => {
+    const libre = f => live.slots.find(s => !usados.has(s) && f(s));
+    let s = libre(q => q.alumno === v.alumno) || libre(q => !q.alumno && q.device && q.name === v.name) || libre(q => !q.alumno) || null;
+    if (!s && live.slots.length < MAX_SENSORES) { s = mkSlot(live.slots.length); live.slots.push(s); }
+    if (!s) s = libre(() => true); if (!s) return;
+    usados.add(s); Object.assign(s, { alumno: v.alumno, z: [...v.z], kcal: v.kcal, rec: [...v.rec], segs: clon(v.segs), ult: v.ult, baja: false, callado: false }); if (!s.device) s.name = v.name;
+  });
+  live.start = x.start; live.act = x.act || null; live.marcas = clon(x.marcas || []); if (x.grupo && grupo(x.grupo).id) ui.vivoGrupo = x.grupo;
+  ui.activas = ui.activas.filter(a => a !== x); arrancarLive(); go('vivo'); recuperarSensores();
+  toast(conectados().length ? 'Medición recuperada: sigue grabando' : 'Medición recuperada: conecta los pulsómetros para seguir');
+}
+/* Si el navegador recuerda los pulsómetros ya autorizados, se reconectan sin tocar nada */
+async function recuperarSensores() {
+  try { const ds = await navigator.bluetooth?.getDevices?.() || [];
+    live.slots.forEach(s => { if (!s.alumno || s.device || s.sim) return; const d = ds.find(q => q.name && q.name === s.name && !live.slots.some(o => o.device === q)); if (d) { s.device = d; s.perdida = s.ult || Date.now(); revivir(s, s.i); } });
+  } catch (e) {}
+}
+function arrancarLive() {
+  live.running = true; live.desde = Date.now(); clearInterval(live.timer);
+  live.timer = setInterval(() => { const c = document.getElementById('liveClock'); if (c) c.textContent = clockTxt(); const f = document.getElementById('hfClock'); if (f) f.textContent = clockTxt(); updateDock(); if (Date.now() - (live.tLocal || 0) >= 5000) guardarActiva(); }, 1000);
+  mantenerPantalla(); guardarActiva(true); rerenderIf('vivo'); updateFull(); pintarAvisoGrab();
+}
+function modalActivaPendiente() {
+  const x = ui.activas.find(a => !a.otra);
+  openModal(`<div class="flex flex-col gap-3">${modalHead('Hay una medición sin terminar')}<p class="text-[14.5px]">${esc(activaTxt(x))}.</p><p class="text-[13.5px] text-muted -mt-1">Si es la misma clase, continúala y todo quedará en una sola sesión.</p>
+    <div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-fcact="seguir:${x.id}">Continuarla</button><button class="btn btn-ghost" data-fcact="nueva:${x.id}">Empezar una nueva</button></div></div>`);
+}
+function toggleLive(nueva) {
   if (!live.running) {
     if (!live.slots.some(s => s.alumno && (s.device || s.sim))) { toast('Conecta al menos un sensor y asígnale un alumno'); return; }
-    live.running = true; live.start = Date.now(); live.slots.forEach(s => { s.z = [0, 0, 0, 0, 0]; s.kcal = 0; s.rec = []; s.segs = []; s.ult = 0; });
+    if (!nueva && ui.activas.some(x => !x.otra && iso(new Date(x.start)) === TODAY_ISO)) { closeFull(); return modalActivaPendiente(); }
+    live.start = Date.now(); live.slots.forEach(s => { s.z = [0, 0, 0, 0, 0]; s.kcal = 0; s.rec = []; s.segs = []; s.ult = 0; s.callado = false; });
     if (live.act?.tipo !== 'calentamiento' || !actividadesHoy().some(a => a.id === live.act.id)) live.act = actCalentamiento();   // siempre se empieza con el calentamiento, y del grupo que se graba (no del anterior)
     live.marcas = live.act ? [{ t: live.start, id: live.act.id, n: live.act.n, tipo: live.act.tipo }] : [];
-    live.timer = setInterval(() => { const c = document.getElementById('liveClock'); if (c) c.textContent = clockTxt(); const f = document.getElementById('hfClock'); if (f) f.textContent = clockTxt(); updateDock(); }, 1000);
-    mantenerPantalla(); rerenderIf('vivo'); updateFull(); pintarAvisoGrab(); return;
+    return arrancarLive();
   }
-  live.running = false; clearInterval(live.timer); live.act = null;
-  const nuevos = [];
-  live.slots.forEach(s => {
-    if (!s.alumno || !s.rec || s.rec.length < 10) return;
-    const a = alumno(s.alumno);
-    nuevos.push({ id: 'F' + Date.now() + s.i, alumno: a.id, fecha: TODAY_ISO, duracion: Math.max(1, Math.round(s.rec.length / 60)), fcMed: Math.round(s.rec.reduce((t, x) => t + x, 0) / s.rec.length), fcMax: Math.max(...s.rec), zonas: s.z.map(x => Math.round(x / 60)), kcal: Math.round(s.kcal), fuente: s.name || 'Sensor', muestras: { hz: 1, t0: s.segs[0]?.t0 ?? null, fc: s.rec, segs: s.segs.map(x => ({ ...x })), act: clon(live.marcas), grab: live.start }, tipo: 'entrenamiento' });
+  guardarActiva(); const x = fotoActiva();   // la copia se conserva hasta que las sesiones estén guardadas de verdad
+  live.running = false; clearInterval(live.timer); live.act = null; pintarAvisoSenal();
+  cerrarGrabacion(x);
+}
+/* Convierte una medición (la que se acaba de finalizar o una activa recuperada) en una sesión por alumno */
+function cerrarGrabacion(x) {
+  const fecha = iso(new Date(x.start)), nuevos = [];
+  x.slots.forEach((s, k) => {
+    const a = alumno(s.alumno); if (!a || !s.rec || s.rec.length < 10) return;
+    nuevos.push({ id: 'F' + Date.now() + k, alumno: a.id, fecha, duracion: Math.max(1, Math.round(s.rec.length / 60)), fcMed: Math.round(s.rec.reduce((t, v) => t + v, 0) / s.rec.length), fcMax: Math.max(...s.rec), zonas: s.z.map(v => Math.round(v / 60)), kcal: Math.round(s.kcal), fuente: s.name || 'Sensor', muestras: { hz: 1, t0: s.segs[0]?.t0 ?? null, fc: [...s.rec], segs: clon(s.segs), act: clon(x.marcas || []), grab: x.start }, tipo: 'entrenamiento' });
   });
   updateFull(); updateDock();
-  if (!nuevos.length) { rerenderIf('vivo'); return toast('Sesión demasiado corta: se necesitan al menos 10 segundos de datos'); }
-  // Si el alumno ya tiene una sesión hoy (p. ej. se acabó la batería del pulsómetro y siguió con el móvil), se ofrece unirlas
-  const dups = nuevos.map(r => ({ r, prev: state.sesionesFC.filter(x => x.alumno === r.alumno && x.fecha === r.fecha && (x.tipo || 'entrenamiento') === 'entrenamiento') })).filter(x => x.prev.length);
-  if (dups.length) { ui.liveTmp = { nuevos, dups }; return modalUnirLive(); }
-  guardarLive(nuevos, {});
+  if (!nuevos.length) { quitarActiva(x.id); rerenderIf('vivo'); return toast('Sesión demasiado corta: se necesitan al menos 10 segundos de datos'); }
+  // Si el alumno ya tiene una sesión ese día (p. ej. se acabó la batería del pulsómetro y siguió con el móvil), se ofrece unirlas
+  const dups = nuevos.map(r => ({ r, prev: state.sesionesFC.filter(q => q.alumno === r.alumno && q.fecha === r.fecha && (q.tipo || 'entrenamiento') === 'entrenamiento') })).filter(q => q.prev.length);
+  if (dups.length) { ui.liveTmp = { nuevos, dups, id: x.id }; return modalUnirLive(); }
+  guardarLive(nuevos, {}, x.id);
 }
 function modalUnirLive() {
   const { dups } = ui.liveTmp;
-  openModal(`<form id="fLiveUnir" class="flex flex-col gap-3">${modalHead('¿Unir con la sesión de hoy?')}
-    <p class="text-[14px] text-muted -mt-1">Estos alumnos ya tienen una sesión de pulsómetro guardada hoy. Si es la misma clase (por ejemplo, se acabó la batería y seguiste con otro dispositivo), únelas para que los datos sean de una sola sesión: se suman minutos, zonas y calorías, y se recalculan la media y el máximo.</p>
+  openModal(`<form id="fLiveUnir" class="flex flex-col gap-3">${modalHead('¿Unir con la otra sesión del día?')}
+    <p class="text-[14px] text-muted -mt-1">Estos alumnos ya tienen una sesión de pulsómetro guardada ese día. Si es la misma clase (por ejemplo, se acabó la batería y seguiste con otro dispositivo), únelas para que los datos sean de una sola sesión: se suman minutos, zonas y calorías, y se recalculan la media y el máximo.</p>
     ${dups.map(({ r, prev }) => `<label class="flex items-start gap-3 rounded-2xl border border-line p-3 cursor-pointer"><input type="checkbox" name="unir" value="${r.alumno}" class="w-4 h-4 mt-1" checked><span><span class="font-semibold">${esc(nombreAl(r.alumno))}</span><br><span class="text-[13px] text-muted">Ya guardada: ${prev.map(p => `${p.duracion} min`).join(' + ')} · Esta: ${r.duracion} min</span></span></label>`).join('')}
     <div class="flex gap-2"><button class="btn btn-primary" type="submit">Guardar</button><button class="btn btn-ghost" type="button" data-close>Guardar por separado</button></div></form>`);
 }
@@ -2003,7 +2169,7 @@ function fusionarFC(rs) {
     muestras: fc.length ? { hz: 1, t0: segs.find(s => s.t0)?.t0 ?? null, fc, segs, act: rs.flatMap(r => r.muestras?.act || []).sort((x, y) => x.t - y.t), grab: rs[rs.length - 1].muestras?.grab ?? null } : null };
 }
 /* Guarda las sesiones de la grabación; las marcadas en «unir» se funden con las que ya había ese día */
-function guardarLive(nuevos, unir) {
+function guardarLive(nuevos, unir, activaId) {
   const finales = [], borrar = [];
   nuevos.forEach(r => {
     const prev = unir[r.alumno] ? state.sesionesFC.filter(x => x.alumno === r.alumno && x.fecha === r.fecha && (x.tipo || 'entrenamiento') === 'entrenamiento') : [];
@@ -2011,7 +2177,8 @@ function guardarLive(nuevos, unir) {
     const f = fusionarFC([...prev, r]); state.sesionesFC = state.sesionesFC.filter(x => !prev.includes(x)); state.sesionesFC.push(f); finales.push(f); borrar.push(...prev.map(p => p.id));
   });
   const n = finales.length, unidas = borrar.length;
-  const guardado = tras(async () => { for (const r of finales) await P.fc(r); for (const id of borrar) await P.borrarFC(id); }, `Sesión guardada para ${n} ${n === 1 ? 'alumno' : 'alumnos'}${unidas ? ' (unida con la anterior)' : ''}`);
+  const guardado = tras(async () => { for (const r of finales) await P.fc(r); for (const id of borrar) await P.borrarFC(id); if (activaId) await quitarActiva(activaId); }, `Sesión guardada para ${n} ${n === 1 ? 'alumno' : 'alumnos'}${unidas ? ' (unida con la anterior)' : ''}`);
+  if (!LIVE && activaId) quitarActiva(activaId);
   abrirRPE(finales, guardado);   // cada alumno valora su esfuerzo; los resúmenes por email salen después, con su RPE
 }
 /* ---------- RPE: esfuerzo percibido (escala de Borg CR-10 modificada por Foster) ---------- */
@@ -2258,8 +2425,15 @@ function clasesSinGrabar() {
     && !state.sesionesFC.some(s => s.fecha === TODAY_ISO && alumno(s.alumno)?.grupo === g.id && (s.muestras?.grab || 0) >= tsHoy(g.hora) - 15 * 60000));
 }
 function pintarAvisoGrab() {
-  const L = clasesSinGrabar(); let el = document.getElementById('avisoGrab');
-  if (!L.length) { el?.remove(); return; }
+  const act = ui.role === 'admin' && (!LIVE || ui.auth === 'ok') && !live.running && ui.view !== 'vivo' ? ui.activas.find(x => !x.otra && iso(new Date(x.start)) === TODAY_ISO) : null;
+  const L = act ? [] : clasesSinGrabar(); let el = document.getElementById('avisoGrab');
+  if (act) {
+    if (!el) { el = document.createElement('div'); el.id = 'avisoGrab'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+    if (el.dataset.f === 'act' + act.id) return; el.dataset.f = 'act' + act.id;
+    el.innerHTML = `<div class="aviso-grab"><span class="hf-rec shrink-0" aria-hidden="true"></span><div class="flex-1 min-w-[13rem]"><strong>Medición de FC sin terminar</strong><div class="text-[13px] opacity-90">${esc(activaTxt(act))}.</div></div><div class="flex gap-2 flex-wrap"><button class="btn btn-primary !py-1.5 text-[13px]" data-fcact="seguir:${act.id}">Continuar medición</button><button class="btn btn-ghost !py-1.5 text-[13px]" data-fcact="fin:${act.id}">Terminar y guardar</button></div></div>`;
+    return;
+  }
+  if (!L.length || (ui.activas.length && ui.view === 'vivo')) { el?.remove(); return; }
   const nCon = conectados().filter(s => s.alumno).length, firma = L.map(g => g.id).join() + '|' + nCon;
   if (!el) { el = document.createElement('div'); el.id = 'avisoGrab'; el.setAttribute('role', 'alert'); document.body.appendChild(el); try { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([250, 120, 250]); } catch (e) {} }
   if (el.dataset.f === firma) return; el.dataset.f = firma;
@@ -2642,11 +2816,11 @@ function descargarCSV(nombre, cab, filas) {
 function exportarCSV(tipo) {
   if (tipo === 'eventos') {
     const filas = [];
-    (state.partidos || []).forEach(m => { if (!m.eventos.length) return; const st = motor(m); const modo = esT21(m) ? 'Juego táctico 2 vs 1' : esTactico(m) ? 'Juego táctico 2 vs 2' : 'Partido';
+    (state.partidos || []).forEach(m => { if (!m.eventos.length) return; const st = motor(m), seg = segPuntos(st.puntos); const modo = esT21(m) ? 'Juego táctico 2 vs 1' : esTactico(m) ? 'Juego táctico 2 vs 2' : 'Partido';
       st.puntos.forEach((p, i) => { const e = p.ev, j = e.j, id = j != null ? m.jugadores[j]?.id : null, al = id ? alumno(id) : null, bpm = j != null && (e.tipo === 'w' || e.tipo === 'e') ? fcEvento(m, e, j) : null;
-        filas.push([m.fecha, m.id.slice(0, 8), modo, i + 1, (esTactico(m) ? 'Ronda ' : 'Set ') + (p.set + 1), j != null ? nombreJ(m, j) : '', e.tipo === 'w' ? 'Winner' : e.tipo === 'e' ? 'Error no forzado' : 'Punto sin winner ni error', e.g ? (GOLPE_N[e.g] || e.g) : '', p.sj != null ? nombreJ(m, p.sj) : '', e.d ? 'sí' : '', bpm ?? '', bpm != null && al ? Math.round(bpm / fcMaxTeo(al) * 1000) / 10 : '', bpm != null && al ? ZONA_FC[zoneOf(bpm, fcMaxTeo(al))] : '', e.z != null ? ZONAS_P[e.z] : '']); }); });
+        filas.push([m.fecha, m.id.slice(0, 8), modo, i + 1, (esTactico(m) ? 'Ronda ' : 'Set ') + (p.set + 1), j != null ? nombreJ(m, j) : '', e.tipo === 'w' ? 'Winner' : e.tipo === 'e' ? 'Error no forzado' : 'Punto sin winner ni error', e.g ? (GOLPE_N[e.g] || e.g) : '', p.sj != null ? nombreJ(m, p.sj) : '', e.d ? 'sí' : '', bpm ?? '', bpm != null && al ? Math.round(bpm / fcMaxTeo(al) * 1000) / 10 : '', bpm != null && al ? ZONA_FC[zoneOf(bpm, fcMaxTeo(al))] : '', e.z != null ? ZONAS_P[e.z] : '', seg[i] ?? '', seg[i] != null && seg[i] > PAUSA_PUNTO ? 'sí' : '']); }); });
     if (!filas.length) return toast('Todavía no hay puntos marcados');
-    return descargarCSV(`bandeja-puntos-${TODAY_ISO}.csv`, ['Fecha', 'Partido', 'Modo', 'Nº de punto', 'Set/ronda', 'Jugador', 'Tipo de punto', 'Golpe', 'Sacador', 'Punto doble', 'FC (ppm)', 'FC (% máx.)', 'Zona de FC', 'Zona de pista'], filas);
+    return descargarCSV(`bandeja-puntos-${TODAY_ISO}.csv`, ['Fecha', 'Partido', 'Modo', 'Nº de punto', 'Set/ronda', 'Jugador', 'Tipo de punto', 'Golpe', 'Sacador', 'Punto doble', 'FC (ppm)', 'FC (% máx.)', 'Zona de FC', 'Zona de pista', 'Duración (s)', 'Tras una pausa'], filas);
   }
   if (tipo === 'golpeos') {
     const filas = [];
@@ -2697,36 +2871,47 @@ function vMarcador(m) {
       ${(st.t21 ? [] : st.sets).map((x, i) => `<div class="sb-set ${x[k] > x[1 - k] ? 'won' : ''}" data-sb="s${i}${k}">${x[k]}</div>`).join('')}
       ${st.fin ? (tac && !st.t21 ? `<div class="sb-games" title="Balance">${st.balance[k] > 0 ? '+' : ''}${st.balance[k]}</div>` : '') : tac ? `<div class="sb-pts" data-sb="p${k}">${k ? p1 : p0}</div>` : `<div class="sb-games" data-sb="g${k}">${st.games[k]}</div><div class="sb-pts" data-sb="p${k}">${k ? p1 : p0}</div>`}
     </div>`;
-  const jugador = j => { const x = S.jug[j]; return `<div class="pcard ${st.sj === j ? 'ring-2 ring-ball' : ''}">
-      <div class="flex items-baseline justify-between gap-2 min-w-0"><div class="min-w-0"><div class="text-[11.5px] font-semibold text-muted">${st.t21 ? (st.solo === j ? 'Solitario' : 'Dúo') : LADO(j)}${st.sj === j ? ' · saca' : ''}</div><div class="font-display text-xl font-bold truncate">${esc(nombreJ(m, j))}</div></div><div class="text-[12.5px] text-muted tnum shrink-0 text-right">W ${x.win} · E ${x.enf}${x.oroRN ? `<br>Oro restando ${x.oroRW}/${x.oroRN}` : ''}${(() => { const id = m.jugadores[j]?.id, f = id ? fcVivo(id) : null; return f ? `<br><span class="text-heart font-semibold">♥ ${f} ppm</span>` : ''; })()}${x.pctEnf != null && x.lost >= 3 ? `<br>${pct(x.pctEnf)} ENF${(() => { const id = m.jugadores[j]?.id; const h = id ? Mh.alumno(id) : null; return h?.pctEnf != null ? ` <span class="${x.pctEnf > h.pctEnf + .08 ? 'text-bad font-semibold' : x.pctEnf < h.pctEnf - .08 ? 'text-ok font-semibold' : ''}">(suele ${pct(h.pctEnf)})</span>` : ''; })()}` : ''}</div></div>
-      <div class="grid grid-cols-2 gap-2"><button class="pbtn pbtn-w" data-pick="w" data-j="${j}" ${bloqueado ? 'disabled' : ''}>Winner</button><button class="pbtn pbtn-e" data-pick="e" data-j="${j}" ${bloqueado ? 'disabled' : ''}>Error</button></div>
+  /* Tarjeta de un jugador en su sitio de la pista */
+  const jugador = (j, est) => { const x = S.jug[j], k = st.t21 ? (st.solo === j ? 1 : 0) : parDe(j), id = m.jugadores[j]?.id, f = id ? fcVivo(id) : null, h = id ? Mh.alumno(id) : null, nom = esc(nombreJ(m, j));
+    return `<div class="pcard ${st.sj === j && !st.fin ? 'saca' : ''} ${oro && !st.fin && k !== st.server ? 'oro-resta' : ''}" style="${est}">
+      <div class="min-w-0"><div class="pcard-n"><span class="pcard-i" style="${colJ(j)}" aria-hidden="true">${esc(ini[j])}</span><span class="truncate">${esc(corto(nombreJ(m, j)))}</span></div>
+        <div class="pcard-d"><span>${st.t21 ? (k ? 'Solitario' : 'Dúo') : LADO(j)}${st.sj === j && !st.fin ? ' · <strong class="text-ink">saca</strong>' : ''}${st.t21 ? '' : `<span class="sr-only">, ${V.sitio(k, j % 2 ? 0 : 1)}</span>`}</span><span class="tnum" title="Winners y errores no forzados">W ${x.win} · E ${x.enf}</span>${f ? `<span class="text-heart font-semibold tnum">♥ ${f}</span>` : ''}${x.oroRN ? `<span class="hidden sm:inline tnum">Oro restando ${x.oroRW}/${x.oroRN}</span>` : ''}${x.pctEnf != null && x.lost >= 3 ? `<span class="hidden sm:inline tnum">${pct(x.pctEnf)} ENF${h?.pctEnf != null ? ` <span class="${x.pctEnf > h.pctEnf + .08 ? 'text-bad font-semibold' : x.pctEnf < h.pctEnf - .08 ? 'text-ok font-semibold' : ''}">(suele ${pct(h.pctEnf)})</span>` : ''}</span>` : ''}</div></div>
+      <div class="grid grid-cols-2 gap-1.5"><button class="pbtn pbtn-w" data-pick="w" data-j="${j}" aria-label="Winner de ${nom}" ${bloqueado ? 'disabled' : ''}><span aria-hidden="true">✓</span>Winner</button><button class="pbtn pbtn-e" data-pick="e" data-j="${j}" aria-label="Error no forzado de ${nom}" ${bloqueado ? 'disabled' : ''}><span aria-hidden="true">✗</span>Error</button></div>
     </div>`; };
-  const ult = st.puntos.slice(-6).reverse();
-  const izq = (tac ? 0 : st.sets.length % 2) ^ (m.ladoInv ? 1 : 0);   // en cada set las parejas cambian de lado en pantalla
-  const orden = izq ? [1, 0] : [0, 1];
-  const dobleBtn = st.fin || bloqueado ? '' : `<button class="btn ${m.dobleSel ? 'btn-primary' : 'btn-ghost'} w-full sm:w-auto" data-doble aria-pressed="${!!m.dobleSel}"><span class="num font-bold">×2</span>${m.dobleSel ? 'El próximo punto vale doble (toca para anular)' : 'Punto doble'}</button>`;
-  return `<div class="flex flex-wrap items-center gap-2"><button class="btn btn-ghost !px-3 !py-1.5 text-[13px]" data-go="partidos">${I.back}Marcador</button>
-      <span class="chip chip-neutral">${tac ? `Juego táctico${T.modo === '2v1' ? ' 2 vs 1' : ''} · a ${T.meta} puntos · ${T.rondas} rondas${T.dif2 ? ' · por 2' : ''}${T.modo === '2v1' ? '' : ` · ${SAQUES_T[T.saque].toLowerCase()}`}` : `${m.tipo === 'clase' ? 'Clase' : 'Partido'} · ${FORMATOS[m.formato]}${m.oro ? ' · punto de oro' : ''}`}</span>
-      <div class="ml-auto flex flex-wrap gap-2">${m.eventos.length ? `<button class="btn btn-ghost !py-1.5 text-[13px]" data-undo>Deshacer último punto</button>` : ''}<button class="btn btn-ghost !py-1.5 text-[13px]" data-plado>Cambiar lados</button><button class="btn btn-ghost !py-1.5 text-[13px]" data-pmodo="stats">Estadísticas</button><button class="btn btn-primary !py-1.5 text-[13px]" data-pfin>${st.fin ? 'Guardar y cerrar' : tac ? 'Terminar juego' : 'Terminar partido'}</button></div></div>
-    <section class="scoreboard ${oro && !st.fin ? 'oro' : ''}" aria-live="polite" aria-atomic="true" data-m="${m.id}" data-n="${m.eventos.length}" data-oro="${oro && !st.fin ? 1 : 0}" data-sets="${st.sets.length}" data-fin="${st.fin ? 1 : 0}" data-ult="${st.puntos.length ? st.puntos[st.puntos.length - 1].par : ''}"
+  const ult = st.puntos.slice(-6).reverse(), segs = segPuntos(st.puntos), dur = datosDur(m, st);
+  const ini = inicialesJ(m), V = vistaPista(m, st), orden = V.orden;   // parejas y jugadores, colocados como los ve el evaluador (en cada set cambian de campo)
+  const puesto = (k, n, i, solo) => { const e = n ? 3 : 1; return V.horiz ? `grid-column:${e};grid-row:${solo ? '1 / 3' : i + 1}` : `grid-row:${e};grid-column:${solo ? '1 / 3' : i + 1}`; };
+  const pista = orden.map((k, n) => { const L = V.ordenJ(k); return L.map((j, i) => jugador(j, puesto(k, n, i, L.length === 1))).join(''); }).join('');
+  const nomK = k => st.t21 ? (k ? 'el solitario' : 'el dúo') : `la pareja ${k + 1}`;
+  const formato = tac ? `Juego táctico${T.modo === '2v1' ? ' 2 vs 1' : ''} · a ${T.meta} puntos · ${T.rondas} rondas${T.dif2 ? ' · por 2' : ''}` : `${m.tipo === 'clase' ? 'Clase' : 'Partido'} · ${FORMATOS[m.formato]}${m.oro ? ' · punto de oro' : ''}`;
+  const uP = ult[0], uS = uP ? segs[st.puntos.length - 1] : null;
+  return `<div class="flex flex-col gap-3 -mt-2 sm:mt-0">
+    <div class="flex items-center gap-2"><button class="btn btn-ghost !px-3 !py-1.5 text-[13px]" data-go="partidos" aria-label="Volver al listado del marcador">${I.back}<span class="hidden sm:inline">Marcador</span></button>
+      <button class="btn btn-ghost !py-1.5 text-[13px]" data-pmodo="stats">Estadísticas</button><button class="btn ${st.fin ? 'btn-primary' : 'btn-ghost'} !py-1.5 text-[13px] ml-auto" data-pfin>${st.fin ? 'Guardar y cerrar' : tac ? 'Terminar juego' : 'Terminar partido'}</button></div>
+    <section class="scoreboard ${oro && !st.fin ? 'oro' : ''}" aria-label="Marcador" aria-live="polite" aria-atomic="true" data-m="${m.id}" data-n="${m.eventos.length}" data-oro="${oro && !st.fin ? 1 : 0}" data-sets="${st.sets.length}" data-fin="${st.fin ? 1 : 0}" data-ult="${st.puntos.length ? st.puntos[st.puntos.length - 1].par : ''}"
       data-juego-t="${(() => { const jg = st.juegos[st.juegos.length - 1]; return jg ? esc(`Juego · ${nombrePar(m, jg.winner)}`) : ''; })()}"
       data-set-t="${tac ? `Fin de la ronda ${st.rondas.length}` : st.sets.length ? esc(`Set para ${nombrePar(m, st.sets[st.sets.length - 1][0] > st.sets[st.sets.length - 1][1] ? 0 : 1)}`) : ''}" data-set-s="${st.sets.length ? st.sets[st.sets.length - 1].join(' - ') : ''}"
       data-fin-t="${st.fin ? (st.empate ? 'Empate' : esc(`¡Gana ${nombreGanador(m, st)}!`)) : ''}" data-fin-s="${st.fin ? esc(resultadoTxt(st)) : ''}">
       ${oro && !st.fin ? `<div class="oro-banner"><span>Punto de oro</span>${m.oroSel != null && m.oroSel >= 0 ? `<small>resta ${esc(corto(nombreJ(m, m.oroSel)))}</small>` : ''}</div>` : ''}
-      <div class="sb-head"><span>${st.fin ? 'Final' : tac ? `Ronda ${st.rondas.length + 1} de ${T.rondas} · ${st.t21 ? `solo: ${esc(corto(nombreJ(m, st.solo)))}` : T.saque === 'pareja' ? `saca la pareja ${st.server + 1}` : esc(SAQUES_T[T.saque].toLowerCase())}` : st.tb ? 'Tie-break' : `Set ${st.sets.length + 1}`}</span>${m.dobleSel && !st.fin ? '<span class="sb-badge oro">Punto doble ×2</span>' : oro ? '' : st.adv != null ? '<span class="sb-badge">Ventaja por punto doble</span>' : bp ? '<span class="sb-badge bp">Bola de break</span>' : ''}</div>
+      <div class="sb-head"><span class="shrink-0">${st.fin ? 'Final' : tac ? `Ronda ${st.rondas.length + 1} de ${T.rondas} · ${st.t21 ? `solo: ${esc(corto(nombreJ(m, st.solo)))}` : T.saque === 'pareja' ? `saca la pareja ${st.server + 1}` : esc(SAQUES_T[T.saque].toLowerCase())}` : st.tb ? 'Tie-break' : `Set ${st.sets.length + 1}`}</span>${m.dobleSel && !st.fin ? '<span class="sb-badge oro">Punto doble ×2</span>' : oro ? '' : st.adv != null ? '<span class="sb-badge">Ventaja por punto doble</span>' : bp ? '<span class="sb-badge bp">Bola de break</span>' : ''}<span class="ml-auto truncate text-[12px] font-medium opacity-75 min-w-0">${formato}</span></div>
       ${fila(0)}${fila(1)}
       ${st.fin ? `<div class="sb-final">${st.empate ? 'Empate: mismo balance de puntos' : st.t21 ? `Gana ${esc(nombreGanador(m, st))} · balance ${st.balanceJ[st.ganadorJ] > 0 ? '+' : ''}${st.balanceJ[st.ganadorJ]}` : `Gana ${esc(nombrePar(m, st.ganador))}${tac ? ` · balance ${st.balance[st.ganador] > 0 ? '+' : ''}${st.balance[st.ganador]}` : ''}`}</div>` : ''}
     </section>
-    ${st.t21 ? `<p class="text-[13px] text-muted">${st.rondas.map((x, i) => `Ronda ${i + 1}: solo ${esc(corto(nombreJ(m, x.solo)))} ${x.pts[1]}–${x.pts[0]}`).join(' · ')}${st.rondas.length ? ' · ' : ''}Balance: ${[0, 1, 2].map(j => `${esc(corto(nombreJ(m, j)))} ${st.balanceJ[j] > 0 ? '+' : ''}${st.balanceJ[j]}`).join(' · ')}</p>` : ''}
     ${pend ? vPideSaque(m, st, pend) : pideOro ? vPideOro(m, st) : ''}
-    ${dobleBtn ? `<div class="flex flex-wrap items-center gap-3">${dobleBtn}<span class="text-[13px] text-muted">${tac ? 'Si se cumple la norma trabajada, el punto suma 2.' : 'Cuenta como dos puntos. Con 30-40 en contra, pasa a ventaja/40; si se pierde esa ventaja, 40-40 y punto de oro.'}</span></div>` : ''}
-    <section class="grid md:grid-cols-2 gap-4">
-      ${orden.map(k => `<div class="pcol pcol-${k} ${oro && !st.fin && k !== st.server ? 'oro-resta' : ''}"><div class="pcol-head"><span>${st.t21 ? (k ? 'Solitario' : 'Dúo') : `Pareja ${k + 1}`}</span><span class="tnum">${st.t21 ? `${st.pts[k]} en la ronda` : `${S.pair[k].won} puntos`}</span></div>${jugsLado(m, st, k).map(j => jugador(j)).join('')}
-        <button class="btn btn-ghost w-full" data-ppunto="${k}" ${bloqueado ? 'disabled' : ''}>Punto para ${st.t21 ? (k ? 'el solitario' : 'el dúo') : `la pareja ${k + 1}`} (sin winner ni error)</button></div>`).join('')}
+    <section class="flex flex-col gap-1.5" aria-label="Pista: marca quién cierra el punto">
+      <div class="pboard ${V.horiz ? 'pb-h' : 'pb-v'}">${pista}<div class="pv-red" style="${V.horiz ? 'grid-column:2;grid-row:1 / 3' : 'grid-row:2;grid-column:1 / 3'}" aria-hidden="true"></div></div>
+      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2"><button class="btn btn-ghost !px-3 min-h-[44px] text-[13px] justify-self-start" data-peval>Mi posición</button><div class="pv-tu">Tú</div><button class="btn btn-ghost !px-3 min-h-[44px] text-[13px] justify-self-end" data-plado>Cambiar lados</button></div>
     </section>
+    ${st.fin ? '' : `<div class="grid grid-cols-2 gap-2">${orden.map(k => `<button class="btn btn-ghost flex-col !gap-0 !rounded-2xl min-h-[52px]" data-ppunto="${k}" ${bloqueado ? 'disabled' : ''}><span>Punto para ${nomK(k)}</span><span class="text-[12px] font-medium text-muted">sin winner ni error</span></button>`).join('')}</div>`}
+    <div class="flex flex-wrap items-center gap-2">${m.eventos.length ? `<button class="btn btn-ghost min-h-[44px]" data-undo aria-label="Deshacer el último punto">Deshacer</button>` : ''}
+      ${st.fin || bloqueado ? '' : `<button class="btn ${m.dobleSel ? 'btn-primary' : 'btn-ghost'} min-h-[44px]" data-doble aria-pressed="${!!m.dobleSel}"><span class="num font-bold">×2</span>Punto doble</button>`}
+      ${uP ? `<p class="flex-1 basis-[14rem] min-w-0 text-[13.5px] text-muted">Último: <span class="text-ink font-semibold">${descPunto(m, uP)}</span>, punto para ${st.t21 ? (uP.par ? 'el solitario' : 'el dúo') : `la pareja ${uP.par + 1}`}${uS == null || uS > PAUSA_PUNTO ? '' : ` · ${durP(uS)}`}</p>` : '<p class="flex-1 basis-[14rem] min-w-0 text-[13.5px] text-muted">Toca Winner o Error en el jugador que cierra el punto y después elige el golpe.</p>'}</div>
+    ${m.dobleSel && !st.fin ? `<p class="text-[13px] text-muted">El próximo punto vale doble (toca otra vez para anularlo). ${tac ? 'Si se cumple la norma trabajada, el punto suma 2.' : 'Con 30-40 en contra, pasa a ventaja/40; si se pierde esa ventaja, 40-40 y punto de oro.'}</p>` : ''}
+    ${st.t21 ? `<p class="text-[13px] text-muted">${st.rondas.map((x, i) => `Ronda ${i + 1}: solo ${esc(corto(nombreJ(m, x.solo)))} ${x.pts[1]}–${x.pts[0]}`).join(' · ')}${st.rondas.length ? ' · ' : ''}Balance: ${[0, 1, 2].map(j => `${esc(corto(nombreJ(m, j)))} ${st.balanceJ[j] > 0 ? '+' : ''}${st.balanceJ[j]}`).join(' · ')}</p>` : ''}
+    </div>
     ${vLectura(m)}
-    <section class="panel p-4 min-w-0"><h2 class="text-xl font-bold mb-2">Últimos puntos</h2>
-      ${ult.length ? `<ol class="flex flex-col gap-1.5 text-[14px]">${ult.map(p => `<li class="flex gap-2 items-baseline flex-wrap"><span class="chip ${p.par === 0 ? 'chip-p0' : 'chip-p1'}">P${p.par + 1}</span>${p.dbl ? '<span class="chip chip-warn">×2</span>' : ''}<span>${descPunto(m, p)}</span>${p.oro ? `<button class="chip chip-warn" data-oro-edit="${st.puntos.indexOf(p)}" title="Cambiar quién restó">Oro · ${p.ev.or != null && p.ev.or >= 0 ? `restó ${esc(corto(nombreJ(m, p.ev.or)))}` : 'indicar quién restó'} ✎</button>` : p.bp ? `<span class="chip chip-neutral">${p.par !== p.server ? 'Rotura' : 'Break salvado'}</span>` : ''}</li>`).join('')}</ol>` : '<p class="text-muted text-[14px]">Toca Winner o Error en el jugador que cierra el punto y después el golpe. Si el punto acaba de otra forma, usa «Punto para la pareja».</p>'}
+    <section class="panel p-4 min-w-0"><div class="flex flex-wrap items-baseline justify-between gap-2 mb-2"><h2 class="text-xl font-bold">Últimos puntos</h2>${dur ? `<span class="text-[13px] text-muted tnum">Duración media: ${durP(dur.media)}</span>` : ''}</div>
+      ${ult.length ? `<ol class="flex flex-col gap-1.5 text-[14px]">${ult.map(p => `<li class="flex gap-2 items-baseline flex-wrap"><span class="chip ${p.par === 0 ? 'chip-p0' : 'chip-p1'}">${st.t21 ? (p.par ? 'Solo' : 'Dúo') : `P${p.par + 1}`}</span>${p.dbl ? '<span class="chip chip-warn">×2</span>' : ''}<span>${descPunto(m, p)}</span>${(s => s == null ? '' : `<span class="text-muted tnum text-[13px]">${s > PAUSA_PUNTO ? 'tras una pausa' : durP(s)}</span>`)(segs[st.puntos.indexOf(p)])}${p.oro ? `<button class="chip chip-warn" data-oro-edit="${st.puntos.indexOf(p)}" title="Cambiar quién restó">Oro · ${p.ev.or != null && p.ev.or >= 0 ? `restó ${esc(corto(nombreJ(m, p.ev.or)))}` : 'indicar quién restó'} ✎</button>` : p.bp ? `<span class="chip chip-neutral">${p.par !== p.server ? 'Rotura' : 'Break salvado'}</span>` : ''}</li>`).join('')}</ol>` : '<p class="text-muted text-[14px]">Aquí aparecerán los puntos que marques, con su golpe, su zona y su duración.</p>'}
     </section>`;
 }
 function vPideSaque(m, st, pend) {
@@ -2778,10 +2963,64 @@ function descPunto(m, p) {
 /* Media pista del jugador que golpea, vista con la red arriba: 3 filas (red, media, fondo) × 2 lados (revés a la izquierda, derecha a la derecha) */
 const ZONAS_P = ['Red · revés', 'Red · derecha', 'Media pista · revés', 'Media pista · derecha', 'Fondo · revés', 'Fondo · derecha'];
 const FILAS_P = ['Red', 'Media', 'Fondo'];
-function pistaZonas() {
-  return `<div class="flex flex-col gap-1"><span class="text-[12.5px] font-semibold text-muted">¿Desde dónde golpeó? <span class="font-normal">(opcional: toca la zona y después el golpe)</span></span>
-    <div class="zpista" role="group" aria-label="Zona de la pista"><div class="zred" aria-hidden="true">red</div>${ZONAS_P.map((n, k) => `<button type="button" class="zcel" data-zona="${k}" aria-pressed="false" aria-label="${n}">${k % 2 ? '' : FILAS_P[k >> 1]}</button>`).join('')}</div>
-    <div class="flex justify-between text-[11px] text-muted max-w-[200px] w-full px-1"><span>lado de revés</span><span>lado de derecha</span></div></div>`;
+/* ---------- La pista desde donde está el evaluador ----------
+   Posiciones: S y N (los dos laterales, la pista se ve apaisada) y W y E (detrás de cada fondo, se ve de frente). La pista siempre se dibuja
+   con el evaluador abajo. Cada pareja cambia de campo al empezar un set o con «Cambiar lados»; la zona guardada (ev.z) es siempre la del
+   jugador mirando a la red, así que girar la vista no altera los datos. */
+const EVALU_N = { S: 'En un lateral', N: 'En el lateral de enfrente', W: 'Detrás de un fondo', E: 'Detrás del otro fondo' };
+const evaluDe = m => EVALU_N[m.evalu] ? m.evalu : EVALU_N[S.get('bandeja-evaluador')] ? S.get('bandeja-evaluador') : 'S';
+function vistaPista(m, st, pos = evaluDe(m)) {
+  const O = (st.tactico ? 0 : st.sets.length % 2) ^ (m.ladoInv ? 1 : 0);   // pareja del campo oeste (el de la izquierda visto desde S)
+  const horiz = pos === 'S' || pos === 'N';
+  /* Celda del campo de la pareja k: f 0 red, 1 media, 2 fondo; c 0 revés, 1 derecha (mirando a la red) */
+  const celda = (k, f, c) => { const x = k === O ? 2 - f : 3 + f, y = k === O ? c : 1 - c;
+    return pos === 'S' ? { col: x, fil: y } : pos === 'N' ? { col: 5 - x, fil: 1 - y } : pos === 'W' ? { col: y, fil: 5 - x } : { col: 1 - y, fil: x }; };
+  const primera = horiz ? (celda(0, 0, 0).col < 3 ? 0 : 1) : (celda(0, 0, 0).fil < 3 ? 0 : 1);   // pareja de la izquierda (apaisada) o la más lejana (vertical)
+  /* Dónde queda el lado c (0 revés, 1 derecha) de la pareja k para el evaluador */
+  const sitio = (k, c) => { const q = celda(k, 1, c); return horiz ? (q.fil ? 'cerca de ti' : 'lejos de ti') : (q.col ? 'a tu derecha' : 'a tu izquierda'); };
+  const ordenJ = k => jugsLado(m, st, k).slice().sort((a, b) => { if (st.t21) return a - b; const p = celda(k, 1, a % 2 ? 0 : 1), q = celda(k, 1, b % 2 ? 0 : 1); return horiz ? p.fil - q.fil : p.col - q.col; });
+  return { pos, horiz, celda, sitio, ordenJ, orden: [primera, 1 - primera] };
+}
+const colJ = j => `--jc:${JUG_COL[j]};--jb:${JUG_BORDE[j]};--jf:${mezclaHex(JUG_COL[j], .2)}`;
+/* Miniatura con cada jugador en su sitio */
+function miniPista(m, st, V) {
+  const caja = (k, js, est) => `<div class="pvm-j" style="${est}${js.length === 1 ? ';' + colJ(js[0]) : ''}">${js.map(j => `<span class="truncate max-w-full">${esc(corto(nombreJ(m, j)))}</span>`).join('')}<small>${st.t21 ? (k ? 'Solitario' : 'Dúo') : LADO(js[0])}</small></div>`;
+  const mitad = V.orden.map((k, n) => {
+    const eje = n ? 3 : 1;
+    if (st.t21) return caja(k, jugsLado(m, st, k), V.horiz ? `grid-column:${eje};grid-row:1 / 3` : `grid-row:${eje};grid-column:1 / 3`);
+    return V.ordenJ(k).map((j, i) => caja(k, [j], V.horiz ? `grid-column:${eje};grid-row:${i + 1}` : `grid-row:${eje};grid-column:${i + 1}`)).join('');
+  }).join('');
+  return `<div class="pvm ${V.horiz ? 'pvm-h' : 'pvm-v'}">${mitad}<div class="pv-red" style="${V.horiz ? 'grid-column:2;grid-row:1 / 3' : 'grid-row:2;grid-column:1 / 3'}" aria-hidden="true"></div></div>`;
+}
+const situaTxt = (m, st, V) => (V.horiz ? [['A tu izquierda', 0], ['A tu derecha', 1]] : [['En tu fondo', 1], ['Al otro lado de la red', 0]]).map(([l, n]) => `<span class="block">${l}: <strong>${esc(nombreLado(m, st, V.orden[n]))}</strong></span>`).join('');
+function modalEvaluador(m) {
+  const st = motor(m), V = vistaPista(m, st), F = vistaPista(m, st, 'S');
+  const b = (p, txt, est) => `<button type="button" class="evalu-b ${V.pos === p ? 'on' : ''}" style="${est}" data-evalu="${p}" aria-pressed="${V.pos === p}">${V.pos === p ? 'Tú' : txt}</button>`;
+  openModal(`<div class="flex flex-col gap-3">${modalHead('¿Desde dónde miras?')}
+    <p class="text-[13.5px] text-muted -mt-1">Toca el sitio de la pista en el que estás. El marcador y el mapa de calor se girarán para verse como los ves tú.</p>
+    <div class="evalu">${b('N', 'Lateral', 'grid-column:2;grid-row:1')}${b('W', 'Fondo', 'grid-column:1;grid-row:2')}<div style="grid-column:2;grid-row:2" class="grid items-center">${miniPista(m, st, F)}</div>${b('E', 'Fondo', 'grid-column:3;grid-row:2')}${b('S', 'Lateral', 'grid-column:2;grid-row:3')}</div>
+    <p class="text-[14px]" role="status">${situaTxt(m, st, V)}</p>
+    <div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-close>Listo</button><button class="btn btn-ghost" data-plado>Las parejas están al revés</button></div></div>`);
+}
+/* Selector de zona: la pista completa, con el lado del jugador que golpea resaltado con su color */
+function pistaZonas(m, j) {
+  const st = motor(m), V = vistaPista(m, st), k = st.t21 ? (st.solo === j ? 1 : 0) : parDe(j), ini = inicialesJ(m), nom = corto(nombreJ(m, j));
+  const mio = st.t21 ? null : (j % 2 === 0 ? 1 : 0), comp = st.t21 ? null : companero(j);   // en 2 vs 1 el lado no es fijo: se resalta todo su campo
+  const lejos = V.orden[0] === k;   // su campo es el de la izquierda (apaisada) o el lejano (vertical)
+  const pon = q => V.horiz ? `grid-column:${q.col < 3 ? q.col + 1 : q.col + 2};grid-row:${q.fil + 1}` : `grid-column:${q.col + 1};grid-row:${lejos ? q.fil + 1 : q.fil}`;
+  const cel = [0, 1, 2].flatMap(f => [0, 1].map(c => { const s = mio == null || c === mio;
+    return `<button type="button" class="pv-c ${s ? 'suyo' : ''}" style="${pon(V.celda(k, f, c))}${s ? ';' + colJ(j) : ''}" data-zona="${f * 2 + c}" data-ajena="${s ? '' : 1}" aria-pressed="false" aria-label="${ZONAS_P[f * 2 + c]}, lado de ${esc(s ? nom : corto(nombreJ(m, comp)))}">${FILAS_P[f]}<small>${esc(ini[s ? j : comp])}</small></button>`; })).join('');
+  const rival = V.horiz
+    ? (st.t21 ? [null] : V.ordenJ(1 - k)).map((q, i) => `<div class="pv-r" style="grid-column:${lejos ? '5 / 8' : '1 / 4'};grid-row:${q == null ? '1 / 3' : i + 1}">${esc(q == null ? nombreLado(m, st, 1 - k) : corto(nombreJ(m, q)))}</div>`).join('')
+    : (st.t21 ? [null] : V.ordenJ(1 - k)).map((q, i) => `<div class="pv-r" style="grid-row:${lejos ? 5 : 1};grid-column:${q == null ? '1 / 3' : i + 1}">${esc(q == null ? nombreLado(m, st, 1 - k) : corto(nombreJ(m, q)))}</div>`).join('');
+  const red = `<div class="pv-red" style="${V.horiz ? 'grid-column:4;grid-row:1 / 3' : `grid-column:1 / 3;grid-row:${lejos ? 4 : 2}`}" aria-hidden="true">red</div>`;
+  /* En vertical el campo del rival y la red van comprimidos: solo se usa el campo del que golpea */
+  const filas = V.horiz ? '' : `grid-template-rows:${lejos ? 'repeat(3, 52px) 7px 34px' : '34px 7px repeat(3, 52px)'}`;
+  const donde = mio == null ? 'Todo su campo está resaltado: en 2 vs 1 el lado no es fijo.' : `Resaltado, el lado de ${nom}: ${LADO(j).toLowerCase()}, ${V.sitio(k, mio)}.`;
+  return `<div class="flex flex-col gap-1.5"><span class="text-[13px] font-semibold">¿Desde dónde golpeó? <span class="font-normal text-muted">(opcional: toca la zona y después el golpe)</span></span>
+    <div class="pv ${V.horiz ? 'pv-h' : 'pv-v'} self-center" style="${filas}" role="group" aria-label="Zona de la pista">${cel}${red}${rival}</div>
+    <div class="pv-tu">Tú</div>
+    <p class="text-[13px] text-muted" id="zonaTxt" role="status" data-base="${esc(donde)}" data-ajena="${comp == null ? '' : esc(corto(nombreJ(m, comp)))}">${esc(donde)}</p></div>`;
 }
 /* Mapa de calor: una media pista coloreada según cuántos winners (verde) o errores (rojo) salen de cada zona */
 function mapaCalor(cnt, tipo, titulo) {
@@ -2880,7 +3119,7 @@ function pickGolpe(m, j, tipo) {
   ui.zonaSel = null;
   openModal(`<div class="flex flex-col gap-3">${modalHead(`${tipo === 'w' ? 'Winner' : 'Error no forzado'} de ${esc(corto(nombreJ(m, j)))}`)}
     <p class="text-[13.5px] text-muted -mt-1">¿Con qué golpe? El punto se suma a ${(() => { const st = motor(m), lj = ladoAct(m, j), k = tipo === 'w' ? lj : 1 - lj; return st.t21 ? esc(nombreLado(m, st, k)) : `la pareja ${k + 1}`; })()}.</p>
-    ${pistaZonas()}
+    ${pistaZonas(m, j)}
     <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${GOLPES.map(([c, n]) => `<button class="gbtn ${tipo === 'w' ? 'gbtn-w' : 'gbtn-e'}" data-golpe="${c}" data-j="${j}" data-tipo="${tipo}"><span class="num text-2xl font-bold">${c}</span><span class="text-[12px] leading-tight">${n}</span></button>`).join('')}
       <button class="gbtn" data-golpe="" data-j="${j}" data-tipo="${tipo}"><span class="num text-2xl font-bold">?</span><span class="text-[12px] leading-tight">Sin indicar</span></button></div></div>`);
 }
@@ -3018,6 +3257,43 @@ async function pedirLecturaIA(m, btn) {
   btn.disabled = false; btn.textContent = 'Pedir lectura táctica a la IA';
 }
 
+/* ---------- Duración de los puntos ----------
+   Duración de un punto = tiempo entre el registro anterior y el suyo (incluye recoger la bola y sacar). El primero no tiene.
+   Más de PAUSA_PUNTO segundos se considera una pausa (descanso, cambio de lado, explicación) y no cuenta en las medias. */
+const PAUSA_PUNTO = 90;
+const TRAMOS_DUR = [['Cortos (menos de 15 s)', s => s < 15], ['Medios (15 a 25 s)', s => s >= 15 && s <= 25], ['Largos (más de 25 s)', s => s > 25]];
+const segPuntos = puntos => puntos.map((p, i) => { const a = puntos[i - 1]?.ev.t, b = p.ev.t; return a && b && b > a ? Math.round((b - a) / 1000) : null; });
+const durP = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
+function datosDur(m, st, sel = null) {
+  const seg = segPuntos(st.puntos), T = st.puntos.map((p, i) => ({ p, s: seg[i] })).filter(x => x.s != null && (sel == null || x.p.set === sel));
+  const D = T.filter(x => x.s <= PAUSA_PUNTO), o = D.map(x => x.s).sort((a, b) => a - b), n = o.length;
+  if (!n) return null;
+  const med = f => { const v = D.filter(f); return v.length ? { n: v.length, s: Math.round(media(v.map(x => x.s))) } : null; };
+  return { D, n, pausas: T.length - n, media: Math.round(media(o)), mediana: Math.round(n % 2 ? o[(n - 1) / 2] : (o[n / 2 - 1] + o[n / 2]) / 2), max: o[n - 1], med,
+    tramos: TRAMOS_DUR.map(([nom, f]) => { const v = D.filter(x => f(x.s)); return { nom, n: v.length, g: [0, 1].map(k => v.filter(x => x.p.par === k).length), w: v.filter(x => x.p.ev.tipo === 'w').length, e: v.filter(x => x.p.ev.tipo === 'e').length, D: v }; }),
+    jug: idxJ(m).map(j => ({ j, w: med(x => x.p.ev.tipo === 'w' && x.p.ev.j === j), e: med(x => x.p.ev.tipo === 'e' && x.p.ev.j === j) })) };
+}
+/* % de puntos que gana el jugador j en un tramo (en 2 vs 1 cambia de lado en cada ronda) */
+const ganaTramo = (x, j) => { const v = x.D.filter(y => ladoP(y.p, j) != null); return v.length ? { n: v.length, p: v.filter(y => ladoP(y.p, j) === y.p.par).length / v.length } : null; };
+function frasesDur(m, d) {
+  const out = [], [c, , l] = d.tramos, nom = k => esT21(m) ? (k ? 'el solitario' : 'el dúo') : `la pareja ${k + 1}`;
+  if (c.n >= 5 && l.n >= 5) { const a = c.g[0] / c.n, b = l.g[0] / l.n; if (Math.abs(a - b) >= .15) out.push(`${nom(0)[0].toUpperCase() + nom(0).slice(1)} gana el ${pct(a)} de los puntos cortos y el ${pct(b)} de los largos: le va mejor cuando el punto ${a > b ? 'se resuelve pronto' : 'se alarga'}. ${esT21(m) ? 'Al solitario' : 'A la pareja 2'} le pasa lo contrario.`);
+    const ec = c.e / c.n, el = l.e / l.n; if (Math.abs(ec - el) >= .15) out.push(`Hay más errores no forzados en los puntos ${ec > el ? 'cortos' : 'largos'}: ${pct(Math.max(ec, el))} frente al ${pct(Math.min(ec, el))} de los ${ec > el ? 'largos' : 'cortos'}.`); }
+  return out;
+}
+function vDuracion(m, S, sel) {
+  const d = datosDur(m, S.st, sel); if (!d) return '';
+  const caja = (l, v) => `<div class="rounded-2xl bg-surface2/60 p-3 min-w-0"><div class="text-[12.5px] font-semibold text-muted">${l}</div><div class="num text-3xl font-bold leading-tight">${v}</div></div>`;
+  const cel = x => x ? `<span class="whitespace-nowrap">${durP(x.s)}</span> <span class="text-muted text-[12.5px]">(${x.n})</span>` : '—', t21 = esT21(m);
+  return `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Duración de los puntos</h2><p class="text-[13px] text-muted mb-3">Tiempo entre un registro y el siguiente, así que incluye recoger la bola y sacar. ${d.pausas ? `${d.pausas === 1 ? 'Se ha dejado fuera 1 pausa' : `Se han dejado fuera ${d.pausas} pausas`} de más de ${PAUSA_PUNTO} segundos.` : ''}</p>
+    <div class="grid grid-cols-3 gap-2 mb-4 max-w-xl">${caja('Media', durP(d.media))}${caja('Habitual (mediana)', durP(d.mediana))}${caja('El más largo', durP(d.max))}</div>
+    <div class="grid lg:grid-cols-2 gap-5">
+    <div class="min-w-0 scroll-x"><table class="data min-w-[440px]"><thead><tr><th>Puntos</th><th class="text-right">Total</th><th class="text-right">${t21 ? 'Gana el dúo' : 'Gana P1'}</th><th class="text-right">${t21 ? 'Gana el solo' : 'Gana P2'}</th><th class="text-right">Win</th><th class="text-right">ENF</th></tr></thead><tbody>
+    ${d.tramos.map(x => `<tr><td class="whitespace-nowrap">${x.nom}</td><td class="text-right tnum">${x.n}</td>${x.g.map(g => `<td class="text-right tnum whitespace-nowrap">${x.n ? `${g} · ${pct(g / x.n)}` : '—'}</td>`).join('')}<td class="text-right tnum text-ok">${x.w}</td><td class="text-right tnum text-bad">${x.e}</td></tr>`).join('')}</tbody></table></div>
+    <div class="min-w-0 scroll-x"><table class="data min-w-[340px]"><thead><tr><th>Duración media</th><th class="text-right">En sus winners</th><th class="text-right">En sus errores</th></tr></thead><tbody>
+    ${d.jug.map(x => `<tr><td class="font-semibold">${esc(nombreJ(m, x.j))}</td><td class="text-right tnum">${cel(x.w)}</td><td class="text-right tnum">${cel(x.e)}</td></tr>`).join('')}</tbody></table></div></div>
+    ${frasesDur(m, d).map(x => `<p class="text-[14px] mt-3">${esc(x)}</p>`).join('')}</section>`;
+}
 function vInformePartido(m) {
   const sets = motor(m).sets.length + (motor(m).fin ? 0 : 1);
   const sel = ui.pset ?? null;
@@ -3055,6 +3331,7 @@ function vInformePartido(m) {
     ${S.jug.map(x => `<tr><td class="font-semibold whitespace-nowrap">${esc(corto(nombreJ(m, x.j)))}</td>${GOLPES.map(([c]) => { const e = x.ge[c] || 0, w = x.gw[c] || 0; return `<td class="text-center tnum">${e || w ? `<span class="text-bad">${e}</span>/<span class="text-ok">${w}</span>` : '<span class="text-muted">·</span>'}</td>`; }).join('')}</tr>`).join('')}
     </tbody></table></section>
   ${vMapaPartido(m, S, sel)}
+  ${vDuracion(m, S, sel)}
   ${vFisioPartido(m, S)}
   ${misJ.length ? `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-1">Comparado con su grupo y la escuela</h2><p class="text-[13px] text-muted mb-3">Este partido frente a la media de todos los partidos registrados.</p>
     <div class="grid lg:grid-cols-2 gap-5">${misJ.map(j => { const a = alumno(m.jugadores[j].id); const x = statsDe(m).jug[j]; return `<div class="min-w-0"><div class="font-semibold mb-1">${esc(a.anon ? 'Tú' : a.nombre)}</div>${cmpTabla(METRICAS_P, x, M.grupo(a.grupo), M.escuela, 'Este partido')}</div>`; }).join('')}</div></section>` : ''}`;
@@ -3339,6 +3616,7 @@ function interpretacionSesion(a, r) {
   out.push(`${varia(sem + 'b', ['Pasaste', 'Estuviste', 'Acumulaste'])} el ${pct(z45)} del tiempo en las fases 4 y 5, las más intensas. ${z45 > .35 ? varia(sem + 'c', ['Es un patrón muy parecido al de la competición: los estudios con jugadoras amateur sitúan la mayor parte del partido entre el 80 y el 90 % de la FC máxima.', 'Fue una sesión cercana a lo que exige un partido real, donde buena parte del tiempo transcurre entre el 80 y el 90 % de la FC máxima.']) : varia(sem + 'c', ['Encaja con lo que describen los estudios en pádel amateur: un esfuerzo sobre todo aeróbico, con picos cortos de alta intensidad.', 'Es el perfil típico del pádel recreativo: base aeróbica con arranques puntuales más intensos.'])}`);
   out.push(`${varia(sem + 'd', ['Para tu salud cuenta', 'En clave de salud, esta clase suma', 'Pensando en tu semana, has sumado'])} unos ${mod} minutos de actividad moderada y ${vig} de vigorosa. La Organización Mundial de la Salud recomienda entre 150 y 300 minutos moderados a la semana, o entre 75 y 150 vigorosos.`);
   if (mx > 1) out.push(`Tu pico (${pct(mx)}) superó tu FC máxima teórica. Es frecuente: la fórmula 220 − edad es solo una estimación y puede desviarse unas 10 pulsaciones en cualquier sentido. Si se repite, conviene ajustar tu máxima real con una prueba de esfuerzo.`);
+  if (r.muestras?.rec) return out;   // sesión reconstruida en parte: ni la recuperación ni la carga total son comparables con las demás
   if (mio('rec') != null) out.push(`Tu índice de recuperación (diferencia entre tu pico y tu media) fue del ${pct(rec)}, ${rec > mio('rec') + .02 ? varia(sem + 'e', ['por encima de tu media habitual: bajaste bien las pulsaciones entre puntos.', 'mejor que de costumbre, señal de buena recuperación entre esfuerzos.']) : rec < mio('rec') - .02 ? varia(sem + 'e', ['algo por debajo de lo habitual en ti: quizá llegaste con cansancio o la clase tuvo pocas pausas.', 'un poco menor que otros días; revisa descanso e hidratación.']) : varia(sem + 'e', ['en tu línea habitual.', 'parecido a tus otras sesiones.'])}`);
   if (mio('trimp') != null) { const t = etrimp(r.zonas), tm = mio('trimp'); out.push(`La carga de entrenamiento (eTRIMP de Edwards) fue de ${t}, ${t > tm * 1.15 ? 'más alta que tu media' : t < tm * .85 ? 'más baja que tu media' : 'similar a tu media'} (${Math.round(tm)}).`); }
   return out;
@@ -3360,6 +3638,8 @@ function emailSesion(a, r) {
   const filas = [['FC media', 'med', v => pct(v)], ['FC máxima', 'mx', v => pct(v)], ['Recuperación', 'rec', v => pct(v)], ['Carga por minuto', 'tmin', v => dec(v, 2)]];
   const estaS = { med: m.med, mx: m.mx, rec: m.rec, tmin: m.trimp / (r.duracion || 1) };
   const parrafos = interpretacionSesion(a, r);
+  const rec = r.muestras?.rec;   // parte reconstruida con las lecturas del marcador (la grabación se cortó)
+  if (rec) parrafos.unshift(`Este resumen corrige y sustituye al anterior. La grabación se cortó durante la clase, así que el pulso entre las ${horaDe(rec.de)} y las ${horaDe(rec.a)} está reconstruido a partir de las ${rec.lecturas} lecturas que el marcador anotó en los puntos del partido: es una buena estimación, no una medida segundo a segundo. Lo que pasó antes de esa hora no quedó registrado, así que los minutos, las calorías y la carga de toda la clase fueron algo mayores que los que ves aquí.`);
   // Golpeos de la clase (diseño de la sesión ÷ asistentes) y acumulado de la temporada
   const gk = golpeosClase(`${a.grupo}|${r.fecha}`, a, true), acum = gk ? golpeosAcum(a, r.fecha, gk) : null;
   if (gk) parrafos.push(`Golpeos: en esta clase has hecho unos ${gk.t} (entre ${gk.min} y ${gk.max}), ${dec(gk.t / (r.duracion || 1), 1)} por minuto${Object.keys(gk.d).length ? `: ${Object.entries(gk.d).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([c, v]) => `${(GOLPE_TN[c] || c).toLowerCase()} ${v}`).join(', ')}` : ''}. Llevas ${acum.toLocaleString('es-ES')} golpeos acumulados esta temporada. Es una estimación: el carro de pelotas se reparte en secuencias entre ${gk.n} asistentes (unas ${gk.sec} secuencias para ti)${gk.comp ? `, más ${gk.comp} golpeos de la competición` : ''}, con un margen del 5 % por el lanzamiento.`);
@@ -3394,7 +3674,7 @@ function emailSesion(a, r) {
       Referencias: American College of Sports Medicine (2018), <i>ACSM's Guidelines for Exercise Testing and Prescription</i>, 10.ª ed. · OMS (2020), <i>Directrices sobre actividad física y hábitos sedentarios</i>. · Díaz García et al. (2017), <i>Apunts. Educación Física y Deportes</i>, 127, 75-81. · Carbonell Martínez et al. (2017), <i>Retos</i>, 32, 204-207. · Edwards (1993), <i>High Performance Training and Racing</i>.</td></tr>
   </table></td></tr></table></body></html>`;
   const body = `Hola ${nombre}:\n\nAsí fue tu sesión del ${fecha}: FC media ${pct(m.med)} (${r.fcMed} ppm), FC máxima ${pct(m.mx)} (${r.fcMax} ppm), ${r.kcal} kcal y una carga de ${etrimp(r.zonas)} (eTRIMP)${gk ? ` y unos ${gk.t} golpeos` : ''}.\n\n${parrafos.join('\n\n')}\n\nVer todo tu informe: ${APP_URL}\n\n${state.settings.escuela}`;
-  return { subject: `Tu sesión del ${fmtDate(r.fecha, { day: 'numeric', month: 'long' })}: ${pct(m.med)} de FC media`, body, html };
+  return { subject: `${rec ? 'Corrección · ' : ''}Tu sesión del ${fmtDate(r.fecha, { day: 'numeric', month: 'long' })}: ${pct(m.med)} de FC media`, body, html };
 }
 
 /* Informe por email tras un partido o juego táctico: datos, conclusiones y FC si la hay */
@@ -3415,6 +3695,10 @@ function emailPartido(a, m) {
       <div style="font-size:11.5px;color:${EC.muted};padding-top:4px">Err/min: errores no forzados por cada minuto que pasaste en esa zona. Así se ve si muchos errores en una zona se deben solo a que pasaste más tiempo en ella.</div></td></tr>` : '';
   // Mapa de calor de todos los jugadores en una sola pista
   const DM = datosMapa(m, st.puntos), fichaMapa = DM.n ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Mapa de calor</div><div style="font-size:12.5px;color:${EC.muted};padding-top:2px">Desde dónde salieron los winners (✓) y los errores no forzados (✗) de cada jugador. Cada uno tiene sombreado su lado de la pista, con su color y su tipo de borde; cuanto más intenso el color, más golpes. La red está en medio.</div></td></tr><tr><td style="padding:8px 18px 0">${emailMapa(m, DM, j)}</td></tr>` : '';
+  // Duración de los puntos y qué tal le fue al alumno en los cortos y en los largos
+  const DU = datosDur(m, st), gT = DU ? [0, 2].map(i => ganaTramo(DU.tramos[i], j)) : [], cT = (l, x) => emCel(l, x ? pct(x.p) : '—', x ? `ganados, de ${x.n}` : 'ninguno', null, 50);
+  const fichaDur = DU && DU.n >= 4 ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Duración de los puntos</div><div style="font-size:12.5px;color:${EC.muted};padding-top:2px">Tiempo entre un punto y el siguiente: incluye recoger la bola y sacar.</div></td></tr>
+    <tr><td style="padding:4px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${emCel('Media', durP(DU.media), `en ${DU.n} puntos`, null, 50)}${emCel('El más largo', durP(DU.max), '&nbsp;', null, 50)}</tr><tr>${cT('Cortos (&lt; 15 s)', gT[0])}${cT('Largos (&gt; 25 s)', gT[1])}</tr></table></td></tr>` : '';
   const v = (o, k, f) => o?.[k] == null ? '—' : f(o[k]);
   const filas = [['Winners', 'win', x => dec(x, 1)], ['Errores no forzados', 'enf', x => dec(x, 1)], ['% winners', 'pctWin', pct], ['% errores', 'pctEnf', pct], ['% puntos ganados', 'pctPts', pct]];
   const td = 'padding:7px 0;border-top:1px solid ' + EC.line;
@@ -3432,13 +3716,14 @@ function emailPartido(a, m) {
     <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13.5px"><tr style="color:${EC.muted};font-size:12px"><td>&nbsp;</td><td align="right">Hoy</td><td align="right">Tu media</td><td align="right">Grupo</td><td align="right">Escuela</td></tr>
       ${filas.map(([l, k, f]) => `<tr><td style="${td}">${l}</td><td align="right" style="${td};font-weight:800">${v(yo, k, f)}</td><td align="right" style="${td}">${v(hab, k, f)}</td><td align="right" style="${td}">${v(gr, k, f)}</td><td align="right" style="${td}">${v(es, k, f)}</td></tr>`).join('')}</table></td></tr>
     ${fichaMapa}
+    ${fichaDur}
     ${fcTxt.length ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Tu corazón y tu juego</div></td></tr><tr><td style="padding:0 24px;font-size:14.5px;line-height:1.55">${fcTxt.map(x => `<p style="margin:0 0 10px">${esc(x)}</p>`).join('')}</td></tr>${filaTZ}` : ''}
     <tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Claves del ${quien}</div></td></tr>
     <tr><td style="padding:0 24px;font-size:14.5px;line-height:1.55">${claves.map(x => `<p style="margin:0 0 10px"><strong>${esc(x.t)}.</strong> ${esc(x.d)}</p>`).join('')}</td></tr>
     <tr><td style="padding:8px 24px 18px"><a href="${APP_URL}" style="display:inline-block;background:${EC.court};color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:999px">Ver todo mi informe</a></td></tr>
     <tr><td style="padding:14px 24px 20px;background:${EC.bg};font-size:11.5px;color:${EC.muted};line-height:1.5">Estadísticas calculadas punto a punto con el marcador de la escuela. ${tac ? 'Los juegos tácticos se cuentan aparte de los partidos: sus winners y errores no son comparables.' : ''} La FC se muestra en porcentaje de tu frecuencia cardíaca máxima teórica (220 − edad). Interpretación orientativa.</td></tr>
   </table></td></tr></table></body></html>`;
-  const body = `Hola ${nombre}:\n\nAsí fue tu ${quien} del ${fecha} (${vsTxt(m)}): ${res}${gano == null ? '' : gano ? ', ganado' : ', perdido'}.\nTus datos: ${yo.win} winners, ${yo.enf} errores no forzados${yo.pctPts == null ? '' : ` y ${pct(yo.pctPts)} de los puntos ganados`}.\n\n${DM.n && DM.tot[j] && DM.tot[j].w + DM.tot[j].e ? `Mapa de calor: ${DM.tot[j].w} winners y ${DM.tot[j].e} errores con zona${DM.lado[j] != null && DM.suyo[j].n ? `, el ${pct(DM.suyo[j].s / DM.suyo[j].n)} desde tu lado (${LADO_TXT(DM.lado[j])})` : ''}.\n\n` : ''}${fcTxt.length ? fcTxt.join('\n') + '\n\n' : ''}Claves:\n${claves.map(x => `· ${x.t}. ${x.d}`).join('\n')}\n\nVer todo tu informe: ${APP_URL}\n\n${state.settings.escuela}`;
+  const body = `Hola ${nombre}:\n\nAsí fue tu ${quien} del ${fecha} (${vsTxt(m)}): ${res}${gano == null ? '' : gano ? ', ganado' : ', perdido'}.\nTus datos: ${yo.win} winners, ${yo.enf} errores no forzados${yo.pctPts == null ? '' : ` y ${pct(yo.pctPts)} de los puntos ganados`}.\n\n${DM.n && DM.tot[j] && DM.tot[j].w + DM.tot[j].e ? `Mapa de calor: ${DM.tot[j].w} winners y ${DM.tot[j].e} errores con zona${DM.lado[j] != null && DM.suyo[j].n ? `, el ${pct(DM.suyo[j].s / DM.suyo[j].n)} desde tu lado (${LADO_TXT(DM.lado[j])})` : ''}.\n\n` : ''}${DU && DU.n >= 4 ? `Duración de los puntos: ${durP(DU.media)} de media y ${durP(DU.max)} el más largo.${gT[0] || gT[1] ? ` Ganaste ${[gT[0] && `el ${pct(gT[0].p)} de los cortos (menos de 15 s)`, gT[1] && `el ${pct(gT[1].p)} de los largos (más de 25 s)`].filter(Boolean).join(' y ')}.` : ''}\n\n` : ''}${fcTxt.length ? fcTxt.join('\n') + '\n\n' : ''}Claves:\n${claves.map(x => `· ${x.t}. ${x.d}`).join('\n')}\n\nVer todo tu informe: ${APP_URL}\n\n${state.settings.escuela}`;
   return { subject: `Tu ${quien} del ${fmtDate(m.fecha, { day: 'numeric', month: 'long' })}: ${res}${gano == null ? '' : gano ? ' · ganado' : ''}`, body, html };
 }
 /* Un email por jugador que sea alumno con email (los invitados no reciben nada) */
@@ -3737,7 +4022,7 @@ function vPagosAlumno() {
 
 /* ---------- Modales ---------- */
 function openModal(html, ancho = 'sm:max-w-lg') { const m = document.getElementById('modal'); m.innerHTML = `<div class="bg-surface w-full ${ancho} rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto" role="dialog" aria-modal="true" style="padding-bottom:max(20px, env(safe-area-inset-bottom,0px))">${html}</div>`; m.hidden = false; setTimeout(() => m.querySelector('input,select,textarea')?.focus(), 30); }
-function closeModal() { const m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; ui.actEd = null; if (ui.liveTmp) { const x = ui.liveTmp; ui.liveTmp = null; guardarLive(x.nuevos, {}); } }
+function closeModal() { const m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; ui.actEd = null; if (ui.liveTmp) { const x = ui.liveTmp; ui.liveTmp = null; guardarLive(x.nuevos, {}, x.id); } }
 const modalHead = t => `<div class="flex items-center justify-between"><h2 class="text-3xl font-bold">${t}</h2><button type="button" class="btn btn-ghost !p-2" data-close aria-label="Cerrar">✕</button></div>`;
 const reales = () => state.alumnos.filter(a => !a.anon);
 const nombreAl = id => alumno(id)?.nombre || (state.bajas?.[id] ? state.bajas[id] + ' (baja)' : 'Alumno eliminado');
@@ -3899,11 +4184,12 @@ async function loadAll(silencioso) {
     s.ajustesClases = ajc.map(x => ({ id: x.id, alumno: x.alumno_id, fecha: x.fecha, clases: x.clases, motivo: x.motivo }));
     s.gastos = ga.map(x => ({ id: x.id, fecha: x.fecha, concepto: x.concepto, categoria: x.categoria, importe: +x.importe, metodo: x.metodo, notas: x.notas }));
     s.sesionesFC = fc.map(r => ({ id: r.id, alumno: r.alumno_id, fecha: r.fecha, duracion: r.duracion_min, fcMed: r.fc_media, fcMax: r.fc_max, zonas: r.zonas_min, kcal: r.kcal || 0, fuente: r.sensor, tipo: r.tipo || 'entrenamiento', muestras: r.muestras || null, rpe: r.rpe ?? null }));
-    s.partidos = te.map(x => ({ id: x.id, fecha: x.fecha, tipo: x.tipo, grupo: x.grupo_id, jugadores: x.jugadores, formato: x.formato, oro: x.punto_oro, saque: x.saque_inicial, sacadores: x.extra?.sacadores || null, sorteo: x.extra?.sorteo ?? null, ladoInv: !!x.extra?.ladoInv, tactico: x.extra?.tactico || null, saqueOk: !!x.extra?.saqueOk, emailsEnviados: !!x.extra?.emails, creadoPor: x.creado_por || null, eventos: x.eventos || [], estado: x.estado, resultado: x.resultado, creado: x.creado }));
+    s.partidos = te.map(x => ({ id: x.id, fecha: x.fecha, tipo: x.tipo, grupo: x.grupo_id, jugadores: x.jugadores, formato: x.formato, oro: x.punto_oro, saque: x.saque_inicial, sacadores: x.extra?.sacadores || null, sorteo: x.extra?.sorteo ?? null, ladoInv: !!x.extra?.ladoInv, evalu: x.extra?.evalu || null, tactico: x.extra?.tactico || null, saqueOk: !!x.extra?.saqueOk, emailsEnviados: !!x.extra?.emails, creadoPor: x.creado_por || null, eventos: x.eventos || [], estado: x.estado, resultado: x.resultado, creado: x.creado }));
     s.outbox = em.map(m => ({ id: m.id, alumno: m.alumno_id, to: m.destinatario, toName: m.nombre_destinatario, tipo: m.tipo, subject: m.asunto, body: m.cuerpo, html: m.html, fecha: m.creado, estado: ESTADO_EMAIL[m.estado], error: m.error }));
     av.forEach(x => { s.warned[`${x.alumno_id}|${x.clases_recibidas}`] = true; });
     ia.forEach(x => { if (!s.informes[x.alumno_id]) s.informes[x.alumno_id] = { id: x.id, texto: x.texto, publicado: x.publicado, generado: x.generado }; });
     state = s;
+    if (ui.isAdmin) { const { data } = await sb.from('fc_activas').select('datos'); cargarActivas((data || []).map(x => x.datos)); }
     if (!ui.isAdmin) {
       const me = state.alumnos[0];
       if (!me) { ui.auth = 'sin-ficha'; return render(); }
@@ -3950,6 +4236,8 @@ const P = {
   async aviso(alumnoId, n) { await need(sb.from('avisos').upsert({ alumno_id: alumnoId, clases_recibidas: n }, { onConflict: 'alumno_id,clases_recibidas' })); },
   async fc(r) { const d = await need(sb.from('registros_fc').insert({ alumno_id: r.alumno, fecha: r.fecha, duracion_min: r.duracion, fc_media: r.fcMed, fc_max: r.fcMax, zonas_min: r.zonas, kcal: r.kcal, sensor: r.fuente, muestras: r.muestras || null, tipo: r.tipo || 'entrenamiento', rpe: r.rpe || null }).select('id').single()); r.id = d.id; },
   async muestras(r) { if (!/^[0-9a-f-]{36}$/i.test(String(r.id))) return; await need(sb.from('registros_fc').update({ muestras: r.muestras }).eq('id', r.id)); },
+  async fcActiva(x) { await need(sb.from('fc_activas').upsert({ id: x.id, datos: x, actualizado: new Date().toISOString() })); },
+  async borrarFcActiva(id) { await need(sb.from('fc_activas').delete().eq('id', +id)); },
   async rpe(r) { if (!/^[0-9a-f-]{36}$/i.test(String(r.id))) return; await need(sb.from('registros_fc').update({ rpe: r.rpe || null }).eq('id', r.id)); },
   async borrarFC(id) { await need(sb.from('registros_fc').delete().eq('id', id)); },
   async borrarPartido(id) { await need(sb.from('partidos').delete().eq('id', id)); },
@@ -3972,7 +4260,7 @@ const P = {
     g.id = d.id;
   },
   async partido(m) {
-    await need(sb.from('partidos').upsert({ id: m.id, fecha: m.fecha, tipo: m.tipo, grupo_id: m.grupo && grupo(m.grupo).id ? m.grupo : null, jugadores: m.jugadores, alumnos: m.jugadores.map(j => j.id).filter(Boolean), formato: m.formato, punto_oro: m.oro, saque_inicial: m.saque || 0, extra: { sacadores: m.sacadores || null, sorteo: m.sorteo ?? null, ladoInv: !!m.ladoInv, tactico: m.tactico || null, saqueOk: !!m.saqueOk, emails: !!m.emailsEnviados }, eventos: m.eventos, estado: m.estado, resultado: m.resultado, actualizado: new Date().toISOString() }));
+    await need(sb.from('partidos').upsert({ id: m.id, fecha: m.fecha, tipo: m.tipo, grupo_id: m.grupo && grupo(m.grupo).id ? m.grupo : null, jugadores: m.jugadores, alumnos: m.jugadores.map(j => j.id).filter(Boolean), formato: m.formato, punto_oro: m.oro, saque_inicial: m.saque || 0, extra: { sacadores: m.sacadores || null, sorteo: m.sorteo ?? null, ladoInv: !!m.ladoInv, evalu: m.evalu || null, tactico: m.tactico || null, saqueOk: !!m.saqueOk, emails: !!m.emailsEnviados }, eventos: m.eventos, estado: m.estado, resultado: m.resultado, actualizado: new Date().toISOString() }));
     if (m.estado !== 'terminado' && m.eventos.length % 10) return;   // estadísticas: al cerrar y cada 10 puntos
     const { st, jug } = statsDe(m);
     const filas = jug.filter(x => m.jugadores[x.j]?.id).map(x => ({ partido_id: m.id, alumno_id: m.jugadores[x.j].id, pareja: x.k, fecha: m.fecha, ganado: st.fin ? ganoJ(st, x) : null, enf: x.enf, win: x.win, pct_enf: x.pctEnf, pct_win: x.pctWin, g_enf: x.gEnf, g_win: x.gWin, pct_oro: x.pctOro, pct_break: x.pctBreak, ppj: x.ppj, indice: x.indice, golpes_enf: x.ge, golpes_win: x.gw, pct_puntos: x.pctPts, pct_saque: x.pctSrv, pct_saque_pareja: x.pctSvPar, pct_resto_pareja: x.pctRsPar, pct_juegos_saque: x.pctHold, pct_oro_resto: x.pctOroR, fc_win: x.fcW, fc_enf: x.fcE, fc_zonas: x.zf ? x.zf.map((z, i) => ({ ...z, s: x.tz ? x.tz[i] : null })) : null, modo: esTactico(m) ? 'tactico' : 'partido' }));
@@ -4126,6 +4414,17 @@ document.addEventListener('click', async e => {
   if (e.target.closest('[data-wa-guardar]')) { const C = waConf(); const pl = C.plantillas.find(x => x.id === ui.wa.edId); if (!pl) return; pl.texto = ui.wa.texto; pl.nombre = (ui.wa.nombre || '').trim() || 'Mensaje'; C.sel = pl.id; ui.wa.nombre = pl.nombre; return waGuardarConf(C, 'Mensaje guardado'); }
   if (e.target.closest('[data-wa-reset]')) { const C = waConf(); const pl = C.plantillas.find(x => x.id === WA_DEF.id); Object.assign(pl, WA_DEF); ui.wa.edId = null; return waGuardarConf(C, 'Texto original restaurado'); }
   if (e.target.closest('[data-wa-borrar]')) { const C = waConf(); C.plantillas = C.plantillas.filter(x => x.id !== ui.wa.edId); C.sel = WA_DEF.id; ui.wa.sel = WA_DEF.id; ui.wa.edId = null; return waGuardarConf(C, 'Mensaje eliminado'); }
+  const fa = e.target.closest('[data-fcact]'); if (fa) {
+    const [que, id] = fa.dataset.fcact.split(':'), x = ui.activas.find(a => a.id === +id); prepararSonido();
+    if (que === 'nueva') { closeModal(); return toggleLive(true); }
+    if (que === 'borrar') { if (!fa.dataset.ok) { fa.dataset.ok = '1'; fa.textContent = '¿Seguro? Se pierden los datos'; return; } await quitarActiva(id); toast('Medición descartada'); return render(); }
+    closeModal(); if (!x) return render();
+    if (que === 'seguir') return continuarActiva(id);
+    if (que === 'fin') { ui.activas = ui.activas.filter(a => a !== x); render(); return cerrarGrabacion(x); }
+    return;
+  }
+  const btr = e.target.closest('[data-bt-rec]'); if (btr) { prepararSonido(); return reconectarManual(+btr.dataset.btRec); }
+  if (e.target.closest('[data-senal-callar]')) { live.slots.forEach(s => { if (Date.now() - s.tHR >= SIN_SENAL * 1000) s.callado = true; }); return pintarAvisoSenal(); }
   const fcs = e.target.closest('[data-fcserie]'); if (fcs) { const k = fcs.dataset.fcserie; ui.fcSeries = ui.fcSeries || new Set(); ui.fcSeries.has(k) ? ui.fcSeries.delete(k) : ui.fcSeries.add(k); return render(); }
   const calB = e.target.closest('[data-cal]'); if (calB) return calB.dataset.cal === 'extra' ? modalExtra(calB.dataset.k) : modalFecha(calB.dataset.k);
   const calA = e.target.closest('[data-cal-anular-ok]'); if (calA) { const [g1, f1] = calA.dataset.calAnularOk.split('|'); return anularClase(g1, f1); }
@@ -4170,7 +4469,7 @@ document.addEventListener('click', async e => {
     const ms = ids.map(id => queueEmail(alumno(id), 'bienvenida')); ui.sel = new Set();
     return tras(async () => { for (const m of ms) await P.email(m); }, `${ms.length} ${ms.length === 1 ? 'email de bienvenida preparado' : 'emails de bienvenida preparados'}`);
   }
-  const t = e.target.closest('[data-go],[data-role],[data-alumno],[data-open],[data-aviso],[data-filtro],[data-clase],[data-periodo],[data-copy],[data-close],[data-preview],[data-bt],[data-bt-off],[data-sim],[data-live],[data-sendall],[data-reset],[data-fill],[data-logout],[data-auth-tab],[data-reload],[data-ia-gen],[data-ia-pub],[data-hrfull],[data-hrclose],[data-add-slot],[data-del-slot],[data-partido],[data-pick],[data-golpe],[data-ppunto],[data-undo],[data-psaque],[data-pmodo],[data-pfin],[data-preabrir],[data-pset],[data-ia-local],[data-pia],[data-ajstep],[data-asextra],[data-gdel],[data-ptab],[data-bmes],[data-bt-all],[data-moneda],[data-sorteo-manual],[data-sacador],[data-saque-sigue],[data-oro-resta],[data-plado],[data-bienvenida-uno],[data-saque-par],[data-doble],[data-pborrar],[data-pborrar-ok],[data-oro-edit],[data-oro-fix],[data-pmail],[data-csv],[data-fc-unir],[data-fc-unir-ok],[data-live-unir-ok],[data-rpe],[data-rpe-atras],[data-rpe-saltar],[data-rpe-fin],[data-rpe-edit],[data-rpe-set],[data-zona],[data-act-sig],[data-act-ed],[data-act-add],[data-act-del],[data-act-ok],[data-act-paso],[data-act-fila],[data-grab-todas],[data-grab-ir],[data-asig],[data-aviso-ir],[data-aviso-no],[data-ctab],[data-ses-grupo],[data-rueda],[data-pago-ed],[data-pago-del],[data-aj-ed],[data-aj-del],[data-est-amb],[data-est-sort],[data-est-ver],[data-est-grupo-ir]');
+  const t = e.target.closest('[data-go],[data-role],[data-alumno],[data-open],[data-aviso],[data-filtro],[data-clase],[data-periodo],[data-copy],[data-close],[data-preview],[data-bt],[data-bt-off],[data-sim],[data-live],[data-sendall],[data-reset],[data-fill],[data-logout],[data-auth-tab],[data-reload],[data-ia-gen],[data-ia-pub],[data-hrfull],[data-hrclose],[data-add-slot],[data-del-slot],[data-partido],[data-pick],[data-golpe],[data-ppunto],[data-undo],[data-psaque],[data-pmodo],[data-pfin],[data-preabrir],[data-pset],[data-ia-local],[data-pia],[data-ajstep],[data-asextra],[data-gdel],[data-ptab],[data-bmes],[data-bt-all],[data-moneda],[data-sorteo-manual],[data-sacador],[data-saque-sigue],[data-oro-resta],[data-plado],[data-peval],[data-evalu],[data-lateral],[data-bienvenida-uno],[data-saque-par],[data-doble],[data-pborrar],[data-pborrar-ok],[data-oro-edit],[data-oro-fix],[data-pmail],[data-csv],[data-fc-unir],[data-fc-unir-ok],[data-live-unir-ok],[data-rpe],[data-rpe-atras],[data-rpe-saltar],[data-rpe-fin],[data-rpe-edit],[data-rpe-set],[data-zona],[data-act-sig],[data-act-ed],[data-act-add],[data-act-del],[data-act-ok],[data-act-paso],[data-act-fila],[data-grab-todas],[data-grab-ir],[data-asig],[data-aviso-ir],[data-aviso-no],[data-ctab],[data-ses-grupo],[data-rueda],[data-pago-ed],[data-pago-del],[data-aj-ed],[data-aj-del],[data-est-amb],[data-est-sort],[data-est-ver],[data-est-grupo-ir]');
   if (!t) { if (e.target.id === 'modal') closeModal(); return; }
   const d = t.dataset;
   if (t.tagName === 'A') e.preventDefault();
@@ -4216,7 +4515,9 @@ document.addEventListener('click', async e => {
     if (m && d.oroEdit !== undefined) { const st = motor(m); const p = st.puntos[+d.oroEdit]; if (!p) return; const r = 1 - p.server;
       return openModal(`<div class="flex flex-col gap-3">${modalHead('¿Quién restó el punto de oro?')}<p class="text-[14px] text-muted -mt-1">Lo ganó la pareja ${p.par + 1}. Elige quién de la pareja ${r + 1} restó.</p><div class="grid grid-cols-3 gap-2">${[r * 2, r * 2 + 1].map(j => `<button class="gbtn !min-h-[64px] ${p.ev.or === j ? 'ring-2 ring-court' : ''}" data-oro-fix="${d.oroEdit}:${j}"><span class="font-display text-xl font-bold">${esc(corto(nombreJ(m, j)))}</span><span class="text-[12px]">${LADO(j)}</span></button>`).join('')}<button class="gbtn !min-h-[64px]" data-oro-fix="${d.oroEdit}:-1"><span class="font-display text-xl font-bold">Sin indicar</span></button></div></div>`); }
     if (m && d.oroFix) { const [i, j] = d.oroFix.split(':').map(Number); const p = motor(m).puntos[i]; if (p) { if (j >= 0) p.ev.or = j; else delete p.ev.or; } closeModal(); guardarPartido(m, true); return render(); }
-    if (m && d.plado !== undefined) { m.ladoInv = !m.ladoInv; guardarPartido(m); return render(); }
+    if (m && d.plado !== undefined) { m.ladoInv = !m.ladoInv; guardarPartido(m); render(); if (t.closest('#modal')) modalEvaluador(m); return; }
+    if (m && d.peval !== undefined) return modalEvaluador(m);
+    if (m && EVALU_N[d.evalu]) { m.evalu = d.evalu; S.set('bandeja-evaluador', d.evalu); guardarPartido(m); render(); modalEvaluador(m); document.querySelector('.evalu-b.on')?.focus(); return; }
     if (m && d.pia !== undefined) return pedirLecturaIA(m, t);
     if (m && d.pmail !== undefined) { const correos = emailsPartido(m); if (!correos.length) return toast('Ningún jugador es alumno con email'); m.emailsEnviados = true; guardarPartido(m, true); return tras(async () => { for (const c of correos) await P.email(c); }, `${correos.length} ${correos.length === 1 ? 'informe preparado' : 'informes preparados'} por email`); }
     if (m && d.golpe !== undefined) { closeModal(); const j = +d.j; const tipo = d.tipo; const lj = ladoAct(m, j); const z = ui.zonaSel; ui.zonaSel = null; return anotar(m, { tipo, j, g: d.golpe || null, par: tipo === 'w' ? lj : 1 - lj, ...(z != null ? { z } : {}) }); }
@@ -4237,10 +4538,11 @@ document.addEventListener('click', async e => {
     }
   }
   if (d.close !== undefined) return closeModal();
+  if (d.lateral !== undefined) { S.set('bandeja-panel-min', !S.get('bandeja-panel-min')); render(); document.querySelector('[data-lateral]')?.focus(); return; }
   if (ui.rpe && (d.rpe || d.rpeAtras !== undefined || d.rpeSaltar !== undefined || d.rpeFin !== undefined)) return rpeAccion(d);
   if (d.rpeEdit) return modalRPE(d.rpeEdit);
   if (d.rpeSet) { const [id, n] = d.rpeSet.split(':'); const r = state.sesionesFC.find(s => s.id === id); if (!r) return; r.rpe = +n || null; closeModal(); return tras(() => P.rpe(r), r.rpe ? `RPE ${r.rpe} guardada` : 'RPE quitada'); }
-  if (d.zona !== undefined) { const k = +d.zona; ui.zonaSel = ui.zonaSel === k ? null : k; document.querySelectorAll('[data-zona]').forEach(b => { const on = +b.dataset.zona === ui.zonaSel; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
+  if (d.zona !== undefined) { const k = +d.zona; ui.zonaSel = ui.zonaSel === k ? null : k; document.querySelectorAll('[data-zona]').forEach(b => { const on = +b.dataset.zona === ui.zonaSel; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const z = $('#zonaTxt'); if (z) { const aj = ui.zonaSel != null && t.dataset.ajena; z.textContent = ui.zonaSel == null ? z.dataset.base : aj ? `Ojo: ${ZONAS_P[k].toLowerCase()} es el lado de ${z.dataset.ajena}. Si no es ahí, toca el lado resaltado.`.replace('..', '.') : `Marcado: ${ZONAS_P[k].toLowerCase()}.`; z.classList.toggle('text-bad', !!aj); z.classList.toggle('text-muted', !aj); z.classList.toggle('font-semibold', !!aj); } return; }
   if (d.pagoEd) return modalPago(null, d.pagoEd);
   if (d.ajEd) return modalAjuste(null, d.ajEd);
   if (d.pagoDel) { if (!t.dataset.ok) { t.dataset.ok = '1'; t.textContent = '¿Seguro? Toca otra vez para eliminarlo'; return; } const p = state.pagos.find(x => x.id === d.pagoDel); state.pagos = state.pagos.filter(x => x.id !== d.pagoDel); closeModal(); return tras(() => P.borrarPago(d.pagoDel), `Pago eliminado${p && alumno(p.alumno) ? ` · saldo de ${alumno(p.alumno).nombre.split(' ')[0]}: ${saldo(alumno(p.alumno))} clases` : ''}`); }
@@ -4273,10 +4575,10 @@ document.addEventListener('click', async e => {
   if (d.copy) { const v = d.copy; (navigator.clipboard?.writeText(v) || Promise.reject()).then(() => toast('Código copiado'), () => { const r = document.createRange(); const el = t.previousElementSibling; r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Código seleccionado'); }); return; }
   if (d.preview) { ui.role = 'alumno'; ui.studentLogged = d.preview; ui.view = 'inicio'; return render(); }
   if (d.btAll) return connectBT(+d.btAll, true);
-  if (d.bt) return connectBT(+d.bt);
+  if (d.bt) { prepararSonido(); return connectBT(+d.bt); }
   if (d.btOff) return stopSlot(+d.btOff);
   if (d.sim) return startSim(+d.sim);
-  if (d.live) return toggleLive();
+  if (d.live) { prepararSonido(); return toggleLive(); }
   if (d.sendall !== undefined) {
     if (LIVE) { t.disabled = true; return P.enviar(true); }
     state.outbox.forEach(m => { if (m.estado === 'En cola') m.estado = 'Enviado (demo)'; }); save(); toast('Marcados como enviados. Con Supabase conectado salen de verdad.'); return render();
@@ -4368,7 +4670,7 @@ async function onSubmit(f) {
     if (error) return toast(error.message);
     toast('Contraseña actualizada'); history.replaceState(null, '', APP_URL); return loadAll();
   }
-  if (f.id === 'fLiveUnir') { const unir = {}; f.querySelectorAll('input[name=unir]:checked').forEach(i => { unir[i.value] = true; }); const x = ui.liveTmp; ui.liveTmp = null; closeModal(); return guardarLive(x.nuevos, unir); }
+  if (f.id === 'fLiveUnir') { const unir = {}; f.querySelectorAll('input[name=unir]:checked').forEach(i => { unir[i.value] = true; }); const x = ui.liveTmp; ui.liveTmp = null; closeModal(); return guardarLive(x.nuevos, unir, x.id); }
   if (f.id === 'fPago') {
     const a = alumno($('#pA').value); const c = CONCEPTOS.find(x => x.id === $('#pC').value);
     const datos = { alumno: a.id, fecha: $('#pF').value || TODAY_ISO, metodo: $('#pM').value, concepto: c.id, clases: Math.max(0, parseInt($('#pCl').value, 10) || 0), importe: +$('#pI').value || 0 };
@@ -4471,7 +4773,7 @@ if (!LIVE && !state.planes) { state.planes = planesDemo(state); save(); }
 if (LIVE) {
   sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { ui.auth = 'nueva-clave'; render(); } });
   if (/type=recovery/.test(location.hash)) { ui.auth = 'nueva-clave'; render(); } else loadAll();
-} else render();
+} else { cargarActivas(); render(); }
 </script>
 
 

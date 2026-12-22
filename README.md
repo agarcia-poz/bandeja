@@ -29,12 +29,17 @@ La URL del script de Gmail, su secreto y las claves de IA (`GROQ_API_KEY`, `GEMI
 - **Mi corazón:** gráfico con los datos a elegir (FC media, FC máxima, carga, calorías, minutos, media del grupo), carga semanal de las últimas 8 semanas y relación carga semanal / media del mes (Gabbett, 2016).
 - **Avisos:** emails recibidos y todo lo registrado (pagos, clases, pulso y partidos).
 
+## Panel lateral
+
+En pantallas anchas (ordenador, iPad en horizontal), el botón junto al nombre de la app minimiza el panel lateral y deja solo los iconos. Se recuerda en cada dispositivo.
+
 ## Pulsómetros
 
 Web Bluetooth con el servicio estándar *Heart Rate*. Funciona en Chrome o Edge (Android, Windows, macOS, ChromeOS). No funciona en Safari de iPhone/iPad, tampoco añadiendo la app a la pantalla de inicio; allí se puede usar el navegador Bluefy.
 
 - Si un sensor aparece pero no conecta, casi siempre está conectado a otra app o dispositivo (Polar Flow, Polar Beat, reloj, ajustes de Bluetooth del iPhone). La app reintenta tres veces, explica la causa probable y permite «Buscar todos los dispositivos».
-- Si se cae la conexión durante la sesión, intenta reconectar sola.
+- **Vigilante de la conexión:** si un pulsómetro deja de enviar datos durante 10 segundos (aunque el navegador diga que sigue conectado), la app corta la conexión y vuelve a conectar sola, y lo reintenta cada 15 segundos. Si a los 30 segundos sigue sin señal, avisa arriba en la pantalla y con sonido, con un botón para reconectarlo a mano. Un pulso congelado ya no se apunta en los puntos del marcador.
+- **Medición activa:** la grabación se guarda sola en el dispositivo cada 5 segundos y en la nube cada minuto. Si el navegador se cierra o se recarga, aparece como «Medición activa» y se puede **continuar** (en la misma sesión, también desde otro dispositivo), **terminar y guardar** o **descartar**. El rato sin datos queda como un hueco. Al continuar normalmente hay que volver a conectar los pulsómetros, porque el navegador no siempre los recuerda.
 - Al guardar la sesión, cada alumno recibe por email un resumen visual (fases, curva de pulso, comparativas e interpretación con referencias: ACSM 2018, OMS 2020, Díaz García et al. 2017, Carbonell Martínez et al. 2017, Edwards 1993).
 
 ## Alumnos y emails
@@ -113,6 +118,9 @@ En *Pagos* hay cuatro pestañas: cobros, gastos (por categoría), balance mensua
 - **Informe por email:** al pulsar «Terminar partido» o «Terminar juego», cada jugador que sea alumno con email recibe sus datos, los de todos los jugadores, su comparativa, el mapa de calor, las claves del partido y, si hay FC, su corazón y juego con el tiempo y los errores por minuto en cada zona. Se puede reenviar con «Enviar informe por email» en el informe.
 - El alumnado también puede registrar partidos desde su portal (por ejemplo, un familiar con su móvil). Aparecen en el marcador con «Registrado por».
 
+- **Pista de marcaje:** los jugadores aparecen colocados en la pista tal como los ve quien marca, con sus botones de Winner y Error. Con «Mi posición» se elige desde dónde se mira (cualquiera de los dos laterales, con la pista en horizontal, o detrás de un fondo, con la pista en vertical); se recuerda para los siguientes partidos. Las parejas cambian de campo solas al empezar cada set y, si hace falta en otro momento, con «Cambiar lados».
+- **Zona del golpe:** al marcar un winner o un error se ve la pista completa desde esa misma posición, con el lado de juego del jugador resaltado con su color y sus iniciales. Si se toca el lado del compañero, la app avisa, pero deja marcarlo. En 2 vs 1 se resalta todo su campo, porque el lado no es fijo.
+- **Duración de los puntos:** es el tiempo entre un registro y el siguiente (incluye recoger la bola y sacar). Se ve en el marcador, en el informe (media, mediana, el más largo, quién gana los puntos cortos, medios y largos, y la duración en los winners y errores de cada jugador), en el email y en la exportación CSV. Las pausas de más de 90 segundos no cuentan. También sale en los partidos ya registrados.
 - Cada punto se registra como winner o error no forzado de un jugador con su golpe (S, D, R, PD, PR, CP, VD, VR, B, RMP, RML), o como punto sin winner ni error.
 - El marcador lleva sets, juegos, tie-break a 6-6, punto de oro o ventajas, saque y bolas de break.
 - Sorteo con moneda, primer sacador y sacador de la otra pareja; el orden queda fijo en el set y se puede cambiar al empezar cada set. Las parejas cambian de lado en pantalla en cada set.
