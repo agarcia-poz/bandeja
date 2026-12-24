@@ -99,7 +99,15 @@ Una tarea programada en Supabase (pg_cron, cada 10 minutos) llama a la función 
 
 ## Gastos y balance
 
-En *Pagos* hay cuatro pestañas: cobros, gastos (por categoría), balance mensual con ingresos, gastos, resultado, margen y clases impartidas, y *Precios*, donde se cambian el nombre de cada tarifa y el precio del bono de 4 clases, el de 10 y la clase suelta. Los precios nuevos se aplican a los pagos que se registren después; los pagos ya hechos no cambian.
+En *Pagos* hay cuatro pestañas: cobros, gastos (por categoría), balance y *Precios*, donde se cambian el nombre de cada tarifa y el precio del bono de 4 clases, el de 10 y la clase suelta. Los precios nuevos se aplican a los pagos que se registren después; los pagos ya hechos no cambian.
+
+**El balance de cada mes cuenta clases, no cobros:** valor de las clases dadas ese mes − gastos del mes.
+
+- Cada clase vale lo que costó en el bono que la paga (los pagos se gastan por orden, del más antiguo al más nuevo). Si alguien paga en diciembre clases que dará en enero, ese dinero cuenta en enero.
+- Una clase dada y sin pagar también cuenta en su mes, al precio del último pago del alumno (o de su tarifa), y aparece aparte como «Pendiente de cobro».
+- «De lo cobrado a lo ganado» explica la diferencia entre el dinero que entró y lo que valen las clases del mes. «A día de hoy» dice cuánto hay cobrado de clases sin dar y cuánto falta por cobrar.
+- Los pagos que no son clases (material, por ejemplo) cuentan en el mes en que se cobran.
+- Las clases que un alumno debía de antes de usar la app se suman en el mes en que se le dio de alta. Un ajuste que regala una clase le quita el valor a esa clase.
 
 ## Bajas de alumnos y grupos
 
@@ -129,6 +137,34 @@ En *Pagos* hay cuatro pestañas: cobros, gastos (por categoría), balance mensua
 - % ENF = errores del jugador / puntos perdidos por su pareja. % WIN = winners del jugador / puntos ganados por su pareja.
 - Índice win = media de % puntos de oro ganados y % roturas conseguidas.
 - En *Mis partidos* el alumno ve sus estadísticas agrupadas en Resultado, Ataque, Errores no forzados, Saque, Resto y Momentos clave, cada una comparada con su grupo y con la escuela; su perfil de golpes, su evolución partido a partido y una tabla con cada pareja con la que ha jugado.
+
+## Mis partidos (solo administrador)
+
+Los partidos que juega Andrés, con quién, contra quién, dónde, de qué lado y con qué resultado. No se mezclan con el *Marcador* ni con las estadísticas del alumnado, y ningún alumno los ve.
+
+- **Registrar partido:** el resultado se marca tocando los juegos de cada set (el tercero puede ser un súper tie-break). Se puede dejar sin terminar. Opcional: sensaciones de 1 a 5 (juego, físico, cabeza), golpes que dieron o costaron puntos y notas.
+- Los nombres se escriben una vez: después los sugiere y reconoce aunque se escriban sin tildes.
+- **Resumen:** porcentaje de victorias, racha, evolución y «Qué dicen tus partidos», que solo compara cuando hay partidos suficientes (a partir de 4).
+- **Historial**, **Con quién y dónde** (compañeros, rivales, clubes, lado, tipo y día) y **Mi juego** (primer set, tercer set, tie-breaks, remontadas, golpes y sensaciones).
+
+## Pools (solo administrador)
+
+En *Pools → Organizar un pool* se elige a la gente (alumnado e invitados), el formato, las pistas y cómo se puntúa. La app propone el número de rondas y calcula la duración aproximada.
+
+| Formato | Cómo funciona |
+|---|---|
+| Americano | Cambias de pareja en cada ronda y los puntos son individuales. Con 8, 12, 16, 20 o 24 personas (y con 5, 13, 17 o 21, descansando una), si se usan todas las pistas y todas las rondas, nadie repite pareja y se juega dos veces contra cada persona |
+| Americano mixto | Igual, pero cada pareja es siempre una mujer y un hombre |
+| Mexicano | Desde la segunda ronda, los partidos salen de la clasificación: 1.º y 4.º contra 2.º y 3.º (o 1.º y 3.º contra 2.º y 4.º) |
+| Parejas fijas | Liguilla de una o dos vueltas, con semifinales y final opcionales |
+| Pozo (rey de la pista) | Quien gana sube de pista y quien pierde baja; con parejas fijas o cambiando en cada ronda |
+
+- **Puntuación:** puntos a repartir (16, 20, 24 o 32), primero en llegar, set corto o por tiempo, con cronómetro y pitido.
+- **Parejas:** por sorteo, igualadas por nivel, mixtas o cambiándolas a mano.
+- **Descansos** por turnos. Quien descansa puede sumar su propia media para no salir perjudicado.
+- Si se corrige un resultado y la ronda siguiente aún no se ha jugado, se vuelve a calcular sola.
+- La ronda y la clasificación se envían por WhatsApp. Si alguien se va, *Cambiar nombres o sustituir a alguien* conserva los puntos de su sitio.
+- Si se corta la conexión, los resultados se quedan en el dispositivo y se suben solos cuando vuelve.
 
 ## Estadísticas
 

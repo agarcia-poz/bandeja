@@ -115,7 +115,7 @@
   :focus-visible { outline: 2px solid rgb(var(--court)); outline-offset: 2px; border-radius: 6px; }
   .field { width: 100%; background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 10px; padding: .6rem .75rem; color: rgb(var(--ink)); }
   .field:focus { outline: none; border-color: rgb(var(--court)); box-shadow: 0 0 0 3px rgb(var(--court) / .18); }
-  label.lbl { display: block; font-size: 13px; font-weight: 600; color: rgb(var(--muted)); margin-bottom: .3rem; }
+  .lbl { display: block; font-size: 13px; font-weight: 600; color: rgb(var(--muted)); margin-bottom: .3rem; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; border-radius: 999px; padding: .55rem 1.05rem; font-weight: 600; font-size: 14px; transition: transform .12s ease, background .15s ease; }
   .btn:active { transform: scale(.97); }
   .btn-primary { background: rgb(var(--court)); color: rgb(var(--court-ink)); }
@@ -758,7 +758,7 @@ function fcEvento(m, ev, j) {
 /* ---------- Estado ---------- */
 const LIVE = !!(window.BANDEJA && BANDEJA.supabaseUrl && BANDEJA.supabaseKey && window.supabase) && location.hash !== '#demo';
 const sb = LIVE ? supabase.createClient(BANDEJA.supabaseUrl, BANDEJA.supabaseKey) : null;
-const emptyState = () => ({ settings: { escuela: 'Escuela de Pádel', umbral: 1, remitente: '', temporada: '26/27', inicio: SEASON_START, auto: true }, grupos: [], alumnos: [], pagos: [], asistencia: {}, contenidos: {}, sesionesFC: [], partidos: [], statsAnon: [], outbox: [], warned: {}, informes: {}, sesionIds: {}, ajustesClases: [], gastos: [] });
+const emptyState = () => ({ settings: { escuela: 'Escuela de Pádel', umbral: 1, remitente: '', temporada: '26/27', inicio: SEASON_START, auto: true }, grupos: [], alumnos: [], pagos: [], asistencia: {}, contenidos: {}, sesionesFC: [], partidos: [], statsAnon: [], outbox: [], warned: {}, informes: {}, sesionIds: {}, ajustesClases: [], gastos: [], mios: [], pools: [] });
 let state = LIVE ? emptyState() : (S.get(KEY) || seed());
 state.informes = state.informes || {};
 state.statsAnon = state.statsAnon || [];
@@ -866,17 +866,19 @@ const I = {
   expand: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   partidos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 12h18"/></svg>',
   estadisticas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5h18"/><rect x="5" y="11" width="3.2" height="7" rx="1"/><rect x="10.4" y="6" width="3.2" height="12" rx="1"/><rect x="15.8" y="9" width="3.2" height="9" rx="1"/></svg>',
+  mios: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14.5a6 6 0 1 1 5.6-3.9c-.7 1.9-2.1 3-3.8 3.7z"/><path d="M8.6 14.2 4 20.5M7 8h.01M10 6.5h.01M10 10h.01M13 8h.01"/><circle cx="18.5" cy="18" r="2.5"/></svg>',
+  pools: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H4.5C4.5 9 6 10.5 8.3 10.7M16 5.5h3.5c0 3.5-1.5 5-3.8 5.2M12 13v4M8 20.5h8M9.5 20.5c0-2 1-3.5 2.5-3.5s2.5 1.5 2.5 3.5"/></svg>',
   back: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>'
 };
 const LOGO = `<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="rgb(var(--ball))"/><path d="M9 26c6-1 13-6 18-15" stroke="rgb(var(--ball-ink))" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="29" cy="27" r="4" fill="rgb(var(--ball-ink))"/></svg>`;
 
 /* ---------- Shell ---------- */
-const ADMIN_NAV = [['panel', 'Panel'], ['alumnos', 'Alumnos'], ['pagos', 'Pagos'], ['clases', 'Clases'], ['vivo', 'Pulsómetros'], ['partidos', 'Marcador'], ['estadisticas', 'Estadísticas'], ['emails', 'Emails']];
+const ADMIN_NAV = [['panel', 'Panel'], ['alumnos', 'Alumnos'], ['pagos', 'Pagos'], ['clases', 'Clases'], ['vivo', 'Pulsómetros'], ['partidos', 'Marcador'], ['pools', 'Pools'], ['mios', 'Mis partidos'], ['estadisticas', 'Estadísticas'], ['emails', 'Emails']];
 const ALUMNO_NAV = [['inicio', 'Inicio'], ['informe', 'Mi corazón'], ['partidos', 'Mis partidos'], ['pagos', 'Mis pagos'], ['avisos', 'Avisos']];
 
 function shell(content) {
   const nav = ui.role === 'admin' ? ADMIN_NAV : ALUMNO_NAV;
-  const cur = ui.view.startsWith('alumno:') ? 'alumnos' : ui.view.startsWith('partido:') ? 'partidos' : ui.view.startsWith('plan:') ? 'clases' : ui.view;
+  const cur = ui.view.startsWith('alumno:') ? 'alumnos' : ui.view.startsWith('partido:') ? 'partidos' : ui.view.startsWith('plan:') ? 'clases' : ui.view.startsWith('pool:') ? 'pools' : ui.view;
   const pendientes = state.outbox.filter(e => e.estado === 'En cola').length;
   const who = ui.role === 'admin' ? (LIVE ? esc(ui.email || 'Administrador') : 'Andrés · administrador') : esc(alumno(ui.studentLogged).nombre);
   const canSwitch = !LIVE || ui.isAdmin; const canLogout = LIVE || ui.role === 'alumno';
@@ -986,16 +988,16 @@ function waGuardarConf(C, okMsg) { state.settings.wa = C; return tras(() => P.aj
 function vPanel() {
   const activos = reales().length;
   const mes = TODAY_ISO.slice(0, 7);
-  const ingresosMes = state.pagos.filter(p => p.fecha.startsWith(mes)).reduce((s, p) => s + p.importe, 0);
+  const bal = datosBalance().find(d => d.m === mes);
   const atencion = reales().filter(a => estado(a) !== 'ok').sort((x, y) => saldo(x) - saldo(y));
-  const deuda = reales().filter(a => saldo(a) < 0).reduce((s, a) => s + (-saldo(a)) * (tarifaDe(a).mes / 4), 0);
+  const deuda = deudaTotal();
   const agenda = state.grupos.flatMap(g => proximas(g, 2).map(d => ({ g, d }))).sort((x, y) => x.d.localeCompare(y.d)).slice(0, 4);
   const recientes = [...state.pagos].sort((x, y) => y.fecha.localeCompare(x.fecha)).slice(0, 5);
   return pageHead('Panel', `${fmtDate(TODAY_ISO, { weekday: 'long', day: 'numeric', month: 'long' })}. Temporada 26/27.`,
     `<button class="btn btn-primary" data-open="pago">Registrar pago</button><button class="btn btn-ghost" data-go="vivo">${I.vivo.replace('<svg', '<svg width="18" height="18"')}Sesión en vivo</button>`) + `
   <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
     ${stat('Alumnos activos', activos, `${state.grupos.length} grupos`)}
-    ${stat(`Ingresos de ${TODAY.toLocaleDateString('es-ES', { month: 'long' })}`, fmtEur(ingresosMes), (() => { const G = (state.gastos || []).filter(g => g.fecha.startsWith(mes)).reduce((t, g) => t + g.importe, 0); return `Gastos ${fmtEur(Math.round(G * 100) / 100)} · balance <span class="${ingresosMes - G < 0 ? 'text-bad' : 'text-ok'} font-semibold">${fmtEur(Math.round((ingresosMes - G) * 100) / 100)}</span>`; })())}
+    ${stat(`Balance de ${TODAY.toLocaleDateString('es-ES', { month: 'long' })}`, eur2(bal.B), `Clases dadas ${eur2(bal.I)} · gastos ${eur2(bal.G)}<br>Cobrado este mes ${eur2(bal.K)}`, bal.B < 0 ? 'text-bad' : 'text-ok')}
     ${stat('Avisos de pago', atencion.length, deuda ? `${fmtEur(Math.round(deuda))} en clases sin pagar` : 'Todo al día', atencion.length ? 'text-warn' : 'text-ok')}
     ${stat('Sesiones con sensor', state.sesionesFC.length, 'registros de frecuencia cardíaca')}
   </section>
@@ -1151,7 +1153,7 @@ function vPagos() {
   const tab = ui.ptab || 'cobros';
   const tabs = `<div class="inline-flex max-w-full overflow-x-auto bg-surface2 rounded-full p-1 text-[14px] font-semibold self-start" role="tablist">${[['cobros', 'Cobros'], ['gastos', 'Gastos'], ['balance', 'Balance'], ['tarifas', 'Precios']].map(([k, l]) => `<button class="px-4 py-1.5 rounded-full whitespace-nowrap ${tab === k ? 'bg-court text-courtink' : 'text-muted'}" role="tab" aria-selected="${tab === k}" data-ptab="${k}">${l}</button>`).join('')}</div>`;
   const acciones = tab === 'gastos' ? `<button class="btn btn-primary" data-open="gasto">Registrar gasto</button>` : tab === 'cobros' ? `<button class="btn btn-primary" data-open="pago">Registrar pago</button>` : `<button class="btn btn-primary" data-open="pago">Registrar pago</button><button class="btn btn-ghost" data-open="gasto">Registrar gasto</button>`;
-  const sub = { cobros: 'Cada pago suma clases al bono del alumno y deja en cola un email de confirmación.', gastos: 'Alquiler de pista, material, seguros y el resto de gastos de la escuela.', balance: 'Ingresos, gastos y resultado de cada mes.', tarifas: 'Precio de los bonos y de la clase suelta en cada tarifa. Se aplican a los pagos que registres a partir de ahora.' }[tab];
+  const sub = { cobros: 'Cada pago suma clases al bono del alumno y deja en cola un email de confirmación.', gastos: 'Alquiler de pista, material, seguros y el resto de gastos de la escuela.', balance: 'Lo que valen las clases dadas cada mes menos los gastos, sin mezclar lo que se paga por adelantado.', tarifas: 'Precio de los bonos y de la clase suelta en cada tarifa. Se aplican a los pagos que registres a partir de ahora.' }[tab];
   return pageHead('Pagos', sub, tab === 'tarifas' ? '' : acciones) + tabs + (tab === 'gastos' ? vGastos() : tab === 'balance' ? vBalance() : tab === 'tarifas' ? vTarifas() : vCobros());
 }
 function vTarifas() {
@@ -1185,48 +1187,128 @@ function vGastos() {
     ${list.map(g => `<tr class="click" data-open="gasto" data-for="${g.id}"><td>${fmtDate(g.fecha)}</td><td><div class="font-semibold">${esc(g.concepto)}</div>${g.notas ? `<div class="text-[12.5px] text-muted">${esc(g.notas)}</div>` : ''}</td><td>${esc(g.categoria)}</td><td>${esc(g.metodo || '')}</td><td class="text-right num text-lg font-bold">${fmtEur(g.importe)}</td></tr>`).join('') || `<tr><td colspan="5"><div class="py-4"><div class="font-semibold">Todavía no has registrado gastos</div><div class="text-muted text-[14px]">Empieza por el alquiler de pista del mes: así el balance mostrará lo que de verdad gana la escuela.</div></div></td></tr>`}
   </tbody></table></div>`;
 }
+/* ---------- Balance por clases dadas ----------
+   Cada clase cobrada del bono cuenta en el mes en que se da y vale lo que costó en el pago que la cubre (los pagos se gastan por orden).
+   Lo pagado de más pasa al mes en que se den esas clases; lo dado y no pagado cuenta en su mes como pendiente. */
+const r2 = n => Math.round(n * 100) / 100;
+const eur2 = n => fmtEur(r2(n));
+const mesDe = f => f.slice(0, 7);
+const datosAl = id => { const a = alumno(id); return a ? { inicial: a.inicial || 0, alta: a.alta || null, modalidad: a.modalidad || 'fijo', grupo: a.grupo } : { inicial: 0, alta: null, modalidad: 'fijo', grupo: null, ...(state.bajasDatos?.[id] || {}) }; };
+/* Precio estimado de una clase todavía sin pagar: el de su último pago con clases o, si no hay, el de su tarifa */
+function precioClase(id) {
+  const ps = state.pagos.filter(p => p.alumno === id && p.clases > 0).sort((x, y) => x.fecha.localeCompare(y.fecha)); const u = ps[ps.length - 1];
+  if (u && u.importe > 0) return u.importe / u.clases;
+  const d = datosAl(id), t = grupo(d.grupo).tarifa; return d.modalidad === 'relevo' ? precioDe(t, 'suelta') : precioDe(t, 'mes') / 4;
+}
+/* Clases de un alumno, cada una con el pago que la cubre: { m: mes, gid, ant: anterior a la app, v: valor, pm: mes del pago ('' = antes de la app, null = sin pagar) } */
+function cuentaClases(id) {
+  const a = alumno(id), D = datosAl(id), est = precioClase(id);
+  const dadas = [];
+  Object.entries(state.asistencia).forEach(([k, o]) => { if (o && o[id]?.c) { const [gid, f] = k.split('|'); dadas.push({ f, gid }); } });
+  if (a) autoDe(a).forEach(f => dadas.push({ f, gid: a.grupo }));
+  dadas.sort((x, y) => x.f.localeCompare(y.f));
+  const aj = (state.ajustesClases || []).filter(x => x.alumno === id), primera = dadas[0]?.f || '9999';
+  const apertura = D.inicial + aj.filter(x => x.fecha < primera).reduce((t, x) => t + x.clases, 0);   // saldo con el que empezó en la app
+  const mesAlta = mesDe([D.alta, primera, TODAY_ISO, ...state.pagos.filter(p => p.alumno === id).map(p => p.fecha)].filter(Boolean).sort()[0]);
+  let cl = Array.from({ length: Math.max(0, -apertura) }, () => ({ f: '', m: mesAlta, gid: D.grupo, ant: true })).concat(dadas.map(x => ({ ...x, m: mesDe(x.f), ant: false })));
+  let regalo = 0;
+  aj.filter(x => x.fecha >= primera).sort((x, y) => x.fecha.localeCompare(y.fecha)).forEach(x => {
+    if (x.clases < 0) for (let i = 0; i < -x.clases; i++) cl.push({ f: x.fecha, m: mesDe(x.fecha), gid: D.grupo, ant: false });
+    else for (let i = 0; i < x.clases; i++) {   // clases que no se le cobran: se quita la más reciente hasta la fecha del ajuste
+      let j = -1; cl.forEach((c, q) => { if (!c.ant && c.f <= x.fecha && (j < 0 || c.f >= cl[j].f)) j = q; }); if (j < 0) j = cl.findIndex(c => c.ant);
+      if (j >= 0) cl.splice(j, 1); else regalo++;
+    }
+  });
+  cl.sort((x, y) => x.f.localeCompare(y.f)); if (regalo) cl = cl.slice(regalo);
+  const bonos = Array.from({ length: Math.max(0, apertura) }, () => ({ pm: '', v: est }));
+  state.pagos.filter(p => p.alumno === id && p.clases > 0).sort((x, y) => x.fecha.localeCompare(y.fecha)).forEach(p => { for (let i = 0; i < p.clases; i++) bonos.push({ pm: mesDe(p.fecha), v: p.importe / p.clases }); });
+  cl.forEach((c, i) => { const b = bonos[i]; c.v = b ? b.v : est; c.pm = b ? b.pm : null; });
+  return { clases: cl, bonos: bonos.map((b, i) => ({ ...b, m: cl[i]?.m || null })) };   // en cada clase pagada, m = mes en que se dio (null = aún sin dar)
+}
 function datosBalance() {
-  const meses = new Set([...state.pagos.map(p => p.fecha.slice(0, 7)), ...(state.gastos || []).map(g => g.fecha.slice(0, 7)), TODAY_ISO.slice(0, 7)]);
-  const clasesMes = {}; Object.entries(state.asistencia).forEach(([k, o]) => { if (o && Object.keys(o).length) { const m = k.split('|')[1].slice(0, 7); clasesMes[m] = (clasesMes[m] || 0) + 1; } });
+  const ids = new Set([...reales().map(a => a.id), ...state.pagos.map(p => p.alumno), ...(state.ajustesClases || []).map(x => x.alumno)]);
+  Object.values(state.asistencia).forEach(o => { if (o) Object.keys(o).forEach(id => { if (o[id]?.c) ids.add(id); }); });
+  const C = [...ids].map(id => ({ id, ...cuentaClases(id) }));
+  const meses = new Set([...state.pagos.map(p => mesDe(p.fecha)), ...(state.gastos || []).map(g => mesDe(g.fecha)), ...C.flatMap(c => c.clases.map(x => x.m)), mesDe(TODAY_ISO)]);
+  const clasesMes = {}; const suma = (k, m) => { clasesMes[m] = (clasesMes[m] || 0) + 1; };
+  Object.entries(state.asistencia).forEach(([k, o]) => { if (o && Object.keys(o).length) suma(k, mesDe(k.split('|')[1])); });
+  state.grupos.forEach(g => autoPendientes(g).forEach(f => suma(g.id, mesDe(f))));
+  const sv = xs => xs.reduce((t, x) => t + x.v, 0);
   return [...meses].sort().map(m => {
-    const ing = state.pagos.filter(p => p.fecha.startsWith(m)); const gas = (state.gastos || []).filter(g => g.fecha.startsWith(m));
-    const I = ing.reduce((t, p) => t + p.importe, 0), G = gas.reduce((t, g) => t + g.importe, 0);
+    const ing = state.pagos.filter(p => mesDe(p.fecha) === m), gas = (state.gastos || []).filter(g => mesDe(g.fecha) === m);
+    const K = ing.reduce((t, p) => t + p.importe, 0), G = gas.reduce((t, g) => t + g.importe, 0), otros = ing.filter(p => !(p.clases > 0)).reduce((t, p) => t + p.importe, 0);
+    const cl = C.flatMap(c => c.clases.filter(x => x.m === m)), bo = C.flatMap(c => c.bonos.filter(b => b.pm === m));
+    const pend = cl.filter(x => x.pm == null), V = sv(cl), I = V + otros;
+    const porAl = C.map(c => { const x = c.clases.filter(y => y.m === m), p = x.filter(y => y.pm == null); const aFavor = c.bonos.filter(b => b.pm <= m && !(b.m && b.m <= m)); return { id: c.id, n: x.length, np: p.length, v: sv(x), vp: sv(p), nf: aFavor.length, vf: sv(aFavor) }; }).filter(x => x.n || x.nf);
+    const porGr = {}; cl.forEach(x => { const n = x.gid ? (state.grupos.find(g => g.id === x.gid)?.nombre || 'Grupo eliminado') : 'Sin grupo'; porGr[n] = (porGr[n] || 0) + x.v; }); if (otros) porGr['Material y otros cobros'] = otros;
     const porCat = {}; gas.forEach(g => { porCat[g.categoria] = (porCat[g.categoria] || 0) + g.importe; });
     const porMet = {}; ing.forEach(p => { porMet[p.metodo] = (porMet[p.metodo] || 0) + p.importe; });
     const porCon = {}; ing.forEach(p => { const n = CONCEPTOS.find(c => c.id === p.concepto)?.nombre || p.concepto; porCon[n] = (porCon[n] || 0) + p.importe; });
-    return { m, I, G, B: I - G, nI: ing.length, nG: gas.length, clases: clasesMes[m] || 0, porCat, porMet, porCon };
+    return { m, I, V, otros, K, G, B: I - G, nCl: cl.length, nAnt: cl.filter(x => x.ant).length, vAnt: sv(cl.filter(x => x.ant)), nPend: pend.length, pend: sv(pend), nK: ing.length, nG: gas.length, clases: clasesMes[m] || 0,
+      // del dinero cobrado este mes, qué parte es de clases de otros meses
+      alante: sv(bo.filter(b => !b.m || b.m > m)), atras: sv(bo.filter(b => b.m && b.m < m)),
+      // de las clases de este mes, cuáles se pagaron en otro mes
+      yaPagadas: sv(cl.filter(x => x.pm != null && x.pm < m)), luego: sv(cl.filter(x => x.pm != null && x.pm > m)),
+      nFavor: porAl.reduce((t, x) => t + x.nf, 0), vFavor: porAl.reduce((t, x) => t + x.vf, 0), porAl, porGr, porCat, porMet, porCon };
   });
 }
+/* Clases dadas y sin pagar a día de hoy, en euros */
+const deudaTotal = () => reales().reduce((t, a) => t + cuentaClases(a.id).clases.filter(x => x.pm == null).reduce((s, x) => s + x.v, 0), 0);
 function vBalance() {
-  const D = datosBalance(); const sel = ui.bmes && D.some(x => x.m === ui.bmes) ? ui.bmes : TODAY_ISO.slice(0, 7);
-  const x = D.find(d => d.m === sel) || { I: 0, G: 0, B: 0, clases: 0, porCat: {}, porMet: {}, porCon: {} };
-  const temp = D.filter(d => d.m >= SEASON_START.slice(0, 7)); const tI = temp.reduce((t, d) => t + d.I, 0), tG = temp.reduce((t, d) => t + d.G, 0);
-  const barras = (obj, tot) => Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div><div class="flex justify-between text-[13.5px]"><span>${esc(k)}</span><span class="tnum font-semibold">${fmtEur(v)}</span></div><div class="h-2 rounded-full bg-surface2 mt-1 overflow-hidden"><div class="h-full bg-court rounded-full" style="width:${tot ? v / tot * 100 : 0}%"></div></div></div>`).join('') || '<p class="text-muted text-[14px]">Nada este mes.</p>';
-  return `<div class="flex gap-2 overflow-x-auto pb-1">${D.slice(-12).reverse().map(d => `<button class="shrink-0 rounded-xl px-3 py-2 text-left border ${d.m === sel ? 'border-court bg-court/10' : 'border-line bg-surface'}" data-bmes="${d.m}"><div class="font-semibold">${mesTxt(d.m)}</div><div class="text-[12.5px] tnum ${d.B < 0 ? 'text-bad' : 'text-ok'}">${d.B >= 0 ? '+' : ''}${fmtEur(Math.round(d.B * 100) / 100)}</div></button>`).join('')}</div>
+  const D = datosBalance(), hoyM = mesDe(TODAY_ISO), sel = ui.bmes && D.some(x => x.m === ui.bmes) ? ui.bmes : hoyM;
+  const x = D.find(d => d.m === sel), nom = mesTxt(sel).split(' ')[0].toLowerCase();
+  const temp = D.filter(d => d.m >= SEASON_START.slice(0, 7)), tt = k => temp.reduce((t, d) => t + d[k], 0);
+  const barras = (obj, tot) => Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div><div class="flex justify-between gap-2 text-[13.5px]"><span class="min-w-0">${esc(k)}</span><span class="tnum font-semibold">${eur2(v)}</span></div><div class="h-2 rounded-full bg-surface2 mt-1 overflow-hidden"><div class="h-full bg-court rounded-full" style="width:${tot ? v / tot * 100 : 0}%"></div></div></div>`).join('') || '<p class="text-muted text-[14px]">Nada este mes.</p>';
+  const cl = n => `${n} ${n === 1 ? 'clase' : 'clases'}`;
+  const linea = (signo, txt, v, nota = '') => Math.abs(v) < .005 ? '' : `<li class="flex items-baseline gap-3 py-2"><span class="w-4 shrink-0 text-center font-bold text-muted" aria-hidden="true">${signo}</span><span class="min-w-0 flex-1">${txt}${nota ? `<span class="block text-[12.5px] text-muted">${nota}</span>` : ''}</span><span class="num text-lg font-bold tnum">${signo === '−' ? '−' : ''}${eur2(v)}</span></li>`;
+  const deb = x.porAl.filter(y => y.n || y.nf).sort((p, q) => q.vp - p.vp || q.v - p.v || nombreAl(p.id).localeCompare(nombreAl(q.id)));
+  return `<div class="flex gap-2 overflow-x-auto pb-1">${D.slice(-12).reverse().map(d => `<button class="shrink-0 rounded-xl px-3 py-2 text-left border ${d.m === sel ? 'border-court bg-court/10' : 'border-line bg-surface'}" data-bmes="${d.m}" aria-pressed="${d.m === sel}"><div class="font-semibold">${mesTxt(d.m)}</div><div class="text-[12.5px] tnum ${d.B < 0 ? 'text-bad' : 'text-ok'}">${d.B >= 0 ? '+' : ''}${eur2(d.B)}</div></button>`).join('')}</div>
   <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-    ${stat('Ingresos', fmtEur(x.I), `${x.nI || 0} cobros`)}
-    ${stat('Gastos', fmtEur(Math.round(x.G * 100) / 100), `${x.nG || 0} gastos`)}
-    ${stat('Balance', (x.B >= 0 ? '+' : '') + fmtEur(Math.round(x.B * 100) / 100), x.I ? `Margen ${pct(x.B / x.I)}` : 'Sin ingresos', x.B < 0 ? 'text-bad' : 'text-ok')}
-    ${stat('Clases impartidas', x.clases, x.clases ? `${fmtEur(Math.round(x.I / x.clases * 100) / 100)} ingresados por clase` : 'con lista pasada')}
+    ${stat(`Clases dadas en ${nom}`, eur2(x.I), `${cl(x.nCl)} de alumnos${x.otros ? ` + ${eur2(x.otros)} de material` : ''}`)}
+    ${stat('Gastos', eur2(x.G), `${x.nG} ${x.nG === 1 ? 'gasto' : 'gastos'}`)}
+    ${stat('Balance real', (x.B >= 0 ? '+' : '') + eur2(x.B), sel === hoyM ? 'Mes en curso: clases dadas hasta hoy' : x.I ? `Margen ${pct(x.B / x.I)}` : 'Sin clases', x.B < 0 ? 'text-bad' : 'text-ok')}
+    ${stat('Pendiente de cobro', eur2(x.pend), x.nPend ? `${cl(x.nPend)} de ${nom} sin pagar, ya ${x.nPend === 1 ? 'incluida' : 'incluidas'} en el balance` : `Todas las clases de ${nom} están pagadas`, x.nPend ? 'text-warn' : 'text-ok')}
   </section>
-  <section class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 class="text-2xl font-bold">Evolución mensual</h2><span class="text-[13px] text-muted">Temporada: ingresos ${fmtEur(tI)} · gastos ${fmtEur(Math.round(tG * 100) / 100)} · balance <strong class="${tI - tG < 0 ? 'text-bad' : 'text-ok'}">${fmtEur(Math.round((tI - tG) * 100) / 100)}</strong></span></div><div class="h-64"><canvas id="chBal" aria-label="Ingresos, gastos y balance por mes"></canvas></div></section>
-  <section class="grid lg:grid-cols-3 gap-4">
-    <div class="panel p-5 flex flex-col gap-3 min-w-0"><h2 class="text-xl font-bold">Ingresos por concepto</h2>${barras(x.porCon, x.I)}</div>
-    <div class="panel p-5 flex flex-col gap-3 min-w-0"><h2 class="text-xl font-bold">Ingresos por método</h2>${barras(x.porMet, x.I)}</div>
+  ${x.nAnt ? `<p class="text-[13.5px] rounded-xl bg-surface2/70 px-3 py-2">En ${nom} se ${x.nAnt === 1 ? 'suma 1 clase dada' : `suman ${x.nAnt} clases dadas`} antes de usar la app (${eur2(x.vAnt)}): es lo que debía el alumnado al darlo de alta.</p>` : ''}
+  <section class="grid lg:grid-cols-5 gap-4">
+    <div class="panel p-5 lg:col-span-3 min-w-0"><h2 class="text-2xl font-bold">De lo cobrado a lo ganado</h2><p class="text-[13px] text-muted mb-1">Por qué el dinero que entró en ${nom} no es lo mismo que lo que valen sus clases.</p>
+      <ul class="divide-y divide-line text-[14.5px]">
+        <li class="flex items-baseline gap-3 py-2"><span class="w-4 shrink-0"></span><span class="flex-1">Cobrado en ${nom} <span class="text-muted">(${x.nK} ${x.nK === 1 ? 'cobro' : 'cobros'})</span></span><span class="num text-lg font-bold tnum">${eur2(x.K)}</span></li>
+        ${linea('−', 'Pagado de más, para clases posteriores', x.alante, 'Contará en el mes en que se den')}
+        ${linea('−', 'Pagos de clases de meses anteriores', x.atras, 'Ya contaron en su mes')}
+        ${linea('+', `Clases de ${nom} que ya estaban pagadas`, x.yaPagadas, 'De bonos comprados en meses anteriores')}
+        ${linea('+', `Clases de ${nom} pagadas más tarde`, x.luego)}
+        ${linea('+', `Clases de ${nom} pendientes de pago`, x.pend)}
+        <li class="flex items-baseline gap-3 py-2 font-semibold"><span class="w-4 shrink-0 text-center" aria-hidden="true">=</span><span class="flex-1">Valor de las clases dadas en ${nom}${x.otros ? ' y material' : ''}</span><span class="num text-xl font-bold tnum">${eur2(x.I)}</span></li>
+      </ul></div>
+    <div class="panel p-5 lg:col-span-2 min-w-0 flex flex-col gap-3"><h2 class="text-2xl font-bold">${sel === hoyM ? 'A día de hoy' : `Al acabar ${nom}`}</h2>
+      <div class="rounded-2xl bg-surface2/60 p-4"><div class="text-[13px] font-semibold text-muted">Clases pagadas y sin dar</div><div class="num text-3xl font-bold">${eur2(x.vFavor)}</div><div class="text-[13px] text-muted">${x.nFavor ? `${cl(x.nFavor)} que el alumnado tenía a su favor. Es dinero cobrado que aún no has ganado.` : 'Nadie tenía clases pagadas por adelantado.'}</div></div>
+      <div class="rounded-2xl bg-surface2/60 p-4"><div class="text-[13px] font-semibold text-muted">Clases impartidas</div><div class="num text-3xl font-bold">${x.clases}</div><div class="text-[13px] text-muted">${x.clases ? `${eur2((x.V - x.vAnt) / x.clases)} de media por clase` : 'Sin clases este mes'}</div></div></div>
+  </section>
+  <section class="panel p-5 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 class="text-2xl font-bold">Evolución mensual</h2><span class="text-[13px] text-muted">Temporada: clases dadas ${eur2(tt('I'))} · gastos ${eur2(tt('G'))} · balance <strong class="${tt('B') < 0 ? 'text-bad' : 'text-ok'}">${eur2(tt('B'))}</strong></span></div><div class="h-64"><canvas id="chBal" role="img" aria-label="Valor de las clases dadas, gastos, balance y dinero cobrado por mes"></canvas></div></section>
+  ${deb.length ? `<section class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-2"><h2 class="text-2xl font-bold">${mesTxt(sel)}, alumno por alumno</h2></div><table class="data min-w-[560px]"><thead><tr><th>Alumno</th><th class="text-right">Clases dadas</th><th class="text-right">Valor</th><th class="text-right">Sin pagar</th><th class="text-right">A su favor ${sel === hoyM ? 'hoy' : 'al acabar'}</th></tr></thead><tbody>
+    ${deb.map(y => `<tr ${alumno(y.id) ? `class="click" data-alumno="${y.id}"` : ''}><td class="font-semibold">${esc(nombreAl(y.id))}</td><td class="text-right tnum">${y.n || '—'}</td><td class="text-right tnum">${y.n ? eur2(y.v) : '—'}</td><td class="text-right">${y.np ? `<span class="chip chip-warn">${cl(y.np)} · ${eur2(y.vp)}</span>` : '<span class="text-muted">—</span>'}</td><td class="text-right tnum">${y.nf ? `${cl(y.nf)} · ${eur2(y.vf)}` : '<span class="text-muted">—</span>'}</td></tr>`).join('')}</tbody></table></section>` : ''}
+  <section class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="panel p-5 flex flex-col gap-3 min-w-0"><h2 class="text-xl font-bold">Clases dadas por grupo</h2>${barras(x.porGr, x.I)}</div>
     <div class="panel p-5 flex flex-col gap-3 min-w-0"><h2 class="text-xl font-bold">Gastos por categoría</h2>${barras(x.porCat, x.G)}</div>
+    <div class="panel p-5 flex flex-col gap-3 min-w-0"><h2 class="text-xl font-bold">Cobrado por concepto</h2>${barras(x.porCon, x.K)}</div>
+    <div class="panel p-5 flex flex-col gap-3 min-w-0"><h2 class="text-xl font-bold">Cobrado por método</h2>${barras(x.porMet, x.K)}</div>
   </section>
-  <div class="panel scroll-x"><table class="data min-w-[600px]"><thead><tr><th>Mes</th><th class="text-right">Ingresos</th><th class="text-right">Gastos</th><th class="text-right">Balance</th><th class="text-right">Clases</th></tr></thead><tbody>
-    ${D.slice().reverse().map(d => `<tr class="click" data-bmes="${d.m}"><td class="font-semibold">${mesTxt(d.m)}</td><td class="text-right tnum">${fmtEur(d.I)}</td><td class="text-right tnum">${fmtEur(Math.round(d.G * 100) / 100)}</td><td class="text-right num text-lg font-bold ${d.B < 0 ? 'text-bad' : ''}">${fmtEur(Math.round(d.B * 100) / 100)}</td><td class="text-right tnum">${d.clases}</td></tr>`).join('')}
-  </tbody></table></div>`;
+  <div class="panel scroll-x"><table class="data min-w-[680px]"><thead><tr><th>Mes</th><th class="text-right">Clases dadas</th><th class="text-right">Sin pagar</th><th class="text-right">Gastos</th><th class="text-right">Balance real</th><th class="text-right">Cobrado</th></tr></thead><tbody>
+    ${D.slice().reverse().map(d => `<tr class="click" data-bmes="${d.m}"><td class="font-semibold">${mesTxt(d.m)}</td><td class="text-right tnum">${eur2(d.I)}</td><td class="text-right tnum ${d.nPend ? 'text-warn font-semibold' : 'text-muted'}">${d.nPend ? eur2(d.pend) : '—'}</td><td class="text-right tnum">${eur2(d.G)}</td><td class="text-right num text-lg font-bold ${d.B < 0 ? 'text-bad' : ''}">${eur2(d.B)}</td><td class="text-right tnum text-muted">${eur2(d.K)}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="text-[13px] text-muted">Una clase cuenta en el mes en que se da y vale lo que costó en el pago que la cubre. Si aún no está pagada, se valora al precio del último pago de ese alumno o, si no tiene, al de su tarifa.</p>`;
 }
 function afterPagos() {
   if ((ui.ptab || 'cobros') !== 'balance') return;
   const D = datosBalance().slice(-12);
   mkChart('chBal', { data: { labels: D.map(d => mesTxt(d.m).split(' ')[0].slice(0, 3)), datasets: [
-    { type: 'bar', label: 'Ingresos', data: D.map(d => d.I), backgroundColor: cv('--court'), borderRadius: 6, maxBarThickness: 30 },
-    { type: 'bar', label: 'Gastos', data: D.map(d => Math.round(d.G * 100) / 100), backgroundColor: cv('--z4'), borderRadius: 6, maxBarThickness: 30 },
-    { type: 'line', label: 'Balance', data: D.map(d => Math.round(d.B * 100) / 100), borderColor: cv('--ink'), backgroundColor: cv('--ink'), tension: .3, pointRadius: 4 }
-  ] }, options: baseOpts({ y: { title: '€', beginAtZero: true } }) });
+    { type: 'line', label: 'Balance real', stack: 'b', data: D.map(d => r2(d.B)), borderColor: cv('--ink'), backgroundColor: cv('--ink'), tension: .3, pointRadius: 4 },
+    { type: 'line', label: 'Cobrado', stack: 'k', data: D.map(d => r2(d.K)), borderColor: cv('--muted'), backgroundColor: cv('--muted'), borderDash: [5, 4], tension: .3, pointRadius: 3 },
+    { type: 'bar', label: 'Clases pagadas', stack: 'i', data: D.map(d => r2(d.I - d.pend)), backgroundColor: cv('--court'), borderRadius: 6, maxBarThickness: 30 },
+    { type: 'bar', label: 'Clases sin pagar', stack: 'i', data: D.map(d => r2(d.pend)), backgroundColor: cv('--court', .35), borderRadius: 6, maxBarThickness: 30 },
+    { type: 'bar', label: 'Gastos', stack: 'g', data: D.map(d => r2(d.G)), backgroundColor: cv('--z4'), borderRadius: 6, maxBarThickness: 30 }
+  ] }, options: baseOpts({ y: { title: '€', beginAtZero: true }, stacked: true }) });
 }
 
 const TRIM_TXT = { 1: '1.er trimestre · septiembre a diciembre', 2: '2.º trimestre · enero a marzo', 3: '3.er trimestre · abril a junio', 4: 'Verano · julio y agosto' };
@@ -4020,9 +4102,692 @@ function vPagosAlumno() {
   ${ps.map(p => `<tr><td>${fmtDate(p.fecha, { day: 'numeric', month: 'long', year: 'numeric' })}</td><td>${conceptoTxt(p)}</td><td>${p.metodo}</td><td class="text-right num text-lg font-bold">${fmtEur(p.importe)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
+/* ==========================================================
+   MIS PARTIDOS · los partidos que juega Andrés (solo administrador)
+   { id, fecha, pareja, rival1, rival2, club, tipo, lado: 'D'|'R', sets: [{m, r, stb}], resultado: 'V'|'D'|'N', juego, fisico, cabeza (1-5), bien: [golpes], mal: [golpes], notas }
+   ========================================================== */
+const TIPO_MIO = [['amistoso', 'Amistoso'], ['liga', 'Liga'], ['torneo', 'Torneo'], ['pool', 'Pool'], ['entreno', 'Entrenamiento']];
+const LADO_MIO = { D: 'Derecha', R: 'Revés' };
+const RES_MIO = { V: ['Victoria', 'chip-ok'], D: ['Derrota', 'chip-bad'], N: ['Sin terminar', 'chip-neutral'] };
+const SENSA = [['juego', 'Mi juego'], ['fisico', 'Físico'], ['cabeza', 'Cabeza']];
+const SENSA_TXT = ['', 'Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'];
+const GOLPES_MIO = () => GOLPES_T.filter(([k]) => k !== 'X');
+const sinTildes = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+const conY = xs => xs.reduce((t, x) => t + (/^h?i(?!e)/i.test(sinTildes(x)) ? ' e ' : ' y ') + x);   // «Alberto e Irene»
+const nuevoId = p => crypto.randomUUID ? crypto.randomUUID() : p + Date.now() + Math.floor(Math.random() * 1e4);
+/* ¿Quién gana el set? 'm' yo, 'r' rivales, null si no llegó a terminarse */
+function setMio(s) {
+  if (s?.m == null || s?.r == null) return null;
+  const a = Math.max(s.m, s.r), b = Math.min(s.m, s.r), g = s.m > s.r ? 'm' : 'r';
+  if (s.stb) return a >= 10 && a - b >= 2 ? g : null;
+  return (a === 6 && b <= 4) || (a === 7 && (b === 5 || b === 6)) ? g : null;
+}
+const tbMio = s => !s.stb && Math.max(s.m, s.r) === 7 && Math.min(s.m, s.r) === 6;
+const cuentaSets = sets => sets.reduce((t, s) => { const g = setMio(s); if (g) t[g]++; return t; }, { m: 0, r: 0 });
+const resMio = sets => { const c = cuentaSets(sets); return c.m === c.r ? 'N' : c.m > c.r ? 'V' : 'D'; };
+const setsTxt = m => m.sets.map(s => `${s.m}-${s.r}`).join(' · ') || 'Sin resultado';
+const miosOrd = () => [...(state.mios || [])].sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.creado || '').localeCompare(String(a.creado || '')));
+function nombresMios() {
+  const m = new Map(); const pon = n => { const k = sinTildes(n); if (k && !m.has(k)) m.set(k, String(n).trim()); };
+  miosOrd().forEach(x => [x.pareja, x.rival1, x.rival2].forEach(pon)); (state.pools || []).forEach(p => p.jugadores.forEach(j => pon(j.nombre))); reales().forEach(a => pon(a.nombre));
+  return m;
+}
+const clubesMios = () => { const m = new Map(); miosOrd().forEach(x => { const k = sinTildes(x.club); if (k && !m.has(k)) m.set(k, x.club.trim()); }); return m; };
+/* Cuenta de victorias de una lista: v, d, n (sin terminar) y porcentaje sobre los terminados */
+function vd(L) { const v = L.filter(m => m.resultado === 'V').length, d = L.filter(m => m.resultado === 'D').length; return { v, d, n: L.length - v - d, t: v + d, tot: L.length, p: v + d ? v / (v + d) : null }; }
+function porClave(L, f) { const g = {}; L.forEach(m => [].concat(f(m)).forEach(k => { if (k == null || k === '') return; (g[k] = g[k] || []).push(m); })); return Object.entries(g).map(([k, xs]) => ({ k, L: xs, ...vd(xs) })); }
+function filtroMios() {
+  const f = ui.mf = ui.mf || { per: 'todo', tipo: '', lado: '' };
+  const desde = f.per === 'curso' ? `${cursoDe(TODAY_ISO)}-09-01` : f.per === '90' ? iso(new Date(TODAY.getTime() - 90 * 86400000)) : '';
+  return miosOrd().filter(m => m.fecha >= desde && (!f.tipo || m.tipo === f.tipo) && (!f.lado || m.lado === f.lado));
+}
+function rachaDe(L) { const T = L.filter(m => m.resultado !== 'N'); if (!T.length) return null; const r = T[0].resultado; let n = 0; while (n < T.length && T[n].resultado === r) n++; return { r, n }; }
+/* Lo que dicen los datos: solo se afirma algo cuando hay partidos suficientes para comparar */
+function frasesMios(L) {
+  const out = [], T = L.filter(m => m.resultado !== 'N'), g = vd(T), P = x => pct(x); if (T.length < 4) return out;
+  const pon = (tono, t, d, peso = 1) => out.push({ tono, t, d, peso });
+  const rec = T.slice(0, 5), ant = T.slice(5);
+  if (ant.length >= 5) { const a = vd(rec).p, b = vd(ant).p; if (Math.abs(a - b) >= .2) pon(a > b ? 'ok' : 'warn', a > b ? 'Vas a más' : 'Has bajado en los últimos partidos', `Has ganado ${vd(rec).v} de los últimos 5 (${P(a)}); antes ganabas el ${P(b)}.`, 3); }
+  const lados = porClave(T, m => m.lado).filter(x => x.t >= 4);
+  if (lados.length === 2) { const [a, b] = lados.sort((x, y) => y.p - x.p); if (a.p - b.p >= .15) pon('info', `Te va mejor en el lado de ${LADO_MIO[a.k].toLowerCase()}`, `${P(a.p)} de victorias (${a.t} partidos) frente al ${P(b.p)} en ${LADO_MIO[b.k].toLowerCase()} (${b.t}).`, 3); }
+  const pj = porClave(T, m => m.pareja).filter(x => x.t >= 3).sort((x, y) => y.p - x.p || y.t - x.t);
+  if (pj.length && pj[0].p > g.p) pon('ok', `Con ${pj[0].k} es con quien mejor te va`, `${pj[0].v} victorias en ${pj[0].t} partidos juntos (${P(pj[0].p)}); tu media es del ${P(g.p)}.`, 2);
+  const rv = porClave(T, m => [m.rival1, m.rival2]).filter(x => x.t >= 3).sort((x, y) => x.p - y.p || y.t - x.t);
+  if (rv.length && rv[0].p <= .34) pon('warn', `${rv[0].k} se te resiste`, `Has perdido ${rv[0].d} de los ${rv[0].t} partidos contra esa persona. Repasa tus notas de esos días antes del próximo.`, 2);
+  const c1 = T.filter(m => setMio(m.sets[0]) && m.sets.length > 1), g1 = vd(c1.filter(m => setMio(m.sets[0]) === 'm')), p1 = vd(c1.filter(m => setMio(m.sets[0]) === 'r'));
+  if (g1.t >= 3 && g1.d / g1.t >= .3) pon('warn', 'Se te escapan partidos que empiezas ganando', `Ganaste el primer set en ${g1.t} partidos y acabaste perdiendo ${g1.d}. Mira qué cambia en el segundo set: ritmo, físico o concentración.`, 4);
+  else if (g1.t >= 3) pon('ok', 'Cuando ganas el primer set, sueles cerrar el partido', `${g1.v} de ${g1.t} (${P(g1.p)}). Merece la pena salir muy metido desde el calentamiento.`, 1);
+  if (p1.t >= 3) { if (p1.p >= .35) pon('ok', 'Sabes remontar', `Has ganado ${p1.v} de los ${p1.t} partidos en los que perdiste el primer set.`, 2); else pon('warn', 'Te cuesta remontar', `Solo ${p1.v} de ${p1.t} después de perder el primer set. Prueba a cambiar algo pronto: más globos, subir a la red o cambiar el saque.`, 2); }
+  const t3 = vd(T.filter(m => m.sets.filter(s => setMio(s)).length >= 3));
+  if (t3.t >= 3) { if (t3.p >= .6) pon('ok', 'Aguantas bien los terceros sets', `${t3.v} ganados de ${t3.t}.`, 2); else if (t3.p <= .4) pon('warn', 'El tercer set es tu punto débil', `${t3.v} ganados de ${t3.t}. Suele tener que ver con el físico: guarda energía y bebe en los cambios de lado.`, 3); }
+  const S = L.flatMap(m => m.sets), tb = S.filter(tbMio), tbw = tb.filter(s => s.m > s.r).length;
+  if (tb.length >= 3) pon(tbw / tb.length >= .5 ? 'ok' : 'warn', `Tie-breaks: ${tbw} de ${tb.length}`, tbw / tb.length >= .5 ? 'Bien en los momentos de más presión.' : 'Practícalos en los entrenamientos: saque seguro y primera volea al centro.', 1);
+  const gol = (k, M) => { const c = {}; M.forEach(m => (m[k] || []).forEach(x => { c[x] = (c[x] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]; };
+  const nomG = k => (GOLPES_T.find(x => x[0] === k) || [k, k])[1].toLowerCase();
+  const con = T.filter(m => (m.mal || []).length), mal = gol('mal', con), bien = gol('bien', T.filter(m => (m.bien || []).length));
+  if (mal && mal[1] >= 3) { const x = vd(con.filter(m => m.mal.includes(mal[0]))); pon('warn', `A entrenar: ${nomG(mal[0])}`, `Lo has marcado como problema en ${mal[1]} de ${con.length} partidos con golpes apuntados (en ellos ganaste ${x.v}).`, 4); }
+  if (bien && bien[1] >= 3) pon('ok', `Tu mejor arma: ${nomG(bien[0])}`, `Te ha dado puntos en ${bien[1]} partidos. Busca jugadas que acaben en ese golpe.`, 2);
+  SENSA.forEach(([k, l]) => { const v = T.filter(m => m[k] && m.resultado === 'V').map(m => m[k]), d = T.filter(m => m[k] && m.resultado === 'D').map(m => m[k]); if (v.length >= 3 && d.length >= 3 && media(v) - media(d) >= 1) pon('info', `${l}: marca la diferencia`, `Cuando ganas te pones un ${dec(media(v))} de 5 y cuando pierdes, un ${dec(media(d))}.`, 2); });
+  const cb = porClave(T, m => m.club).filter(x => x.t >= 4).sort((x, y) => y.p - x.p);
+  if (cb.length >= 2 && cb[0].p - cb[cb.length - 1].p >= .2) pon('info', `Mejor en ${cb[0].k}`, `${P(cb[0].p)} de victorias, frente al ${P(cb[cb.length - 1].p)} en ${cb[cb.length - 1].k}. Llega antes para adaptarte a la pista que peor se te da.`, 1);
+  return out.sort((a, b) => b.peso - a.peso).slice(0, 6);
+}
+function vMios() {
+  const todos = state.mios || [], tab = ui.mtab || 'resumen', f = (filtroMios(), ui.mf), L = filtroMios();
+  const cab = pageHead('Mis partidos', 'Los partidos que juegas tú: resultados, sensaciones y qué te ayuda a ganar. Solo lo ves tú.', '<button class="btn btn-primary" data-mio-nuevo>Registrar partido</button>');
+  if (!todos.length) return cab + `<section class="panel p-6 flex flex-col gap-3 items-start"><h2 class="text-2xl font-bold">Aún no has apuntado ningún partido</h2><p class="text-muted max-w-xl">Apunta con quién jugaste, contra quién y cómo quedasteis. A partir de 4 partidos la app empieza a buscar qué se repite cuando ganas y cuando pierdes.</p><button class="btn btn-primary" data-mio-nuevo>Registrar el primero</button></section>`;
+  const seg = (items, val, attr, lab) => `<div class="inline-flex max-w-full overflow-x-auto bg-surface2 rounded-full p-1 text-[14px] font-semibold self-start" role="tablist" aria-label="${lab}">${items.map(([k, l]) => `<button class="px-4 py-1.5 rounded-full whitespace-nowrap ${val === k ? 'bg-court text-courtink' : 'text-muted'}" role="tab" aria-selected="${val === k}" ${attr}="${k}">${l}</button>`).join('')}</div>`;
+  const sel = (id, lab, ops) => `<select class="field !w-auto" data-mf="${id}" aria-label="${lab}">${ops.map(([k, l]) => `<option value="${k}" ${f[id] === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const filtros = `<div class="flex flex-wrap gap-2">${sel('per', 'Periodo', [['todo', 'Todos los partidos'], ['curso', 'Este curso'], ['90', 'Últimos 3 meses']])}${sel('tipo', 'Tipo de partido', [['', 'Todos los tipos'], ...TIPO_MIO])}${sel('lado', 'Lado', [['', 'Los dos lados'], ['D', 'De derecha'], ['R', 'De revés']])}</div>`;
+  const cont = !L.length ? '<div class="panel p-6 text-muted">Ningún partido con esos filtros.</div>' : tab === 'historial' ? vMiosHistorial(L) : tab === 'quien' ? vMiosQuien(L) : tab === 'juego' ? vMiosJuego(L) : vMiosResumen(L);
+  return cab + `<div class="flex flex-wrap items-center gap-3 justify-between">${seg([['resumen', 'Resumen'], ['historial', 'Historial'], ['quien', 'Con quién y dónde'], ['juego', 'Mi juego']], tab, 'data-mtab', 'Apartados de mis partidos')}${filtros}</div>` + cont;
+}
+function vMiosResumen(L) {
+  const g = vd(L), S = L.flatMap(m => m.sets).filter(s => !s.stb), jm = S.reduce((t, s) => t + s.m, 0), jr = S.reduce((t, s) => t + s.r, 0), r = rachaDe(L), F = frasesMios(L);
+  const ult = L.slice(0, 10).reverse();
+  return `<section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    ${stat('Victorias', g.p == null ? '—' : pct(g.p), `${g.v} ganados · ${g.d} perdidos${g.n ? ` · ${g.n} sin terminar` : ''}`, g.p == null ? '' : g.p >= .5 ? 'text-ok' : 'text-bad')}
+    ${stat('Partidos', g.tot, `el último, ${fmtDate(L[0].fecha, { day: 'numeric', month: 'long' })}`)}
+    ${stat('Diferencia de juegos', (jm - jr > 0 ? '+' : '') + (jm - jr), `${jm} a favor · ${jr} en contra`, jm - jr < 0 ? 'text-bad' : jm > jr ? 'text-ok' : '')}
+    ${stat('Racha', r ? r.n : '—', r ? `${r.r === 'V' ? (r.n === 1 ? 'victoria' : 'victorias seguidas') : (r.n === 1 ? 'derrota' : 'derrotas seguidas')}` : 'sin partidos terminados', r ? (r.r === 'V' ? 'text-ok' : 'text-bad') : '')}
+  </section>
+  <section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-3">Qué dicen tus partidos</h2>
+    ${F.length ? `<ul class="grid md:grid-cols-2 gap-3">${F.map(x => `<li class="rounded-2xl p-4 ${{ ok: 'bg-ok/10', warn: 'bg-warn/10', info: 'bg-court/10' }[x.tono]}"><div class="font-semibold">${esc(x.t)}</div><p class="text-[14px] text-muted mt-0.5">${esc(x.d)}</p></li>`).join('')}</ul>${L.length < 15 ? '<p class="text-[13px] text-muted mt-3">Con pocos partidos, tómalo como una pista y no como una certeza.</p>' : ''}` : '<p class="text-muted">Todavía no hay una diferencia clara entre unos partidos y otros. Apunta también tu lado, las sensaciones y los golpes: es lo que más ayuda a encontrar qué mejorar.</p>'}</section>
+  <section class="grid lg:grid-cols-5 gap-4">
+    <div class="panel p-5 lg:col-span-3 min-w-0"><h2 class="text-2xl font-bold">Evolución</h2><p class="text-[13px] text-muted mb-2">Cada punto es un partido: verde si ganaste, rojo si perdiste.</p><div class="h-64"><canvas id="chMio" role="img" aria-label="Porcentaje de victorias acumulado y de los últimos 5 partidos"></canvas></div></div>
+    <div class="panel p-5 lg:col-span-2 min-w-0"><h2 class="text-2xl font-bold mb-3">Últimos ${ult.length === 1 ? 'resultados' : ult.length + ' partidos'}</h2>
+      <div class="flex flex-wrap gap-1.5 mb-4">${ult.map(m => `<button class="w-9 h-9 rounded-full font-bold text-[14px] ${m.resultado === 'V' ? 'bg-ok/15 text-ok' : m.resultado === 'D' ? 'bg-bad/15 text-bad' : 'bg-surface2 text-muted'}" data-mio="${m.id}" title="${fmtDate(m.fecha)} · ${esc(setsTxt(m))}" aria-label="${RES_MIO[m.resultado][0]} del ${fmtDate(m.fecha)}, ${esc(setsTxt(m))}">${m.resultado === 'N' ? '–' : m.resultado}</button>`).join('')}</div>
+      <div class="text-[13px] font-semibold text-muted mb-2">Victorias por mes</div>${barrasVD(porClave(L, m => m.fecha.slice(0, 7)).sort((a, b) => b.k.localeCompare(a.k)).slice(0, 6), k => mesTxt(k))}</div>
+  </section>`;
+}
+const barrasVD = (xs, nom = k => k) => xs.length ? `<ul class="flex flex-col gap-2.5">${xs.map(x => `<li><div class="flex justify-between gap-2 text-[13.5px]"><span class="min-w-0 truncate">${esc(nom(x.k))}</span><span class="tnum shrink-0"><strong>${x.p == null ? '—' : pct(x.p)}</strong> <span class="text-muted">${x.v} de ${x.t}</span></span></div><div class="h-2 rounded-full bg-surface2 mt-1 overflow-hidden"><div class="h-full rounded-full ${x.p >= .5 ? 'bg-ok' : 'bg-bad'}" style="width:${x.p == null ? 0 : Math.max(2, x.p * 100)}%"></div></div></li>`).join('')}</ul>` : '<p class="text-muted text-[14px]">Sin datos todavía.</p>';
+function vMiosHistorial(L) {
+  return `<section class="flex flex-col gap-3">${L.map(m => `<button class="panel p-4 text-left flex flex-wrap items-center gap-x-5 gap-y-2 min-w-0 hover:bg-surface2/50" data-mio="${m.id}">
+    <span class="w-14 shrink-0 text-center rounded-xl bg-surface2 py-1.5"><span class="block text-[11px] font-semibold text-muted uppercase tracking-wide">${fmtDate(m.fecha, { month: 'short' })}</span><span class="num block text-2xl font-bold leading-none">${parseISO(m.fecha).getDate()}</span><span class="block text-[11px] text-muted">${m.fecha.slice(0, 4)}</span></span>
+    <span class="min-w-0 flex-1 basis-52"><span class="block font-semibold">${esc(m.pareja ? conY(['Tú', m.pareja]) : 'Tú')} <span class="text-muted font-normal">contra</span> ${esc(m.rival1 || m.rival2 ? conY([m.rival1, m.rival2].filter(Boolean)) : 'rivales sin apuntar')}</span><span class="block text-[13px] text-muted">${[m.club, TIPO_MIO.find(t => t[0] === m.tipo)?.[1], m.lado ? 'de ' + LADO_MIO[m.lado].toLowerCase() : ''].filter(Boolean).map(esc).join(' · ')}</span>${m.notas ? `<span class="block text-[13px] mt-1">${esc(m.notas.length > 140 ? m.notas.slice(0, 140) + '…' : m.notas)}</span>` : ''}</span>
+    <span class="num text-2xl font-bold">${setsTxt(m)}</span><span class="chip ${RES_MIO[m.resultado][1]}">${RES_MIO[m.resultado][0]}</span></button>`).join('')}</section>`;
+}
+function vMiosQuien(L) {
+  const T = L.filter(m => m.resultado !== 'N'), ord = xs => xs.filter(x => x.t).sort((a, b) => b.t - a.t || b.p - a.p);
+  const caja = (t, sub, xs, nom) => `<div class="panel p-5 min-w-0"><h2 class="text-xl font-bold">${t}</h2><p class="text-[13px] text-muted mb-3">${sub}</p>${barrasVD(xs.slice(0, 10), nom)}</div>`;
+  const combos = ord(porClave(T, m => m.rival1 && m.rival2 ? conY([m.rival1, m.rival2].sort((a, b) => a.localeCompare(b, 'es'))) : null)).filter(x => x.t > 1);
+  return `<section class="grid md:grid-cols-2 gap-4">
+    ${caja('Con cada compañero', 'Tu porcentaje de victorias cuando jugáis juntos.', ord(porClave(T, m => m.pareja)))}
+    ${caja('Contra cada rival', 'Lo que ganas tú cuando está enfrente.', ord(porClave(T, m => [m.rival1, m.rival2])))}
+    ${combos.length ? caja('Parejas que se repiten enfrente', 'Rivales con los que has jugado más de una vez.', combos) : ''}
+    ${caja('Por club', 'Cada pista bota de una manera.', ord(porClave(T, m => m.club)))}
+    ${caja('Por lado', 'Derecha o revés.', ord(porClave(T, m => m.lado)), k => LADO_MIO[k])}
+    ${caja('Por tipo de partido', 'Amistoso, liga, torneo…', ord(porClave(T, m => m.tipo)), k => TIPO_MIO.find(t => t[0] === k)?.[1] || k)}
+    ${caja('Por día de la semana', 'Por si el cansancio de la semana se nota.', porClave(T, m => String((parseISO(m.fecha).getDay() + 6) % 7)).sort((a, b) => a.k - b.k), k => DAYS[(+k + 1) % 7])}
+  </section>`;
+}
+function vMiosJuego(L) {
+  const T = L.filter(m => m.resultado !== 'N'), S = L.flatMap(m => m.sets), fin = S.filter(s => setMio(s)), gan = xs => ({ v: xs.filter(s => setMio(s) === 'm').length, t: xs.length });
+  const fila = (l, x, nota) => `<tr><td><div class="font-semibold">${l}</div><div class="text-[12.5px] text-muted">${nota}</div></td><td class="text-right tnum">${x.t ? `${x.v} de ${x.t}` : '—'}</td><td class="text-right num text-lg font-bold ${x.t ? (x.v / x.t >= .5 ? 'text-ok' : 'text-bad') : 'text-muted'}">${x.t ? pct(x.v / x.t) : '—'}</td></tr>`;
+  const pos = i => gan(L.map(m => m.sets[i]).filter(s => s && setMio(s))), w = M => { const x = vd(M); return { v: x.v, t: x.t }; };
+  const cnt = k => { const c = {}; L.forEach(m => (m[k] || []).forEach(x => { c[x] = c[x] || { n: 0, V: 0, D: 0 }; c[x].n++; if (m.resultado !== 'N') c[x][m.resultado]++; })); return c; };
+  const bien = cnt('bien'), mal = cnt('mal'), gs = GOLPES_MIO().map(([k, l]) => ({ k, l, b: bien[k]?.n || 0, m: mal[k]?.n || 0 })).filter(x => x.b || x.m).sort((a, b) => b.m - a.m || b.b - a.b), mx = Math.max(1, ...gs.map(x => Math.max(x.b, x.m)));
+  const sens = SENSA.map(([k, l]) => ({ l, v: media(T.filter(m => m[k] && m.resultado === 'V').map(m => m[k])), d: media(T.filter(m => m[k] && m.resultado === 'D').map(m => m[k])) })).filter(x => x.v != null || x.d != null);
+  const notas = L.filter(m => m.notas).slice(0, 8);
+  return `<section class="grid lg:grid-cols-2 gap-4">
+    <div class="panel scroll-x min-w-0"><div class="px-5 pt-5 pb-1"><h2 class="text-2xl font-bold">Sets y momentos clave</h2></div><table class="data"><thead><tr><th>Momento</th><th class="text-right">Ganados</th><th class="text-right">%</th></tr></thead><tbody>
+      ${fila('Sets', gan(fin), 'Todos los sets terminados')}${fila('Primer set', pos(0), 'Cómo empiezas')}${fila('Segundo set', pos(1), 'Cómo sigues')}${fila('Tercer set', pos(2), 'Cuando se decide al final')}
+      ${fila('Sets apretados', gan(fin.filter(s => !s.stb && Math.abs(s.m - s.r) <= 2 && Math.max(s.m, s.r) === 7)), 'Terminados 7-5 o 7-6')}${fila('Tie-breaks', gan(fin.filter(s => tbMio(s) || s.stb)), 'Incluye el súper tie-break')}
+      ${fila('Partidos tras ganar el primer set', w(T.filter(m => setMio(m.sets[0]) === 'm' && m.sets.length > 1)), '¿Los cierras?')}${fila('Partidos tras perder el primer set', w(T.filter(m => setMio(m.sets[0]) === 'r' && m.sets.length > 1)), '¿Los remontas?')}</tbody></table></div>
+    <div class="panel p-5 min-w-0"><h2 class="text-2xl font-bold">Golpes</h2><p class="text-[13px] text-muted mb-3">En cuántos partidos te dio puntos y en cuántos te los costó.</p>
+      ${gs.length ? `<ul class="flex flex-col gap-3">${gs.map(x => `<li><div class="text-[14px] font-semibold mb-1">${x.l}</div>${[['b', 'Me dio puntos', 'bg-ok'], ['m', 'Me costó puntos', 'bg-bad']].map(([q, t, c]) => `<div class="flex items-center gap-2 text-[12.5px]"><span class="w-28 shrink-0 text-muted">${t}</span><span class="flex-1 h-2 rounded-full bg-surface2 overflow-hidden"><span class="block h-full rounded-full ${c}" style="width:${x[q] / mx * 100}%"></span></span><span class="w-5 text-right tnum font-semibold">${x[q]}</span></div>`).join('')}</li>`).join('')}</ul>` : '<p class="text-muted text-[14px]">Marca en cada partido los golpes que te dieron o te costaron puntos y aquí verás cuál te conviene entrenar.</p>'}</div>
+    <div class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-3">Sensaciones</h2>${sens.length ? `<table class="data"><thead><tr><th>De 1 a 5</th><th class="text-right">Cuando ganas</th><th class="text-right">Cuando pierdes</th></tr></thead><tbody>${sens.map(x => `<tr><td class="font-semibold">${x.l}</td><td class="text-right num text-lg font-bold">${x.v == null ? '—' : dec(x.v)}</td><td class="text-right num text-lg font-bold">${x.d == null ? '—' : dec(x.d)}</td></tr>`).join('')}</tbody></table>` : '<p class="text-muted text-[14px]">Puntúa tu juego, el físico y la cabeza al apuntar cada partido.</p>'}</div>
+    <div class="panel p-5 min-w-0"><h2 class="text-2xl font-bold mb-3">Tus últimas notas</h2>${notas.length ? `<ul class="divide-y divide-line">${notas.map(m => `<li class="py-2.5"><button class="text-left w-full" data-mio="${m.id}"><span class="text-[12.5px] text-muted">${fmtDate(m.fecha, { day: 'numeric', month: 'long' })} · ${RES_MIO[m.resultado][0].toLowerCase()} ${setsTxt(m)}</span><span class="block text-[14.5px]">${esc(m.notas)}</span></button></li>`).join('')}</ul>` : '<p class="text-muted text-[14px]">Escribe una frase después de cada partido: qué funcionó y qué cambiarías.</p>'}</div>
+  </section>`;
+}
+function afterMios() {
+  const L = filtroMios().filter(m => m.resultado !== 'N').reverse(); if ((ui.mtab || 'resumen') !== 'resumen' || !L.length) return;
+  const w = L.map(m => m.resultado === 'V' ? 1 : 0), ac = w.map((_, i) => r2(w.slice(0, i + 1).reduce((a, b) => a + b, 0) / (i + 1) * 100)), u5 = w.map((_, i) => i < 4 ? null : r2(w.slice(i - 4, i + 1).reduce((a, b) => a + b, 0) / 5 * 100));
+  const o = baseOpts({ y: { min: 0, max: 100, title: '% de victorias' } });
+  o.plugins.legend = { ...o.plugins.legend, labels: { ...o.plugins.legend?.labels, usePointStyle: false, boxWidth: 18, boxHeight: 2 } };
+  o.plugins.tooltip.callbacks = { title: x => { const m = L[x[0].dataIndex]; return `${fmtDate(m.fecha)} · ${RES_MIO[m.resultado][0]} ${setsTxt(m)}`; } };
+  mkChart('chMio', { type: 'line', data: { labels: L.map(m => fmtDate(m.fecha, { day: 'numeric', month: 'short' })), datasets: [
+    { label: 'Acumulado', data: ac, borderColor: cv('--court'), backgroundColor: cv('--court'), tension: .3, pointRadius: 4, pointBackgroundColor: L.map(m => cv(m.resultado === 'V' ? '--ok' : '--bad')), pointBorderColor: L.map(m => cv(m.resultado === 'V' ? '--ok' : '--bad')) },
+    { label: 'Últimos 5', data: u5, borderColor: cv('--z4'), backgroundColor: cv('--z4'), borderDash: [5, 4], tension: .3, pointRadius: 0 }
+  ] }, options: o });
+}
+/* ---------- Apuntar o corregir un partido ---------- */
+function modalMio(id) {
+  const m0 = id ? (state.mios || []).find(x => x.id === id) : null, ant = miosOrd()[0];
+  const m = ui.mio = m0 ? clon(m0) : { id: null, fecha: TODAY_ISO, pareja: '', rival1: '', rival2: '', club: ant?.club || '', tipo: ant?.tipo || 'amistoso', lado: ant?.lado || null, sets: [], resultado: 'N', juego: null, fisico: null, cabeza: null, bien: [], mal: [], notas: '' };
+  m.sets = (m.sets || []).map(s => ({ ...s })); m.bien = m.bien || []; m.mal = m.mal || []; m.manual = m0 ? m0.resultado !== resMio(m0.sets) : false;
+  const nom = (k, l, ph) => `<div><label class="lbl" for="mi_${k}">${l}</label><input id="mi_${k}" class="field" list="miNombres" autocomplete="off" value="${esc(m[k] || '')}" placeholder="${ph}"></div>`;
+  openModal(`<form id="fMio" class="flex flex-col gap-4" data-id="${m0 ? m0.id : ''}">${modalHead(m0 ? 'Editar partido' : 'Registrar partido')}
+    <datalist id="miNombres">${[...nombresMios().values()].map(n => `<option value="${esc(n)}">`).join('')}</datalist><datalist id="miClubes">${[...clubesMios().values()].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="mi_fecha">Fecha</label><input id="mi_fecha" type="date" class="field" required value="${m.fecha}"></div><div><label class="lbl" for="mi_tipo">Tipo</label><select id="mi_tipo" class="field">${TIPO_MIO.map(([k, l]) => `<option value="${k}" ${k === m.tipo ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="grid sm:grid-cols-2 gap-3">${nom('pareja', 'Tu pareja', 'Nombre')}<div><div class="lbl">Tu lado</div><div id="miLado"></div></div>${nom('rival1', 'Rival 1', 'Nombre')}${nom('rival2', 'Rival 2', 'Nombre')}</div>
+    <div><label class="lbl" for="mi_club">Club</label><input id="mi_club" class="field" list="miClubes" autocomplete="off" value="${esc(m.club || '')}" placeholder="Dónde jugasteis"></div>
+    <div id="miSets"></div>
+    <div id="miSens" class="flex flex-col gap-3"></div>
+    <div><label class="lbl" for="mi_notas">Notas para la próxima vez</label><textarea id="mi_notas" class="field" rows="3" placeholder="Qué funcionó, qué cambiarías, cómo juegan los rivales…">${esc(m.notas || '')}</textarea></div>
+    <div class="flex flex-wrap gap-2"><button class="btn btn-primary" type="submit">${m0 ? 'Guardar cambios' : 'Guardar partido'}</button>${m0 ? `<button type="button" class="btn btn-ghost text-bad" data-mio-del="${m0.id}">Eliminar partido</button>` : ''}</div></form>`, 'sm:max-w-2xl');
+  pintarMio();
+}
+function pintarMio() {
+  const m = ui.mio; if (!m || !$('#miSets')) return;
+  const pill = (on, attr, txt, cls = '') => `<button type="button" class="rounded-full border px-3 py-1.5 text-[13.5px] font-semibold ${on ? 'bg-court text-courtink border-court' : 'border-line'} ${cls}" aria-pressed="${!!on}" ${attr}>${txt}</button>`;
+  $('#miLado').innerHTML = `<div class="flex flex-wrap gap-2">${Object.entries(LADO_MIO).map(([k, l]) => pill(m.lado === k, `data-ml="${k}"`, l)).join('')}</div>`;
+  if (!m.manual) m.resultado = resMio(m.sets);
+  const c = cuentaSets(m.sets), listo = c.m === 2 || c.r === 2, vis = [...m.sets]; const ult = vis[vis.length - 1];
+  if (vis.length < 3 && !listo && (!ult || setMio(ult))) vis.push({ m: null, r: null });
+  const fila = (s, i, k, l) => s.stb
+    ? `<div class="flex items-center gap-2"><label class="w-16 shrink-0 text-[13px] font-semibold text-muted" for="stb${i}${k}">${l}</label><input id="stb${i}${k}" type="number" inputmode="numeric" min="0" max="40" class="field !w-24 tnum text-center" data-stb="${i}|${k}" value="${s[k] ?? ''}"></div>`
+    : `<div class="flex items-center gap-2"><span class="w-16 shrink-0 text-[13px] font-semibold text-muted">${l}</span><div class="grid grid-cols-8 gap-1 flex-1">${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<button type="button" class="h-10 rounded-lg font-bold tnum border ${s[k] === n ? 'bg-court text-courtink border-court' : 'border-line bg-surface'}" data-ms="${i}|${k}|${n}" aria-pressed="${s[k] === n}" aria-label="Set ${i + 1}, ${l.toLowerCase()}: ${n}">${n}</button>`).join('')}</div></div>`;
+  $('#miSets').innerHTML = `<div class="lbl">Resultado</div><div class="flex flex-col gap-3">${vis.map((s, i) => { const g = setMio(s); return `<div class="rounded-2xl bg-surface2/60 p-3 flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2 text-[13px]"><strong>${s.stb ? 'Súper tie-break' : `Set ${i + 1}`}</strong>${g ? `<span class="chip ${g === 'm' ? 'chip-ok' : 'chip-bad'}">${g === 'm' ? 'Ganado' : 'Perdido'}${tbMio(s) ? ' en el tie-break' : ''}</span>` : s.m != null && s.r != null ? '<span class="chip chip-neutral">Sin terminar</span>' : ''}<span class="ml-auto flex gap-3">${i === 2 ? `<button type="button" class="underline decoration-dotted text-muted" data-mstb="${i}">${s.stb ? 'Fue un set normal' : 'Fue un súper tie-break a 10'}</button>` : ''}${i < m.sets.length ? `<button type="button" class="underline decoration-dotted text-muted" data-mquitar="${i}">Quitar</button>` : ''}</span></div>${fila(s, i, 'm', 'Vosotros')}${fila(s, i, 'r', 'Rivales')}</div>`; }).join('')}
+    <div class="flex flex-wrap items-center gap-2"><span class="text-[13px] font-semibold text-muted">Queda como</span>${Object.entries(RES_MIO).map(([k, [l]]) => pill(m.resultado === k, `data-mres="${k}"`, l)).join('')}</div></div>`;
+  $('#miSens').innerHTML = `<div class="grid sm:grid-cols-3 gap-3">${SENSA.map(([k, l]) => `<div><div class="lbl">${l}${m[k] ? `: ${SENSA_TXT[m[k]].toLowerCase()}` : ''}</div><div class="flex gap-1">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="flex-1 h-10 rounded-lg font-bold border ${m[k] === n ? 'bg-court text-courtink border-court' : 'border-line'}" data-msen="${k}|${n}" aria-pressed="${m[k] === n}" aria-label="${l}: ${SENSA_TXT[n]}">${n}</button>`).join('')}</div></div>`).join('')}</div>
+    ${[['bien', 'Golpes que te dieron puntos'], ['mal', 'Golpes que te costaron puntos']].map(([k, l]) => `<div><div class="lbl">${l}</div><div class="flex flex-wrap gap-1.5">${GOLPES_MIO().map(([g, n]) => `<button type="button" class="chip !py-1.5 !px-3 !text-[13px] ${m[k].includes(g) ? (k === 'bien' ? 'bg-ok text-white' : 'bg-bad text-white') : 'chip-neutral'}" data-mg="${k}|${g}" aria-pressed="${m[k].includes(g)}">${n}</button>`).join('')}</div></div>`).join('')}`;
+}
+function guardarMio(f) {
+  const m = ui.mio, N = nombresMios(), C = clubesMios(), v = k => $('#mi_' + k).value.trim(), nom = k => { const x = v(k); return N.get(sinTildes(x)) || x; };   // mismo nombre aunque se escriba sin tildes o en minúsculas
+  const sets = m.sets.filter(s => s.m != null && s.r != null).map(s => s.stb ? { m: s.m, r: s.r, stb: true } : { m: s.m, r: s.r });
+  if (m.sets.length > sets.length) return toast('Hay un set a medias: complétalo o quítalo');
+  if (!sets.length && !m.manual) return toast('Pon al menos el resultado de un set');
+  const x = { id: f.dataset.id || nuevoId('MI'), fecha: v('fecha') || TODAY_ISO, pareja: nom('pareja'), rival1: nom('rival1'), rival2: nom('rival2'), club: C.get(sinTildes(v('club'))) || v('club'), tipo: v('tipo'), lado: m.lado || null, sets, resultado: m.manual ? m.resultado : resMio(sets), juego: m.juego || null, fisico: m.fisico || null, cabeza: m.cabeza || null, bien: m.bien, mal: m.mal, notas: v('notas'), creado: m.creado || new Date().toISOString() };
+  const ns = [x.pareja, x.rival1, x.rival2].filter(Boolean).map(sinTildes); if (new Set(ns).size !== ns.length) return toast('Hay un jugador repetido');
+  state.mios = (state.mios || []).filter(y => y.id !== x.id).concat(x); ui.mio = null; closeModal();
+  return tras(() => P.mio(x), f.dataset.id ? 'Partido guardado' : x.resultado === 'V' ? '¡Victoria apuntada!' : 'Partido apuntado');
+}
+/* Clics de «Mis partidos»; devuelve true si el clic era suyo */
+function clicMios(e) {
+  const q = s => e.target.closest(s); let x;
+  if (q('[data-mio-nuevo]')) { modalMio(); return true; }
+  if ((x = q('[data-mio]'))) { modalMio(x.dataset.mio); return true; }
+  if ((x = q('[data-mtab]'))) { ui.mtab = x.dataset.mtab; render(); return true; }
+  if ((x = q('[data-mio-del]'))) { if (!x.dataset.ok) { x.dataset.ok = '1'; x.textContent = '¿Seguro? No se puede deshacer'; return true; } const id = x.dataset.mioDel; state.mios = state.mios.filter(m => m.id !== id); ui.mio = null; closeModal(); tras(() => P.borrarMio(id), 'Partido eliminado'); return true; }
+  const m = ui.mio; if (!m) return false;
+  if ((x = q('[data-ml]'))) { m.lado = m.lado === x.dataset.ml ? null : x.dataset.ml; pintarMio(); return true; }
+  if ((x = q('[data-ms]'))) { const [i, k, n] = x.dataset.ms.split('|'); const s = m.sets[i] = m.sets[i] || { m: null, r: null }; s[k] = +n; const o = k === 'm' ? 'r' : 'm'; if (s[o] == null && +n < 5) s[o] = 6; m.manual = false; pintarMio(); return true; }   // con 0-4 juegos el otro lado suele ser 6
+  if ((x = q('[data-mstb]'))) { const i = +x.dataset.mstb; m.sets[i] = m.sets[i]?.stb ? { m: null, r: null } : { m: null, r: null, stb: true }; pintarMio(); return true; }
+  if ((x = q('[data-mquitar]'))) { m.sets.splice(+x.dataset.mquitar, 1); m.manual = false; pintarMio(); return true; }
+  if ((x = q('[data-mres]'))) { m.resultado = x.dataset.mres; m.manual = m.resultado !== resMio(m.sets.filter(s => s.m != null && s.r != null)); pintarMio(); return true; }
+  if ((x = q('[data-msen]'))) { const [k, n] = x.dataset.msen.split('|'); m[k] = m[k] === +n ? null : +n; pintarMio(); return true; }
+  if ((x = q('[data-mg]'))) { const [k, g] = x.dataset.mg.split('|'), o = k === 'bien' ? 'mal' : 'bien'; if (m[k].includes(g)) m[k] = m[k].filter(y => y !== g); else { m[k].push(g); m[o] = m[o].filter(y => y !== g); } pintarMio(); return true; }
+  return false;
+}
+/* Partidos de ejemplo del modo demostración */
+function seedMios() {
+  const r = rng(5), el = xs => xs[Math.floor(r() * xs.length)], com = ['Dani', 'Quique', 'Sara'], riv = ['Tomás', 'Raúl', 'Inés', 'Paco', 'Mario', 'Eva'], out = [];
+  for (let i = 0; i < 18; i++) {
+    const lado = r() < .6 ? 'D' : 'R', pareja = el(com), r1 = el(riv), r2b = el(riv.filter(x => x !== r1)), p = .5 + (lado === 'D' ? .1 : -.12) + (pareja === 'Dani' ? .15 : 0); const sets = []; let a = 0, b = 0;
+    while (a < 2 && b < 2) { const g = r() < p, x = el([0, 2, 3, 3, 4, 4, 5, 6]), s = [x < 5 ? 6 : 7, x]; sets.push(g ? { m: s[0], r: s[1] } : { m: s[1], r: s[0] }); g ? a++ : b++; }
+    const V = a === 2, n = d => Math.max(1, Math.min(5, Math.round((V ? 3.8 : 2.6) + d + r() * 1.4 - .7)));
+    out.push({ id: 'MI' + i, fecha: iso(new Date(TODAY.getTime() - (4 + i * 9) * 86400000)), pareja, rival1: r1, rival2: r2b, club: el(['Pádel Úbeda', 'A2 Pádel']), tipo: el(['amistoso', 'amistoso', 'liga', 'torneo']), lado, sets, resultado: V ? 'V' : 'D', juego: n(0), fisico: n(.2), cabeza: n(-.1), bien: [el(['B', 'VD', 'G'])], mal: r() < .75 ? [el(['PR', 'PR', 'R', 'RMP'])] : [], notas: i % 5 === 0 ? (V ? 'Mucho globo al revés y a subir juntos a la red.' : 'Me quedé atrás en la salida de pared de revés.') : '', creado: '' });
+  }
+  return out;
+}
+
+/* ==========================================================
+   POOLS DE PÁDEL · americano, mexicano, parejas fijas y pozo
+   pool = { id, fecha, nombre, formato, estado: 'en_juego'|'terminado', conf, jugadores: [{id, nombre, sexo, nivel}], parejas: [[j, j]]|null, rondas: [{ p: [{ c: pista, a, b, pa, pb }], d: [descansan], fase }], creado }
+   «Unidad» = quien puntúa: un jugador en los formatos individuales o una pareja en los de pareja fija. En los partidos, a y b son siempre [jugador, jugador].
+   ========================================================== */
+const FORMATO_POOL = {
+  americano: { n: 'Americano', corta: 'Cambias de pareja en cada ronda', d: 'Cada ronda juegas con una persona distinta y contra otras distintas. Los puntos que hace tu pareja se suman a tu cuenta personal y gana quien más tenga al final.', para: 'Para conocerse y jugar todos con todos. Ideal con 8, 12 o 16 personas.', min: 4 },
+  mixto: { n: 'Americano mixto', corta: 'Siempre una mujer y un hombre', d: 'Como el americano, pero cada pareja la forman una mujer y un hombre en todas las rondas.', para: 'Para grupos mixtos, mejor con el mismo número de mujeres que de hombres.', min: 4 },
+  mexicano: { n: 'Mexicano', corta: 'Las parejas salen de la clasificación', d: 'La primera ronda se sortea. Desde la segunda, la clasificación manda: los cuatro primeros a la pista 1, los cuatro siguientes a la 2… y dentro de cada pista se reparte para que el partido esté igualado.', para: 'Para grupos con niveles distintos: cada vez juegas con gente más parecida a ti.', min: 4 },
+  parejas: { n: 'Parejas fijas', corta: 'Liguilla de todos contra todos', d: 'Cada pareja se mantiene todo el pool y juega contra todas las demás. Al acabar puedes montar semifinales y final.', para: 'Para quien viene con su pareja o para un mini torneo.', min: 4, par: true },
+  pozo: { n: 'Pozo (rey de la pista)', corta: 'Quien gana sube, quien pierde baja', d: 'Las pistas van de la 1 (la mejor) a la última. Al acabar cada ronda, los ganadores suben una pista y los perdedores bajan una. En la 1, quien gana se queda.', para: 'Para mucha gente a la vez y con tiempo cerrado. Cada uno acaba en su nivel.', min: 4 }
+};
+const PUNT = {
+  total: { n: 'Puntos a repartir', d: n => `Se juegan ${n} puntos en total y cada pareja apunta los que gana (por ejemplo, ${n / 2 + 2}\u2011${n / 2 - 2}).`, ops: [16, 20, 24, 32], def: 24, u: 'puntos' },
+  meta: { n: 'Primero en llegar', d: n => `Gana la primera pareja que llegue a ${n} puntos.`, ops: [11, 15, 21, 25], def: 21, u: 'puntos' },
+  juegos: { n: 'Un set corto', d: n => `Se juega a ${n} juegos, con ventaja de 2 o tie-break.`, ops: [4, 6], def: 4, u: 'juegos' },
+  tiempo: { n: 'Por tiempo', d: () => 'La app lleva el tiempo y pita al acabar. Se apuntan los juegos que lleve cada pareja.', ops: [10, 12, 15, 20], def: 12, u: 'juegos' }
+};
+const CAMBIO_MIN = 3;   // minutos para cambiar de pista entre rondas
+const minRonda = c => Math.round({ total: c.n * .42, meta: c.n * .7, juegos: c.n * 4.7, tiempo: c.n }[c.tipo] + CAMBIO_MIN);   // orientativo
+const horasTxt = min => { const h = Math.floor(min / 60), m = Math.round((min % 60) / 5) * 5; return m === 60 ? `${h + 1} h` : h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`; };
+/* Rotaciones perfectas: con estos números nadie repite pareja y (salvo con 9) juega contra cada persona exactamente dos veces.
+   'i' es un jugador fijo; el resto avanza un puesto en cada ronda. */
+const GIROS = {
+  4: [['i', 0, 2, 1]], 5: [[1, 4, 3, 2]], 8: [['i', 0, 5, 4], [3, 1, 6, 2]], 9: [[3, 2, 8, 6], [5, 1, 4, 7]],
+  12: [['i', 0, 1, 3], [4, 10, 8, 5], [9, 2, 7, 6]], 13: [[1, 5, 10, 8], [2, 3, 11, 4], [7, 12, 6, 9]],
+  16: [['i', 0, 2, 8], [12, 11, 7, 14], [1, 13, 10, 6], [3, 5, 9, 4]], 17: [[6, 3, 4, 14], [16, 12, 11, 2], [15, 13, 8, 9], [5, 10, 1, 7]],
+  20: [['i', 0, 10, 11], [14, 6, 1, 4], [7, 13, 2, 9], [12, 8, 15, 5], [18, 16, 17, 3]], 21: [[16, 7, 18, 2], [15, 5, 9, 6], [4, 17, 3, 20], [14, 12, 8, 1], [11, 10, 19, 13]],
+  24: [['i', 0, 16, 19], [10, 15, 2, 3], [12, 4, 21, 9], [13, 6, 11, 7], [14, 1, 5, 22], [17, 8, 18, 20]]
+};
+const baraja = (xs, r = Math.random) => { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rango = n => Array.from({ length: n }, (_, i) => i);
+const rondasTodos = (n, c, mixto, nm) => mixto ? Math.ceil(nm * (n - nm) / (2 * c)) : Math.ceil(n * (n - 1) / (4 * c));   // rondas para que todos jueguen con todos
+/* Lo jugado hasta ahora: veces de pareja (cp) y de rival (cr), partidos (pj), descansos (ds) y última ronda descansada (ud) */
+function historialPool(n, rondas) {
+  const M = () => rango(n).map(() => Array(n).fill(0)), h = { cp: M(), cr: M(), pj: Array(n).fill(0), ds: Array(n).fill(0), ud: Array(n).fill(-1) };
+  rondas.forEach((R, k) => {
+    R.p.forEach(({ a, b }) => { [a, b].forEach(([x, y]) => { h.cp[x][y]++; h.cp[y][x]++; }); a.forEach(x => b.forEach(y => { h.cr[x][y]++; h.cr[y][x]++; })); [...a, ...b].forEach(x => h.pj[x]++); });
+    (R.d || []).forEach(x => { h.ds[x]++; h.ud[x] = k; });
+  });
+  return h;
+}
+/* Quién juega: primero quien lleva menos partidos; si hay empate, quien descansó antes */
+const eligeJuegan = (ids, k, h, r) => baraja(ids, r).sort((x, y) => h.pj[x] - h.pj[y] || h.ud[y] - h.ud[x]).slice(0, k);
+/* Una ronda que repite lo menos posible pareja y rivales (búsqueda local con varios intentos) */
+function rondaVariada(n, c, h, sexos, r = Math.random, intentos = 24) {
+  const mix = !!sexos; let juegan;
+  if (mix) { const H = rango(n).filter(i => sexos[i] !== 'F'), F = rango(n).filter(i => sexos[i] === 'F'); c = Math.min(c, Math.floor(Math.min(H.length, F.length) / 2)); juegan = [eligeJuegan(H, 2 * c, h, r), eligeJuegan(F, 2 * c, h, r)]; }
+  else { c = Math.min(c, Math.floor(n / 4)); juegan = [eligeJuegan(rango(n), 4 * c, h, r)]; }
+  const coste = ([a, b, x, y]) => { const p = h.cp[a][b], q = h.cp[x][y]; let t = 40 * (p * p + q * q) + 25 * (p + q); [[a, x], [a, y], [b, x], [b, y]].forEach(([u, v]) => { const k = h.cr[u][v]; t += k * k * 2 + k; }); return t; };
+  let mejor = null, mc = Infinity;
+  for (let it = 0; it < intentos && mc > 0; it++) {
+    let S; if (mix) { const H = baraja(juegan[0], r), F = baraja(juegan[1], r); S = rango(c).flatMap(i => [H[2 * i], F[2 * i], H[2 * i + 1], F[2 * i + 1]]); } else S = baraja(juegan[0], r);
+    const C = rango(c).map(i => coste(S.slice(4 * i, 4 * i + 4))); let mejora = true;
+    while (mejora) {
+      mejora = false;
+      for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
+        if (mix && (i - j) % 2) continue;
+        const p = i >> 2, q = j >> 2, antes = p === q ? C[p] : C[p] + C[q]; [S[i], S[j]] = [S[j], S[i]];
+        const cp = coste(S.slice(4 * p, 4 * p + 4)), cq = p === q ? 0 : coste(S.slice(4 * q, 4 * q + 4));
+        if (cp + cq < antes) { C[p] = cp; if (p !== q) C[q] = cq; mejora = true; } else [S[i], S[j]] = [S[j], S[i]];
+      }
+    }
+    const t = C.reduce((a, b) => a + b, 0); if (t < mc) { mc = t; mejor = [...S]; }
+  }
+  const en = new Set(mejor);
+  return { p: rango(c).map(i => ({ c: i, a: [mejor[4 * i], mejor[4 * i + 1]], b: [mejor[4 * i + 2], mejor[4 * i + 3]], pa: null, pb: null })), d: rango(n).filter(i => !en.has(i)), coste: mc };
+}
+/* Todas las rondas de un americano: rotación perfecta si existe; si no, la mejor de varias pruebas */
+function rondasAmericano(n, c, total, sexos, r = Math.random) {
+  c = Math.min(c, Math.floor(n / 4)); const G = !sexos && c === Math.floor(n / 4) && GIROS[n];
+  if (G) {
+    const inf = n % 4 === 0, M = inf ? n - 1 : n, orden = baraja(rango(n), r), ids = (x, k) => orden[x === 'i' ? n - 1 : (x + k) % M];
+    return rango(total).map(k => { const ps = baraja(G, r).map((t, i) => { const [a, b, x, y] = t.map(z => ids(z, k)); return { c: i, a: [a, b], b: [x, y], pa: null, pb: null }; }); const en = new Set(ps.flatMap(p => [...p.a, ...p.b])); return { p: ps, d: rango(n).filter(i => !en.has(i)) }; });
+  }
+  let mejor = null, mc = Infinity;
+  for (let v = 0; v < (n > 16 ? 6 : 24); v++) {
+    const R = []; let t = 0;
+    for (let k = 0; k < total; k++) { const x = rondaVariada(n, c, historialPool(n, R), sexos, r, 14); t += x.coste; R.push({ p: x.p, d: x.d }); }
+    if (t < mc) { mc = t; mejor = R; }
+  }
+  return mejor;
+}
+/* Liguilla de parejas: método del círculo repartido en las pistas que haya, sin que nadie juegue dos partidos a la vez */
+function rondasLiguilla(np, c, vueltas = 1) {
+  const e = np % 2 ? [...rango(np), null] : rango(np), m = e.length, todos = [];
+  for (let v = 0; v < vueltas; v++) { let q = [...e]; for (let k = 0; k < m - 1; k++) { for (let i = 0; i < m / 2; i++) { const x = q[i], y = q[m - 1 - i]; if (x != null && y != null) todos.push(k % 2 ? [y, x] : [x, y]); } q = [q[0], q[m - 1], ...q.slice(1, m - 1)]; } }
+  const pj = Array(np).fill(0), ult = Array(np).fill(-1), R = []; let pend = todos.map((p, i) => ({ p, i }));
+  while (pend.length) {
+    const k = R.length, us = new Set(), ps = [];
+    while (ps.length < c) {
+      const x = pend.filter(z => !us.has(z.p[0]) && !us.has(z.p[1])).sort((s, t) => (pj[s.p[0]] + pj[s.p[1]]) - (pj[t.p[0]] + pj[t.p[1]]) || Math.max(ult[s.p[0]], ult[s.p[1]]) - Math.max(ult[t.p[0]], ult[t.p[1]]) || s.i - t.i)[0];
+      if (!x) break; pend = pend.filter(z => z !== x); x.p.forEach(u => { us.add(u); pj[u]++; ult[u] = k; }); ps.push(x.p);
+    }
+    R.push({ us: ps, d: rango(np).filter(u => !us.has(u)) });
+  }
+  return R;
+}
+const conPares = p => p.formato === 'parejas' || (p.formato === 'pozo' && p.conf.fija);
+const unidades = p => conPares(p) ? p.parejas : p.jugadores.map((_, i) => [i]);
+const nombreU = (p, u) => conY(unidades(p)[u].map(j => p.jugadores[j].nombre));
+const nomJP = (p, j) => corto(p.jugadores[j].nombre);
+const parTxt = (p, xs) => conY(xs.map(j => nomJP(p, j)));
+const unidadDe = (p, xs) => conPares(p) ? [p.parejas.findIndex(q => q[0] === xs[0] && q[1] === xs[1])] : xs;
+const jugado = m => m.pa != null && m.pb != null;
+const rondaHecha = R => R.p.every(jugado);
+const partidoU = (p, c, ua, ub) => ({ c, a: [...p.parejas[ua]], b: [...p.parejas[ub]], pa: null, pb: null });
+/* ---------- Clasificación ---------- */
+function clasificacion(p, hasta = Infinity) {
+  const U = unidades(p).map((_, u) => ({ u, pts: 0, enc: 0, v: 0, e: 0, d: 0, pj: 0, ds: 0, comp: 0, rey: 0, pp: 0, pista: 99, gan: 0 })), np = p.conf.pistas;
+  const liga = p.rondas.filter(R => !R.fase).slice(0, hasta), h2h = {};
+  liga.forEach((R, k) => {
+    const cierra = k === 0 || rondaHecha(R);   // el puesto del pozo cambia cuando acaba la ronda entera
+    R.p.forEach(m => {
+      if (!jugado(m)) return; const A = unidadDe(p, m.a), B = unidadDe(p, m.b), g = Math.sign(m.pa - m.pb);
+      [[A, m.pa, m.pb, g, B], [B, m.pb, m.pa, -g, A]].forEach(([us, f, c, s, rv]) => us.forEach(u => { const x = U[u]; x.pts += f; x.enc += c; x.pj++; if (s > 0) { x.v++; x.pp += np - m.c; if (m.c === 0) x.rey++; } else if (s < 0) x.d++; else x.e++; if (cierra) { x.pista = m.c; x.gan = s; } rv.forEach(w => { h2h[u + '|' + w] = (h2h[u + '|' + w] || 0) + s; }); }));
+    });
+    if (R.p.some(jugado)) (R.d || []).forEach(u => { U[u].ds++; if (p.formato === 'pozo' && cierra) { U[u].pista = 90; U[u].gan = -(R.d.indexOf(u)); } });
+  });
+  // quien descansa suma su propia media, para no salir perjudicado
+  U.forEach(x => { if (p.conf.desc !== 'nada' && p.formato !== 'pozo' && !conPares(p) && x.pj) x.comp = Math.round(x.pts / x.pj * x.ds); x.dif = x.pts - x.enc; x.total = x.pts + x.comp; });
+  const o = p.conf.orden, cmp = (x, y) => {
+    if (o === 'posicion') return x.pista - y.pista || y.gan - x.gan || y.v - x.v || y.dif - x.dif || y.pts - x.pts;
+    if (o === 'pistas') return y.pp - x.pp || y.v - x.v || y.dif - x.dif || y.pts - x.pts;
+    if (o === 'victorias') return (y.v + y.e / 2) - (x.v + x.e / 2) || (h2h[y.u + '|' + x.u] || 0) || y.dif - x.dif || y.pts - x.pts;
+    return y.total - x.total || y.v - x.v || y.dif - x.dif || x.ds - y.ds;
+  };
+  U.sort((x, y) => cmp(x, y) || x.u - y.u); let pos = 0; U.forEach((x, i) => { x.pos = i && cmp(U[i - 1], x) === 0 ? pos : (pos = i + 1); });
+  return U;
+}
+/* ---------- Rondas que dependen del resultado anterior ---------- */
+function rondaMexicano(p, r = Math.random) {
+  const n = p.jugadores.length, c = Math.min(p.conf.pistas, Math.floor(n / 4)), h = historialPool(n, p.rondas); let juegan;
+  if (!p.rondas.length) juegan = p.conf.nivel ? baraja(rango(n), r).sort((x, y) => (p.jugadores[y].nivel || 3) - (p.jugadores[x].nivel || 3)) : baraja(rango(n), r);
+  else juegan = clasificacion(p).map(x => x.u);
+  const en = new Set(p.rondas.length ? eligeJuegan(juegan, 4 * c, h, r) : juegan.slice(0, 4 * c)), Q = juegan.filter(x => en.has(x));
+  return { p: rango(c).map(i => { const [w, x, y, z] = Q.slice(4 * i, 4 * i + 4); return p.conf.mex === '13' ? { c: i, a: [w, y], b: [x, z], pa: null, pb: null } : { c: i, a: [w, z], b: [x, y], pa: null, pb: null }; }), d: rango(n).filter(x => !en.has(x)) };
+}
+function rondaPozo(p, r = Math.random) {
+  const fija = p.conf.fija, U = unidades(p), nu = U.length, porPista = fija ? 2 : 4, c = Math.min(p.conf.pistas, Math.floor(nu / porPista));
+  const niv = u => media(U[u].map(j => p.jugadores[j].nivel || 3));
+  const arma = (i, us, h) => { if (fija) return partidoU(p, i, us[0], us[1]); // cuatro personas: se separan las que ya han jugado juntas
+    const [w, x, y, z] = us, ops = [[[w, z], [x, y]], [[w, y], [x, z]], [[w, x], [y, z]]]; const q = h ? ops.map((o, k) => ({ o, k, t: h.cp[o[0][0]][o[0][1]] + h.cp[o[1][0]][o[1][1]] })).sort((s, t) => s.t - t.t || s.k - t.k)[0].o : ops[0]; return { c: i, a: q[0], b: q[1], pa: null, pb: null }; };
+  if (!p.rondas.length) { const o = p.conf.nivel ? baraja(rango(nu), r).sort((x, y) => niv(y) - niv(x)) : p.conf.orden0 === 'lista' ? rango(nu) : baraja(rango(nu), r); return { p: rango(c).map(i => arma(i, o.slice(i * porPista, (i + 1) * porPista))), d: o.slice(c * porPista) }; }
+  const R = p.rondas[p.rondas.length - 1], h = fija ? null : historialPool(p.jugadores.length, p.rondas), M = [...R.p].sort((x, y) => x.c - y.c);
+  const G = M.map(m => unidadDe(p, m.pa > m.pb ? m.a : m.b)), P = M.map(m => unidadDe(p, m.pa > m.pb ? m.b : m.a)), cola = [...(R.d || [])], k = G[0].length;
+  // en la última pista, quien pierde deja el sitio a quien espera
+  const ult = c - 1, entran = cola.splice(0, k), salen = (fija ? P[ult] : [...P[ult]].sort((x, y) => h.ds[x] - h.ds[y] || h.pj[y] - h.pj[x])).slice(0, entran.length), quedan = P[ult].filter(u => !salen.includes(u));
+  const d = [...cola, ...salen];
+  if (c === 1) return { p: [arma(0, [...G[0], ...quedan, ...entran], h)], d };
+  const ps = rango(c).map(i => { const suben = i < ult ? G[i + 1] : [...quedan, ...entran], bajan = i > 0 ? P[i - 1] : G[0]; const us = fija ? [bajan[0], suben[0]] : [bajan[0], suben[0], bajan[1], suben[1]]; return arma(i, us, fija ? null : h); });
+  // al subir o bajar se separan las parejas: arma() busca la mezcla que menos se ha repetido
+  return { p: ps, d };
+}
+const dinamico = p => p.formato === 'mexicano' || p.formato === 'pozo';
+const siguienteRonda = p => p.formato === 'mexicano' ? rondaMexicano(p) : rondaPozo(p);
+/* Rondas al crear el pool */
+function rondasIniciales(p) {
+  const n = p.jugadores.length, c = p.conf;
+  if (p.formato === 'parejas') return rondasLiguilla(p.parejas.length, c.pistas, c.vueltas).map(R => ({ p: R.us.map(([x, y], i) => partidoU(p, i, x, y)), d: R.d }));
+  if (dinamico(p)) return [siguienteRonda({ ...p, rondas: [] })];
+  return rondasAmericano(n, c.pistas, c.rondas, p.formato === 'mixto' ? p.jugadores.map(j => j.sexo) : null);
+}
+/* Reparto en parejas: al azar, equilibradas por nivel (el mejor con el que menos) o mixtas */
+function formarParejas(js, modo, r = Math.random) {
+  const o = baraja(rango(js.length), r), nv = i => js[i].nivel || 3;
+  if (modo === 'nivel') { o.sort((x, y) => nv(y) - nv(x)); return rango(Math.floor(o.length / 2)).map(i => [o[i], o[o.length - 1 - i]]); }
+  if (modo === 'mixtas') { const F = o.filter(i => js[i].sexo === 'F').sort((x, y) => nv(y) - nv(x)), H = o.filter(i => js[i].sexo !== 'F').sort((x, y) => nv(x) - nv(y)), k = Math.min(F.length, H.length), rest = [...F.slice(k), ...H.slice(k)]; return [...rango(k).map(i => [F[i], H[i]]), ...rango(Math.floor(rest.length / 2)).map(i => [rest[2 * i], rest[2 * i + 1]])]; }
+  return rango(Math.floor(o.length / 2)).map(i => [o[2 * i], o[2 * i + 1]]);
+}
+/* Fase final de las parejas fijas */
+function faseFinal(p, que) {
+  const C = clasificacion(p).map(x => x.u), pa = (c, x, y, t) => ({ ...partidoU(p, c, x, y), t });
+  if (que === 'semis') return { fase: 'semis', p: [pa(0, C[0], C[3], 'Semifinal'), pa(Math.min(1, p.conf.pistas - 1), C[1], C[2], 'Semifinal')], d: [] };
+  const S = p.rondas.find(R => R.fase === 'semis');
+  if (S) { const g = m => unidadDe(p, m.pa > m.pb ? m.a : m.b)[0], q = m => unidadDe(p, m.pa > m.pb ? m.b : m.a)[0]; return { fase: 'final', p: [pa(0, g(S.p[0]), g(S.p[1]), 'Final'), pa(Math.min(1, p.conf.pistas - 1), q(S.p[0]), q(S.p[1]), 'Tercer puesto')], d: [] }; }
+  return { fase: 'final', p: [pa(0, C[0], C[1], 'Final')], d: [] };
+}
+/* Puestos finales: con final jugada mandan sus resultados; el resto, la clasificación */
+function podioPool(p) {
+  const C = clasificacion(p), F = p.rondas.find(R => R.fase === 'final'); if (!F || !rondaHecha(F)) return C;
+  const o = F.p.flatMap(m => { const A = unidadDe(p, m.a)[0], B = unidadDe(p, m.b)[0]; return m.pa > m.pb ? [A, B] : [B, A]; });
+  return [...o.map(u => C.find(x => x.u === u)), ...C.filter(x => !o.includes(x.u))].map((x, i) => ({ ...x, pos: i + 1 }));
+}
+/* ---------- Pantallas de los pools ---------- */
+const poolDe = id => (state.pools || []).find(p => p.id === id);
+const pistaTxt = (p, c) => p.conf.nombres?.[c] || `Pista ${c + 1}`;
+const segP = (ops, val, attr, lab) => `<div class="flex flex-wrap gap-2" role="group" aria-label="${lab}">${ops.map(([k, l]) => `<button type="button" class="rounded-full border px-3.5 py-1.5 text-[14px] font-semibold ${String(val) === String(k) ? 'bg-court text-courtink border-court' : 'border-line bg-surface'}" aria-pressed="${String(val) === String(k)}" ${attr}="${k}">${l}</button>`).join('')}</div>`;
+const puntTxt = c => ({ total: `${c.n} puntos a repartir`, meta: `primero en llegar a ${c.n}`, juegos: `set corto a ${c.n} juegos`, tiempo: `partidos de ${c.n} minutos` }[c.tipo]);
+const ganadorPool = p => p.estado === 'terminado' ? conY(podioPool(p).filter(x => x.pos === 1).map(x => nombreU(p, x.u))) : '';
+const nomFase = (p, k) => { const R = p.rondas[k]; return R.fase === 'semis' ? 'Semifinales' : R.fase === 'final' ? 'Final' : `Ronda ${k + 1}`; };
+function vPools() {
+  const L = [...(state.pools || [])].sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.creado || '').localeCompare(String(a.creado || '')));
+  const tarj = p => { const j = p.rondas.flatMap(R => R.p), h = j.filter(jugado).length, fin = p.estado === 'terminado'; return `<button class="panel p-5 text-left flex flex-col gap-2 min-w-0 hover:bg-surface2/50" data-go="pool:${p.id}">
+    <span class="flex items-start justify-between gap-2"><span class="font-display text-2xl font-bold leading-tight min-w-0">${esc(p.nombre)}</span><span class="chip ${fin ? 'chip-neutral' : 'chip-ok'}">${fin ? 'Terminado' : 'En juego'}</span></span>
+    <span class="text-[13.5px] text-muted">${fmtDate(p.fecha, { weekday: 'long', day: 'numeric', month: 'long' })} · ${FORMATO_POOL[p.formato].n} · ${p.jugadores.length} personas</span>
+    <span class="text-[14px]">${fin ? `Ganó <strong>${esc(ganadorPool(p))}</strong>` : `${nomFase(p, p.rondas.length - 1)} · ${h} de ${j.length} partidos con resultado`}</span></button>`; };
+  const en = L.filter(p => p.estado !== 'terminado'), fin = L.filter(p => p.estado === 'terminado');
+  return pageHead('Pools', 'Organiza un pool (o pozo) de pádel: la app forma los partidos, reparte las pistas y lleva la clasificación.', `<button class="btn btn-primary" data-go="pool:nuevo">${ui.np ? 'Seguir preparando el pool' : 'Organizar un pool'}</button>`)
+    + (en.length ? `<section class="flex flex-col gap-3"><h2 class="text-2xl font-bold">En juego</h2><div class="grid md:grid-cols-2 gap-3 stagger">${en.map(tarj).join('')}</div></section>` : '')
+    + (fin.length ? `<section class="flex flex-col gap-3"><h2 class="text-2xl font-bold">Terminados</h2><div class="grid md:grid-cols-2 gap-3 stagger">${fin.map(tarj).join('')}</div></section>` : '')
+    + `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold">Qué formato elegir</h2><p class="text-[13.5px] text-muted mb-2">Los cinco sirven para cualquier nivel. Lo que cambia es con quién juegas y cómo se gana.</p><ul class="divide-y divide-line">${Object.values(FORMATO_POOL).map(f => `<li class="py-3 grid md:grid-cols-[14rem,1fr] gap-x-6 gap-y-1"><div class="font-semibold">${f.n}</div><div class="text-[14px]"><p>${f.d}</p><p class="text-muted mt-1">${f.para}</p></div></li>`).join('')}</ul></section>`;
+}
+/* ---------- Preparar un pool nuevo (borrador en ui.np) ---------- */
+const NP0 = () => ({ nombre: '', fecha: TODAY_ISO, formato: 'americano', js: [], parejas: null, modoPar: 'azar', sexo: 'M', conf: { pistas: null, nombres: [], punt: { tipo: 'total', n: 24 }, rondas: null, desc: 'media', orden: null, mex: '14', fija: true, vueltas: 1, nivel: false } });
+/* Valores que se usan de verdad: los que ha tocado Andrés o, si no, los recomendados */
+function npCalc() {
+  const np = ui.np, n = np.js.length, f = np.formato, c = np.conf, par = f === 'parejas' || (f === 'pozo' && c.fija), F = np.js.filter(j => j.sexo === 'F').length, H = n - F, mix = f === 'mixto';
+  const maxP = Math.max(1, mix ? Math.floor(Math.min(F, H) / 2) : Math.floor(n / 4)), pistas = Math.min(c.pistas || maxP, maxP);
+  const todos = f === 'parejas' ? null : n >= 4 ? rondasTodos(n, pistas, mix, H) : 0, min = minRonda(c.punt);
+  const rec = f === 'mexicano' || f === 'pozo' ? Math.max(4, Math.min(8, Math.round(105 / min))) : Math.max(1, Math.min(todos || 1, Math.max(3, Math.round(120 / min))));   // lo que cabe en unas dos horas
+  const rondas = f === 'parejas' ? (n >= 4 && n % 2 === 0 ? rondasLiguilla(n / 2, pistas, c.vueltas).length : 0) : Math.min(c.rondas || rec, 30);
+  const orden = f === 'pozo' ? (['posicion', 'pistas'].includes(c.orden) ? c.orden : 'posicion') : ['puntos', 'victorias'].includes(c.orden) ? c.orden : f === 'parejas' ? 'victorias' : 'puntos';
+  const desc = n - pistas * 4;
+  let falta = '';
+  if (n < 4) falta = n ? `Faltan ${4 - n} ${4 - n === 1 ? 'persona' : 'personas'} para poder jugar.` : 'Elige quién juega.';
+  else if (mix && (F < 2 || H < 2)) falta = 'Para el americano mixto hacen falta al menos dos mujeres y dos hombres.';
+  else if (par && n % 2) falta = 'Con parejas fijas tiene que haber un número par de personas: añade a alguien o quita a una persona.';
+  return { n, F, H, par, mix, maxP, pistas, todos, min, rec, rondas, orden, desc, falta, total: rondas * min - CAMBIO_MIN };
+}
+function npParejas(rehacer) {
+  const np = ui.np, k = npCalc(); if (!k.par || k.n % 2 || k.n < 4) { np.parejas = null; return; }
+  const ok = np.parejas && np.parejas.length === k.n / 2 && np.parejas.flat().every(i => i < k.n); if (rehacer || !ok) { np.parejas = formarParejas(np.js, np.modoPar); np.swap = null; }
+}
+function vPoolNuevo() {
+  const np = ui.np = ui.np || NP0(), c = np.conf; npParejas(); const k = npCalc(), al = new Set(np.js.map(j => j.id).filter(Boolean));
+  const paso = (n, t, sub, cont) => `<section class="panel p-5 min-w-0 flex flex-col gap-4"><div><h2 class="text-2xl font-bold">${n}. ${t}</h2>${sub ? `<p class="text-[13.5px] text-muted">${sub}</p>` : ''}</div>${cont}</section>`;
+  const paso1 = paso(1, 'Quién juega', 'Marca a tus alumnos y añade a mano a quien no esté en la escuela.', `
+    ${state.grupos.filter(g => reales().some(a => a.grupo === g.id)).map(g => { const as = reales().filter(a => a.grupo === g.id), todos = as.every(a => al.has(a.id)); return `<div><div class="flex items-center gap-3 mb-1.5"><span class="lbl !mb-0">${esc(g.nombre)}</span><button type="button" class="text-[13px] text-court font-semibold" data-np-grupo="${g.id}">${todos ? 'Quitar a todos' : 'Elegir a todos'}</button></div><div class="flex flex-wrap gap-1.5">${as.map(a => `<button type="button" class="chip !py-1.5 !px-3 !text-[13.5px] ${al.has(a.id) ? 'bg-court text-courtink' : 'chip-neutral'}" data-np-al="${a.id}" aria-pressed="${al.has(a.id)}">${esc(a.nombre)}</button>`).join('')}</div></div>`; }).join('')}
+    <form id="fInv" class="flex flex-wrap items-end gap-2"><div class="flex-1 min-w-[200px]"><label class="lbl" for="npInv">Añadir invitados</label><input id="npInv" class="field" list="npNombres" autocomplete="off" placeholder="Nombre, o varios separados por comas"></div><datalist id="npNombres">${[...nombresMios().values()].map(x => `<option value="${esc(x)}">`).join('')}</datalist>${segP([['M', 'Hombre'], ['F', 'Mujer']], np.sexo, 'data-np-sexo', 'Sexo de los invitados')}<button class="btn btn-ghost" type="submit">Añadir</button></form>
+    ${k.n ? `<div><div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><strong>${k.n} ${k.n === 1 ? 'persona' : 'personas'}</strong><span class="text-[13px] text-muted">El nivel (1 a 5) sirve para igualar parejas y pistas. Si no lo usas, déjalo en 3.</span></div><ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-5">${np.js.map((j, i) => `<li class="flex items-center gap-2 py-1 border-b border-line/60 min-w-0"><span class="min-w-0 flex-1 text-[14px] leading-tight">${esc(j.nombre)}</span><button type="button" class="chip chip-neutral shrink-0" data-np-js="${i}" aria-label="${esc(j.nombre)}: ${j.sexo === 'F' ? 'mujer' : 'hombre'}. Tocar para cambiar">${j.sexo === 'F' ? 'Mujer' : 'Hombre'}</button><select class="field !w-[4.2rem] !py-1 !px-2 shrink-0 tnum" data-np-nivel="${i}" aria-label="Nivel de ${esc(j.nombre)}">${[1, 2, 3, 4, 5].map(v => `<option ${v === (j.nivel || 3) ? 'selected' : ''}>${v}</option>`).join('')}</select><button type="button" class="ibtn shrink-0" data-np-quita="${i}" aria-label="Quitar a ${esc(j.nombre)}">✕</button></li>`).join('')}</ul></div>` : ''}`);
+  const paso2 = paso(2, 'Formato', '', `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${Object.entries(FORMATO_POOL).map(([id, f]) => `<button type="button" class="text-left rounded-2xl border p-4 ${np.formato === id ? 'border-court bg-court/10' : 'border-line hover:bg-surface2/50'}" data-np-f="${id}" aria-pressed="${np.formato === id}"><span class="block font-semibold">${f.n}</span><span class="block text-[13.5px] text-muted">${f.corta}</span></button>`).join('')}</div><div class="text-[14px]"><p>${FORMATO_POOL[np.formato].d}</p><p class="text-muted mt-1">${FORMATO_POOL[np.formato].para}</p></div>`);
+  const campo = (l, x, nota = '') => `<div class="min-w-0"><div class="lbl">${l}</div>${x}${nota ? `<p class="text-[12.5px] text-muted mt-1.5">${nota}</p>` : ''}</div>`;
+  const cuenta = (id, v, min, max) => `<div class="inline-flex items-center gap-3"><button type="button" class="btn btn-ghost !p-0 !w-10 !h-10 text-xl" data-np-mas="${id}|-1" ${v <= min ? 'disabled style="opacity:.4"' : ''} aria-label="Uno menos">−</button><span class="num text-3xl font-bold w-10 text-center">${v}</span><button type="button" class="btn btn-ghost !p-0 !w-10 !h-10 text-xl" data-np-mas="${id}|1" ${v >= max ? 'disabled style="opacity:.4"' : ''} aria-label="Uno más">+</button></div>`;
+  const U = PUNT[c.punt.tipo], cfg = [];
+  cfg.push(campo('Pistas', cuenta('pistas', k.pistas, 1, k.maxP), k.n >= 4 ? (k.desc > 0 ? `En cada ronda ${k.desc === 1 ? 'descansa 1 persona' : `descansan ${k.desc} personas`}, por turnos.` : 'Juega todo el mundo en todas las rondas.') : ''));
+  if (np.formato === 'parejas') cfg.push(campo('Vueltas', segP([[1, 'Una vuelta'], [2, 'Ida y vuelta']], c.vueltas, 'data-np-c="vueltas"  data-v', 'Vueltas'), k.rondas ? `Salen ${k.rondas} rondas para que todas las parejas se enfrenten.` : ''));
+  else cfg.push(campo('Rondas', cuenta('rondas', k.rondas, 1, 30), k.todos && (np.formato === 'americano' || k.mix) ? (k.rondas >= k.todos ? 'Suficientes para que todos jueguen con todos.' : `Para que todos jueguen con todos harían falta ${k.todos}.`) : 'Es una previsión: durante el pool puedes parar antes o añadir más.'));
+  cfg.push(campo('Cómo se juega cada partido', segP(Object.entries(PUNT).map(([id, x]) => [id, x.n]), c.punt.tipo, 'data-np-pt', 'Tipo de puntuación'), U.d(c.punt.n)), campo(c.punt.tipo === 'tiempo' ? 'Minutos por partido' : c.punt.tipo === 'juegos' ? 'Juegos' : 'Puntos', segP(U.ops.map(x => [x, x]), c.punt.n, 'data-np-pn', 'Cantidad')));
+  if (np.formato === 'mexicano') cfg.push(campo('Reparto dentro de cada pista', segP([['14', '1.º y 4.º contra 2.º y 3.º'], ['13', '1.º y 3.º contra 2.º y 4.º']], c.mex, 'data-np-c="mex" data-v', 'Reparto en la pista'), 'La primera opción iguala más los partidos.'));
+  if (np.formato === 'pozo') cfg.push(campo('Parejas', segP([['1', 'Fijas todo el pool'], ['0', 'Cambian en cada ronda']], c.fija ? '1' : '0', 'data-np-c="fija" data-v', 'Parejas del pozo'), c.fija ? 'Cada pareja sube y baja junta.' : 'Quien gana sube y juega con otra persona: el resultado es individual.'));
+  if (dinamico({ formato: np.formato })) cfg.push(campo('Primera ronda', segP([['0', 'Por sorteo'], ['1', 'Por nivel']], c.nivel ? '1' : '0', 'data-np-c="nivel" data-v', 'Primera ronda'), c.nivel ? 'Los niveles más altos empiezan en la pista 1.' : ''));
+  cfg.push(campo('Quién gana', np.formato === 'pozo' ? segP([['posicion', 'Quien acabe más arriba'], ['pistas', 'Quien sume más por pista']], k.orden, 'data-np-c="orden" data-v', 'Cómo se gana') : segP([['puntos', `Más ${U.u} sumados`], ['victorias', 'Más victorias']], k.orden, 'data-np-c="orden" data-v', 'Cómo se gana'), np.formato === 'pozo' ? (k.orden === 'posicion' ? 'Cuenta la última ronda: gana quien se quede con la pista 1.' : `Cada victoria vale más cuanto mejor es la pista (en la 1, ${k.pistas} ${k.pistas === 1 ? 'punto' : 'puntos'}; en la última, 1).`) : ''));
+  if (!k.par && np.formato !== 'pozo' && k.desc > 0 && k.orden === 'puntos') cfg.push(campo('Cuando alguien descansa', segP([['media', 'Suma su propia media'], ['nada', 'No suma nada']], c.desc, 'data-np-c="desc" data-v', 'Compensación por descanso'), 'Con la media nadie sale perjudicado por descansar más veces.'));
+  const paso3 = paso(3, 'Pistas y puntuación', '', `<div class="grid md:grid-cols-2 gap-x-8 gap-y-5">${cfg.join('')}</div><details><summary class="cursor-pointer text-[14px] font-semibold text-court">Poner nombre a las pistas</summary><div class="grid sm:grid-cols-3 gap-2 mt-2">${rango(k.pistas).map(i => `<input class="field" data-np-nom="${i}" aria-label="Nombre de la pista ${i + 1}" placeholder="Pista ${i + 1}" value="${esc(c.nombres[i] || '')}">`).join('')}</div></details>`);
+  const paso4 = k.par ? paso(4, 'Parejas', np.parejas ? 'Toca dos nombres para intercambiarlos.' : '', np.parejas ? `<div class="flex flex-wrap gap-2">${[['azar', 'Sortear'], ['nivel', 'Igualar por nivel'], ['mixtas', 'Hacer mixtas']].map(([m, l]) => `<button type="button" class="btn btn-ghost ${np.modoPar === m ? '!border-court text-court' : ''}" data-np-par="${m}">${l}</button>`).join('')}</div><ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">${np.parejas.map((q, i) => `<li class="rounded-2xl bg-surface2/60 p-2.5 flex items-center gap-2 min-w-0"><span class="num font-bold text-muted w-5 text-center shrink-0">${i + 1}</span><div class="flex flex-wrap gap-1.5 min-w-0">${q.map(j => `<button type="button" class="chip !py-1.5 !px-3 !text-[13.5px] ${np.swap === j ? 'bg-ball text-ballink' : 'bg-surface border border-line'}" data-np-swap="${j}" aria-pressed="${np.swap === j}">${esc(np.js[j].nombre)}</button>`).join('')}</div></li>`).join('')}</ul>` : `<p class="text-muted text-[14px]">${k.falta || 'Elige primero quién juega.'}</p>`) : '';
+  const nomDef = nombrePoolDef(np);
+  return `<button class="btn btn-ghost self-start" data-go="pools">${I.back} Pools</button>` + pageHead('Organizar un pool', 'Elige a la gente y el formato. Lo demás ya viene con valores recomendados.') + paso1 + paso2 + paso3 + paso4
+    + `<section class="panel p-5 flex flex-col gap-4"><div class="grid sm:grid-cols-[1fr,12rem] gap-3"><div><label class="lbl" for="npNom">Nombre del pool</label><input id="npNom" class="field" data-np-t="nombre" value="${esc(np.nombre)}" placeholder="${esc(nomDef)}"></div><div><label class="lbl" for="npFecha">Fecha</label><input id="npFecha" type="date" class="field" data-np-t="fecha" value="${np.fecha}"></div></div>
+    ${k.falta ? `<p class="text-[14.5px] font-semibold text-warn">${k.falta}</p>` : `<p class="text-[15px]"><strong>${FORMATO_POOL[np.formato].n}</strong> con ${k.n} personas en ${k.pistas} ${k.pistas === 1 ? 'pista' : 'pistas'}: ${k.rondas} ${k.rondas === 1 ? 'ronda' : 'rondas'}, ${puntTxt(c.punt)}. Duración aproximada: <strong>${horasTxt(k.total)}</strong>, con ${CAMBIO_MIN} minutos entre rondas.</p>`}
+    <div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-np-crear ${k.falta ? 'disabled style="opacity:.5"' : ''}>Crear partidos y empezar</button><button class="btn btn-ghost" data-np-cancelar>Descartar</button></div></section>`;
+}
+const nombrePoolDef = np => `${np.formato === 'pozo' ? 'Pozo' : np.formato === 'parejas' ? 'Torneo de parejas' : FORMATO_POOL[np.formato].n} del ${fmtDate(np.fecha || TODAY_ISO, { day: 'numeric', month: 'long' })}`;
+function crearPool() {
+  npParejas(); const np = ui.np, k = npCalc(); if (k.falta) return toast(k.falta);
+  const p = { id: nuevoId('PL'), fecha: np.fecha || TODAY_ISO, nombre: np.nombre.trim() || nombrePoolDef(np), formato: np.formato, estado: 'en_juego', conf: { pistas: k.pistas, nombres: np.conf.nombres.slice(0, k.pistas).map(x => (x || '').trim()), punt: { ...np.conf.punt }, rondas: k.rondas, desc: np.conf.desc, orden: k.orden, mex: np.conf.mex, fija: k.par, vueltas: np.conf.vueltas, nivel: np.conf.nivel }, jugadores: np.js.map(j => ({ id: j.id || null, nombre: j.nombre, sexo: j.sexo, nivel: j.nivel || 3 })), parejas: k.par ? np.parejas.map(x => [...x]) : null, rondas: [], creado: new Date().toISOString() };
+  p.rondas = rondasIniciales(p); state.pools = (state.pools || []).concat(p); ui.np = null; ui.pr = null; go('pool:' + p.id);
+  return guardarPool(p, 'Pool creado');
+}
+/* Guarda el pool sin esperar a la red. Si falla la conexión, lo conserva en este dispositivo y lo reintenta hasta conseguirlo */
+const KEY_POOLS = 'bandeja-pools-pend', poolPend = new Set(); let poolT = null, poolCola = Promise.resolve();
+const copiaPools = () => { const L = [...poolPend].map(poolDe).filter(Boolean); L.length ? S.set(KEY_POOLS, L) : S.del(KEY_POOLS); };
+function guardarPool(p, msg) {
+  if (msg) toast(msg); if (!LIVE) { save(); render(); return; }
+  poolPend.add(p.id); copiaPools(); render(); return subirPools();
+}
+function subirPools() {
+  clearTimeout(poolT);
+  return poolCola = poolCola.then(async () => {
+    let mal = false;
+    for (const id of [...poolPend]) { const p = poolDe(id); poolPend.delete(id); if (p) try { await P.pool(p); } catch (err) { console.error(err); poolPend.add(id); mal = true; } }
+    copiaPools(); if (mal) { toast('No se ha podido subir: queda guardado en este dispositivo y se reintentará solo'); clearTimeout(poolT); poolT = setTimeout(subirPools, 15000); }
+  });
+}
+/* ---------- El pool en marcha ---------- */
+function vPool(id) {
+  const p = poolDe(id); if (!p) return '<p class="text-muted">Ese pool ya no existe.</p><button class="btn btn-ghost self-start" data-go="pools">Volver a Pools</button>';
+  if (ui.prId !== id) { ui.prId = id; ui.pr = null; }
+  const fin = p.estado === 'terminado', nR = p.rondas.length, act = p.rondas.findIndex(R => !rondaHecha(R)), r = Math.min(ui.pr ?? (act < 0 ? nR - 1 : act), nR - 1), R = p.rondas[r], hecha = rondaHecha(R), ult = r === nR - 1, todo = p.rondas.every(rondaHecha), liga = p.formato === 'parejas', prev = p.conf.rondas;
+  const lado = (m, xs, pts, gana) => `<div class="flex items-center gap-3 min-w-0"><div class="min-w-0 flex-1 ${gana === false ? 'text-muted' : ''}">${xs.map(j => `<div class="truncate ${gana ? 'font-bold' : 'font-semibold'}">${esc(p.jugadores[j].nombre)}</div>`).join('')}</div><div class="num text-4xl font-bold w-14 text-right ${gana ? 'text-ok' : gana === false ? 'text-muted' : ''}">${pts ?? '–'}</div></div>`;
+  const partido = (m, i) => { const j = jugado(m), g = j ? Math.sign(m.pa - m.pb) : null; return `<button class="panel p-4 text-left flex flex-col gap-2.5 min-w-0 hover:bg-surface2/50" data-pres="${r}|${i}" aria-label="${esc(pistaTxt(p, m.c))}: ${esc(parTxt(p, m.a))} contra ${esc(parTxt(p, m.b))}. ${j ? `Resultado ${m.pa} a ${m.pb}. Cambiar` : 'Poner resultado'}"><span class="flex items-center justify-between gap-2 text-[13px]"><strong class="text-court">${m.t ? esc(m.t) + ' · ' : ''}${esc(pistaTxt(p, m.c))}</strong>${fin ? '' : `<span class="chip ${j ? 'chip-neutral' : 'bg-ball text-ballink'}">${j ? 'Cambiar' : 'Poner resultado'}</span>`}</span>${lado(m, m.a, m.pa, g == null || g === 0 ? null : g > 0)}<span class="block border-t border-line"></span>${lado(m, m.b, m.pb, g == null || g === 0 ? null : g < 0)}</button>`; };
+  const desc = (R.d || []).length ? `<div class="rounded-2xl bg-surface2/70 px-4 py-3 text-[14px]"><strong>Descansan:</strong> ${R.d.map(u => esc(nombreU(p, u))).join(', ')}${ult && p.formato === 'pozo' && !fin ? '. Entran en la próxima ronda por la última pista.' : ''}</div>` : '';
+  // qué toca ahora
+  let sig = '';
+  if (!fin) {
+    const semi = p.rondas.some(x => x.fase === 'semis'), final = p.rondas.some(x => x.fase === 'final'), b = [];
+    if (!hecha) b.push(`<p class="text-[14px] text-muted">Toca cada partido para apuntar el resultado.${dinamico(p) && ult ? ' Al completar la ronda podrás montar la siguiente.' : ''}</p>`);
+    else if (!ult) b.push(`<button class="btn btn-primary" data-pr="${r + 1}">Ir a ${nomFase(p, r + 1).toLowerCase()}</button>`);
+    else if (dinamico(p)) b.push(`<button class="btn ${nR < prev ? 'btn-primary' : 'btn-ghost'}" data-pool-sig>Montar la ronda ${nR + 1}</button>`);
+    else if (!liga) b.push('<button class="btn btn-ghost" data-pool-sig>Añadir otra ronda</button>');
+    if (liga && todo && !final) { if (!semi && p.parejas.length >= 4) b.push('<button class="btn btn-primary" data-pool-fase="semis">Jugar semifinales</button>'); b.push(`<button class="btn ${semi ? 'btn-primary' : 'btn-ghost'}" data-pool-fase="final">${semi ? 'Jugar la final' : 'Ir directos a la final'}</button>`); }
+    if (todo && (!dinamico(p) || nR >= prev || nR > 1)) b.push(`<button class="btn ${dinamico(p) ? (nR >= prev ? 'btn-primary' : 'btn-ghost') : (liga && !final ? 'btn-ghost' : 'btn-primary')}" data-pool-fin>Terminar y ver el podio</button>`);
+    sig = `<div class="flex flex-wrap items-center gap-2">${b.join('')}</div>`;
+  }
+  const C = fin ? podioPool(p) : clasificacion(p), hay = p.rondas.some(x => x.p.some(jugado));
+  const cro = !fin && p.conf.punt.tipo === 'tiempo' ? vCrono(p) : '';
+  const podio = fin ? `<section class="panel p-5"><h2 class="text-2xl font-bold mb-3">Podio</h2><ol class="grid sm:grid-cols-3 gap-3">${C.slice(0, 3).map(x => `<li class="rounded-2xl p-4 ${x.pos === 1 ? 'bg-ball text-ballink' : 'bg-surface2'}"><div class="num text-4xl font-bold leading-none">${x.pos}.º</div><div class="font-semibold text-lg mt-1">${esc(nombreU(p, x.u))}</div><div class="text-[13px] opacity-80">${x.v} ${x.v === 1 ? 'victoria' : 'victorias'} · ${x.pts} ${PUNT[p.conf.punt.tipo].u} a favor</div></li>`).join('')}</ol></section>` : '';
+  return `<button class="btn btn-ghost self-start" data-go="pools">${I.back} Pools</button>`
+    + pageHead(esc(p.nombre), `${FORMATO_POOL[p.formato].n} · ${p.jugadores.length} personas · ${puntTxt(p.conf.punt)} · ${fmtDate(p.fecha, { weekday: 'long', day: 'numeric', month: 'long' })}`, `<button class="btn btn-ghost" data-pool-wa="${fin ? 'clas' : 'ronda|' + r}">${fin ? 'Compartir el resultado' : 'Enviar la ronda por WhatsApp'}</button>`)
+    + podio + cro
+    + `<div class="grid lg:grid-cols-5 gap-4 items-start"><section class="lg:col-span-3 flex flex-col gap-3 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-2xl font-bold">${nomFase(p, r)}</h2><span class="text-[13px] text-muted">${R.p.filter(jugado).length} de ${R.p.length} partidos con resultado</span></div>
+      ${nR > 1 ? `<div class="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Rondas">${p.rondas.map((x, i) => `<button class="shrink-0 rounded-full border px-3 h-9 text-[13.5px] font-bold tnum ${i === r ? 'bg-court text-courtink border-court' : rondaHecha(x) ? 'border-line bg-surface2 text-muted' : 'border-line bg-surface'}" data-pr="${i}" aria-pressed="${i === r}" aria-label="${nomFase(p, i)}${rondaHecha(x) ? ', completa' : ''}">${x.fase === 'semis' ? 'Semis' : x.fase === 'final' ? 'Final' : i + 1}</button>`).join('')}</div>` : ''}
+      <div class="grid sm:grid-cols-2 gap-3">${R.p.map((m, i) => [m, i]).sort((x, y) => x[0].c - y[0].c).map(([m, i]) => partido(m, i)).join('')}</div>${desc}${sig}</section>
+    <section class="panel lg:col-span-2 min-w-0"><div class="px-5 pt-5 pb-1 flex items-center justify-between gap-2"><h2 class="text-2xl font-bold">Clasificación</h2>${hay ? '<button class="text-[13px] font-semibold text-court" data-pool-wa="clas">Enviar</button>' : ''}</div>${tablaPool(p, C)}<p class="px-5 pb-5 pt-2 text-[12.5px] text-muted">${notaClas(p)}</p></section></div>`
+    + `<section class="flex flex-wrap gap-2"><button class="btn btn-ghost" data-pool-jug>Cambiar nombres o sustituir a alguien</button>${!fin && nR > 1 && ult && !R.p.some(jugado) && !(liga && !R.fase) ? '<button class="btn btn-ghost" data-pool-quitar>Quitar esta ronda</button>' : ''}${fin ? '<button class="btn btn-ghost" data-pool-abrir>Volver a abrirlo</button>' : ''}<button class="btn btn-ghost text-bad" data-pool-del>Eliminar el pool</button></section>`;
+}
+function notaClas(p) {
+  const c = p.conf, u = PUNT[c.punt.tipo].u;
+  if (c.orden === 'posicion') return 'Ordenada por la pista en la que acaba cada uno en la última ronda. Si coinciden, por victorias.';
+  if (c.orden === 'pistas') return `Cada victoria suma según la pista: ${c.pistas} en la primera y 1 en la última. Si hay empate, por victorias.`;
+  const des = !conPares(p) && c.desc !== 'nada' && c.orden === 'puntos' && p.rondas.some(R => (R.d || []).length) ? ' Quien descansa suma su propia media de esa jornada (entre paréntesis).' : '';
+  return (c.orden === 'victorias' ? `Primero cuentan las victorias (el empate vale media); después, el enfrentamiento directo y la diferencia de ${u}.` : `Gana quien suma más ${u}. Si hay empate, por victorias y por diferencia.`) + des + (p.rondas.some(R => R.fase) ? ' Las semifinales y la final no suman aquí: deciden el podio.' : '');
+}
+function tablaPool(p, C) {
+  const c = p.conf, u = PUNT[c.punt.tipo].u, pos = c.orden === 'posicion', pis = c.orden === 'pistas', emp = C.some(x => x.e);
+  const cols = [pos && ['Pista', x => x.pista >= 90 ? (x.pj || x.ds ? 'Espera' : '—') : x.pista + 1], pis && ['Pts', x => `<strong>${x.pp}</strong>`], !pos && !pis && c.orden === 'puntos' && [u === 'puntos' ? 'Puntos' : 'Juegos', x => `<strong class="num text-lg">${x.total}</strong>${x.comp ? ` <span class="text-muted text-[12px]">(+${x.comp})</span>` : ''}`], ['PJ', x => x.pj], ['G', x => c.orden === 'victorias' ? `<strong class="num text-lg">${x.v}</strong>` : x.v], emp && ['E', x => x.e], ['P', x => x.d], ['Dif.', x => (x.dif > 0 ? '+' : '') + x.dif]].filter(Boolean);
+  return `<div class="scroll-x"><table class="data"><thead><tr><th class="!pr-0">#</th><th>${conPares(p) ? 'Pareja' : 'Jugador'}</th>${cols.map(([l]) => `<th class="text-right !px-2">${l}</th>`).join('')}</tr></thead><tbody>${C.map(x => `<tr><td class="num text-lg font-bold !pr-0 ${x.pos <= 3 && x.pj ? 'text-court' : 'text-muted'}">${x.pj || x.ds ? x.pos : '–'}</td><td class="font-semibold leading-tight">${unidades(p)[x.u].map(j => esc(conPares(p) ? nomJP(p, j) : p.jugadores[j].nombre)).join('<br>')}</td>${cols.map(([, f]) => `<td class="text-right tnum !px-2 whitespace-nowrap">${f(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+/* ---------- Cronómetro de los partidos por tiempo ---------- */
+const crono = { id: null, resta: 0, fin: 0, on: false, t: null, wake: null };
+const cronoResta = () => crono.on ? Math.max(0, Math.ceil((crono.fin - Date.now()) / 1000)) : crono.resta;
+function vCrono(p) {
+  if (crono.id !== p.id && !crono.on) { crono.id = p.id; crono.resta = p.conf.punt.n * 60; }
+  if (crono.id !== p.id) return '<section class="panel p-4 text-[14px] text-muted">Hay un cronómetro en marcha en otro pool.</section>';
+  const s = cronoResta(), ini = s === p.conf.punt.n * 60;
+  return `<section class="panel p-4 flex flex-wrap items-center gap-x-6 gap-y-3"><div><div class="text-[13px] font-semibold text-muted">Tiempo de la ronda</div><div class="num text-6xl font-bold leading-none ${s === 0 ? 'text-bad' : ''}" id="cronoT" role="timer">${mmss(s)}</div></div><div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-crono="${crono.on ? 'pausa' : 'ini'}">${crono.on ? 'Pausar' : ini ? 'Empezar' : s === 0 ? 'Empezar de nuevo' : 'Seguir'}</button>${!crono.on && !ini ? '<button class="btn btn-ghost" data-crono="cero">Volver al principio</button>' : ''}<button class="btn btn-ghost" data-crono="mas">+1 minuto</button></div><p class="text-[13px] text-muted basis-full sm:basis-auto">Al llegar a cero suena un pitido. Deja la pantalla encendida y el sonido activado.</p></section>`;
+}
+function cronoAcc(q) {
+  const p = poolDe(crono.id); if (!p) return; prepararSonido(); const ent = p.conf.punt.n * 60;
+  if (q === 'ini') { if (crono.resta <= 0) crono.resta = ent; crono.fin = Date.now() + crono.resta * 1000; crono.on = true; clearInterval(crono.t); crono.t = setInterval(cronoTic, 250); navigator.wakeLock?.request('screen').then(w => { crono.wake = w; }, () => {}); }
+  else if (q === 'pausa') { crono.resta = cronoResta(); cronoPara(); }
+  else if (q === 'cero') crono.resta = ent;
+  else if (q === 'mas') { if (crono.on) crono.fin += 60000; else crono.resta += 60; }
+  render();
+}
+function cronoPara() { crono.on = false; clearInterval(crono.t); crono.wake?.release?.().catch(() => {}); crono.wake = null; }
+function cronoTic() {
+  const s = cronoResta(), el = $('#cronoT'); if (el) el.textContent = mmss(s);
+  if (s > 0) return; crono.resta = 0; cronoPara(); pitido(); setTimeout(pitido, 1300); toast('¡Tiempo! Terminad el punto y apuntad el resultado'); if (ui.view === 'pool:' + crono.id && document.getElementById('modal').hidden) render();
+}
+/* ---------- Apuntar un resultado ---------- */
+function modalRes(p, r, i) {
+  const m = p.rondas[r].p[i]; ui.res = { id: p.id, r, i, a: m.pa, b: m.pb };
+  openModal(`<form id="fRes" class="flex flex-col gap-4">${modalHead(esc(pistaTxt(p, m.c)))}<div id="resC"></div><div class="flex flex-wrap gap-2"><button class="btn btn-primary" type="submit">Guardar resultado</button>${jugado(m) ? '<button type="button" class="btn btn-ghost" data-res-borrar>Dejar sin resultado</button>' : ''}</div></form>`, 'sm:max-w-xl');
+  pintarRes();
+}
+const sinEmpate = (p, r) => p.formato === 'pozo' || !!p.rondas[r].fase;
+/* Aviso si el resultado no cuadra con la forma de puntuar; vacío si está bien */
+function avisoRes(p, x) {
+  if (x.a == null || x.b == null) return ''; const { tipo, n } = p.conf.punt, s = x.a + x.b, mx = Math.max(x.a, x.b);
+  if (x.a === x.b && sinEmpate(p, x.r)) return 'Aquí no puede haber empate: jugad un punto de oro y súmaselo a quien lo gane.';
+  if (tipo === 'total' && s !== n && !(sinEmpate(p, x.r) && s === n + 1 && Math.abs(x.a - x.b) === 1)) return `Los dos marcadores suman ${s} y deberían sumar ${n}. Si se cortó antes, guárdalo así.`;
+  if (tipo === 'meta' && mx !== n) return `Nadie ha llegado a ${n}. Si se cortó antes, guárdalo así.`;
+  if (tipo === 'juegos' && (mx < n || mx > n + 1)) return `Un set a ${n} acaba en ${n} o en ${n + 1}. Si se cortó antes, guárdalo así.`;
+  return '';
+}
+function pintarRes() {
+  const x = ui.res, p = x && poolDe(x.id); if (!p || !$('#resC')) return; const m = p.rondas[x.r].p[x.i], { tipo, n } = p.conf.punt, tope = tipo === 'total' || tipo === 'meta' ? n : tipo === 'juegos' ? n + 1 : 12, av = avisoRes(p, x);
+  const lado = (k, xs) => `<div class="rounded-2xl bg-surface2/60 p-3 flex flex-col gap-2 min-w-0"><div class="flex items-center gap-3"><div class="font-semibold min-w-0 flex-1 leading-tight">${esc(conY(xs.map(j => p.jugadores[j].nombre)))}</div><button type="button" class="btn btn-ghost !p-0 !w-10 !h-10 text-xl bg-surface" data-res-mas="${k}|-1" aria-label="Uno menos">−</button><span class="num text-4xl font-bold w-12 text-center" aria-live="polite">${x[k] ?? '–'}</span><button type="button" class="btn btn-ghost !p-0 !w-10 !h-10 text-xl bg-surface" data-res-mas="${k}|1" aria-label="Uno más">+</button></div><div class="grid gap-1" style="grid-template-columns:repeat(auto-fill,minmax(2.35rem,1fr))">${rango(tope + 1).map(v => `<button type="button" class="h-9 rounded-lg text-[14px] font-bold tnum border ${x[k] === v ? 'bg-court text-courtink border-court' : 'border-line bg-surface'}" data-res="${k}|${v}" aria-pressed="${x[k] === v}">${v}</button>`).join('')}</div></div>`;
+  $('#resC').innerHTML = `<div class="flex flex-col gap-3">${lado('a', m.a)}${lado('b', m.b)}<p class="text-[13.5px] ${av ? 'text-warn font-semibold' : 'text-muted'}">${av || (tipo === 'total' ? `Toca los puntos de una pareja y los de la otra se calculan solos (suman ${n}).` : tipo === 'meta' ? `Toca los puntos de quien perdió: la otra pareja se queda con ${n}.` : `Apunta los juegos de cada pareja.`)}</p></div>`;
+}
+function guardarRes(borrar) {
+  const x = ui.res, p = poolDe(x?.id); if (!p) return; const R = p.rondas[x.r], m = R.p[x.i];
+  if (!borrar && (x.a == null || x.b == null)) return toast('Falta el resultado de una pareja');
+  if (!borrar && x.a === x.b && sinEmpate(p, x.r)) return toast('No puede haber empate: súmale el punto de oro a quien lo gane');
+  if (borrar && dinamico(p) && p.rondas[x.r + 1]) { if (p.rondas[x.r + 1].p.some(jugado)) return toast('La ronda siguiente ya se ha jugado con este resultado'); p.rondas.length = x.r + 1; }
+  m.pa = borrar ? null : x.a; m.pb = borrar ? null : x.b; let msg = borrar ? 'Resultado quitado' : 'Resultado guardado';
+  // si la ronda siguiente depende de este resultado y aún no se ha jugado, se vuelve a montar
+  const S = p.rondas[x.r + 1], rehace = S && !S.p.some(jugado) && p.rondas.length === x.r + 2 && (dinamico(p) || S.fase);
+  if (rehace && rondaHecha(R)) { p.rondas.pop(); p.rondas.push(S.fase ? faseFinal(p, S.fase) : siguienteRonda(p)); msg = `Resultado guardado y ${nomFase(p, x.r + 1).toLowerCase()} recalculada`; if (S.fase === 'semis') msg = 'Resultado guardado y semifinales recalculadas'; }
+  else if (!borrar && rondaHecha(R)) msg = x.r === p.rondas.length - 1 ? '¡Ronda completa!' : 'Ronda completa: pasad a la siguiente';
+  ui.pr = x.r; ui.res = null; closeModal(); return guardarPool(p, msg);
+}
+function modalJugadores(p) {
+  openModal(`<form id="fJug" class="flex flex-col gap-4" data-id="${p.id}">${modalHead('Participantes')}<p class="text-[14px] text-muted">Si alguien se va y entra otra persona en su sitio, cambia aquí el nombre: conserva sus partidos y sus puntos.</p><div class="grid sm:grid-cols-2 gap-2">${p.jugadores.map((j, i) => `<input class="field" name="j${i}" value="${esc(j.nombre)}" required aria-label="Participante ${i + 1}">`).join('')}</div><button class="btn btn-primary self-start" type="submit">Guardar nombres</button></form>`, 'sm:max-w-xl');
+}
+/* Texto para el grupo de WhatsApp */
+function textoPool(p, que) {
+  const [t, r] = que.split('|');
+  if (t === 'ronda') { const R = p.rondas[+r]; return `🎾 *${p.nombre}* · ${nomFase(p, +r)}\n\n` + [...R.p].sort((a, b) => a.c - b.c).map(m => `*${m.t ? m.t + ' · ' : ''}${pistaTxt(p, m.c)}*\n${conY(m.a.map(j => p.jugadores[j].nombre))}${jugado(m) ? ` ${m.pa} - ${m.pb} ` : ' 🆚 '}${conY(m.b.map(j => p.jugadores[j].nombre))}`).join('\n\n') + ((R.d || []).length ? `\n\n💤 Descansan: ${R.d.map(u => nombreU(p, u)).join(', ')}` : ''); }
+  const fin = p.estado === 'terminado', C = fin ? podioPool(p) : clasificacion(p), u = PUNT[p.conf.punt.tipo].u, med = { 1: '🥇', 2: '🥈', 3: '🥉' };
+  return `🏆 *${p.nombre}* · ${fin ? 'Clasificación final' : 'Clasificación'}\n\n` + C.map(x => `${med[x.pos] || x.pos + '.'} ${nombreU(p, x.u)}${p.conf.orden === 'puntos' ? ` · ${x.total} ${u}` : p.conf.orden === 'pistas' ? ` · ${x.pp} puntos` : ` · ${x.v} ${x.v === 1 ? 'victoria' : 'victorias'}`}`).join('\n');
+}
+function addInvitados() {
+  const np = ui.np, v = $('#npInv').value.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean), hay = new Set(np.js.map(j => sinTildes(j.nombre))), rep = [], prev = {};
+  (state.pools || []).forEach(p => p.jugadores.forEach(j => { prev[sinTildes(j.nombre)] = j; }));
+  if (!v.length) return toast('Escribe el nombre de quien quieras añadir');
+  v.forEach(n => { const k = sinTildes(n); if (hay.has(k)) return rep.push(n); if (np.js.length >= 40) return; hay.add(k); const a = reales().find(x => sinTildes(x.nombre) === k), q = prev[k]; np.js.push(a ? { id: a.id, nombre: a.nombre, sexo: a.sexo, nivel: q?.nivel || 3 } : { id: null, nombre: q?.nombre || n, sexo: q?.sexo || np.sexo, nivel: q?.nivel || 3 }); });
+  if (rep.length) toast(`Ya ${rep.length === 1 ? 'estaba' : 'estaban'} en la lista: ${rep.join(', ')}`);
+  npParejas(true); render(); setTimeout(() => $('#npInv')?.focus({ preventScroll: true }), 40);
+}
+/* Clics de «Pools»; devuelve true si el clic era suyo */
+function clicPool(e) {
+  const q = s => e.target.closest(s); let x; const np = ui.np;
+  if (ui.view === 'pool:nuevo' && np) {
+    const c = np.conf, re = () => { npParejas(); render(); return true; }, cambia = () => { npParejas(true); render(); return true; };
+    if ((x = q('[data-np-al]'))) { const id = x.dataset.npAl, i = np.js.findIndex(j => j.id === id); if (i >= 0) np.js.splice(i, 1); else { const a = alumno(id); np.js.push({ id, nombre: a.nombre, sexo: a.sexo, nivel: 3 }); } return cambia(); }
+    if ((x = q('[data-np-grupo]'))) { const as = reales().filter(a => a.grupo === x.dataset.npGrupo), esta = a => np.js.some(j => j.id === a.id); if (as.every(esta)) np.js = np.js.filter(j => !as.some(a => a.id === j.id)); else as.filter(a => !esta(a)).forEach(a => np.js.push({ id: a.id, nombre: a.nombre, sexo: a.sexo, nivel: 3 })); return cambia(); }
+    if ((x = q('[data-np-quita]'))) { np.js.splice(+x.dataset.npQuita, 1); return cambia(); }
+    if ((x = q('[data-np-js]'))) { const j = np.js[+x.dataset.npJs]; j.sexo = j.sexo === 'F' ? 'M' : 'F'; return re(); }
+    if ((x = q('[data-np-sexo]'))) { np.sexo = x.dataset.npSexo; const v = $('#npInv').value; render(); $('#npInv').value = v; return true; }
+    if ((x = q('[data-np-f]'))) { np.formato = x.dataset.npF; c.rondas = null; c.orden = null; return re(); }
+    if ((x = q('[data-np-pt]'))) { c.punt = { tipo: x.dataset.npPt, n: PUNT[x.dataset.npPt].def }; c.rondas = null; return re(); }
+    if ((x = q('[data-np-pn]'))) { c.punt.n = +x.dataset.npPn; c.rondas = null; return re(); }
+    if ((x = q('[data-np-c]'))) { const k = x.dataset.npC, v = x.dataset.v; c[k] = k === 'fija' || k === 'nivel' ? v === '1' : k === 'vueltas' ? +v : v; return re(); }
+    if ((x = q('[data-np-mas]'))) { const [k, d] = x.dataset.npMas.split('|'), K = npCalc(); c[k] = Math.max(1, K[k] + +d); if (k === 'pistas') c.rondas = null; return re(); }
+    if ((x = q('[data-np-par]'))) { np.modoPar = x.dataset.npPar; return cambia(); }
+    if ((x = q('[data-np-swap]'))) { const j = +x.dataset.npSwap; if (np.swap == null) np.swap = j; else { const a = np.swap; np.parejas = np.parejas.map(y => y.map(z => z === a ? j : z === j ? a : z)); np.swap = null; } render(); return true; }
+    if (q('[data-np-crear]')) { crearPool(); return true; }
+    if (q('[data-np-cancelar]')) { ui.np = null; go('pools'); return true; }
+    return false;
+  }
+  const res = ui.res;
+  if (res) {
+    const p = poolDe(res.id), { tipo, n } = p.conf.punt, otro = { a: 'b', b: 'a' };
+    const pon = (k, v) => { res[k] = Math.max(0, Math.min(99, v)); const o = otro[k]; if (tipo === 'total' && res[k] <= n && !(sinEmpate(p, res.r) && res[o] != null && res[k] + res[o] === n + 1 && Math.abs(res[k] - res[o]) === 1)) res[o] = n - res[k]; else if (tipo === 'meta' && res[k] < n && res[o] == null) res[o] = n; };
+    if ((x = q('[data-res]'))) { const [k, v] = x.dataset.res.split('|'); pon(k, +v); pintarRes(); return true; }
+    if ((x = q('[data-res-mas]'))) { const [k, d] = x.dataset.resMas.split('|'); if (res[k] == null && +d < 0) return true; pon(k, (res[k] ?? -1) + +d); pintarRes(); return true; }
+    if (q('[data-res-borrar]')) { guardarRes(true); return true; }
+  }
+  const p = ui.view.startsWith('pool:') ? poolDe(ui.view.slice(5)) : null; if (!p) return false;
+  const guarda = m => { guardarPool(p, m); return true; }, dos = (b, t) => { if (b.dataset.ok) return true; b.dataset.ok = '1'; b.textContent = t; return false; };
+  if ((x = q('[data-pres]'))) { const [r, i] = x.dataset.pres.split('|').map(Number); if (p.estado === 'terminado') { toast('El pool está terminado: vuelve a abrirlo para cambiar resultados'); return true; } modalRes(p, r, i); return true; }
+  if ((x = q('[data-pr]'))) { ui.pr = +x.dataset.pr; render(); return true; }
+  if ((x = q('[data-crono]'))) { cronoAcc(x.dataset.crono); return true; }
+  if ((x = q('[data-pool-wa]'))) { window.open('https://wa.me/?text=' + encodeURIComponent(textoPool(p, x.dataset.poolWa)), '_blank', 'noopener'); return true; }
+  if (q('[data-pool-sig]')) { if (dinamico(p)) p.rondas.push(siguienteRonda(p)); else { const R = rondaVariada(p.jugadores.length, p.conf.pistas, historialPool(p.jugadores.length, p.rondas), p.formato === 'mixto' ? p.jugadores.map(j => j.sexo) : null); p.rondas.push({ p: R.p, d: R.d }); } p.conf.rondas = Math.max(p.conf.rondas || 0, p.rondas.length); ui.pr = p.rondas.length - 1; return guarda(`Ronda ${p.rondas.length} preparada`); }
+  if ((x = q('[data-pool-fase]'))) { p.rondas.push(faseFinal(p, x.dataset.poolFase)); ui.pr = p.rondas.length - 1; return guarda(x.dataset.poolFase === 'semis' ? 'Semifinales preparadas' : 'Final preparada'); }
+  if (q('[data-pool-quitar]')) { p.rondas.pop(); ui.pr = null; return guarda('Ronda quitada'); }
+  if (q('[data-pool-fin]')) { p.estado = 'terminado'; ui.pr = null; if (crono.id === p.id) cronoPara(); const g = ganadorPool(p); celebra('fin', `¡Gana ${g}!`, p.nombre); guarda(''); window.scrollTo({ top: 0, behavior: RM() ? 'auto' : 'smooth' }); return true; }
+  if (q('[data-pool-abrir]')) { p.estado = 'en_juego'; return guarda('Pool abierto de nuevo'); }
+  if (q('[data-pool-jug]')) { modalJugadores(p); return true; }
+  if ((x = q('[data-pool-del]'))) { if (dos(x, '¿Seguro? Se borra con todos sus resultados')) { state.pools = state.pools.filter(y => y !== p); poolPend.delete(p.id); if (LIVE) copiaPools(); if (crono.id === p.id) { cronoPara(); crono.id = null; } go('pools'); tras(() => P.borrarPool(p.id), 'Pool eliminado'); } return true; }
+  return false;
+}
+/* Cambios en los campos de «Pools» y «Mis partidos» */
+function cambioPool(t) {
+  const d = t.dataset || {}, np = ui.np;
+  if (d.mf) { ui.mf[d.mf] = t.value; render(); return true; }
+  if (d.stb && ui.mio) { const [i, k] = d.stb.split('|'), s = ui.mio.sets[+i]; if (s) { s[k] = t.value === '' ? null : Math.max(0, Math.min(40, Math.round(+t.value) || 0)); ui.mio.manual = false; const o = t.id; pintarMio(); if (document.activeElement === document.body) document.getElementById(o)?.focus(); } return true; }
+  if (!np) return false;
+  if (d.npT) { np[d.npT] = t.value; if (d.npT === 'fecha') render(); return true; }
+  if (d.npNom !== undefined) { np.conf.nombres[+d.npNom] = t.value; return true; }
+  if (d.npNivel !== undefined) { np.js[+d.npNivel].nivel = +t.value; if (np.modoPar === 'nivel') npParejas(true); render(); return true; }
+  return false;
+}
+function guardarJugadores(f) {
+  const p = poolDe(f.dataset.id), ns = p.jugadores.map((_, i) => f.elements['j' + i].value.trim()); if (ns.some(x => !x)) return toast('No dejes ningún nombre vacío');
+  if (new Set(ns.map(sinTildes)).size !== ns.length) return toast('Hay dos participantes con el mismo nombre');
+  p.jugadores.forEach((j, i) => { if (sinTildes(j.nombre) !== sinTildes(ns[i])) { const a = reales().find(y => sinTildes(y.nombre) === sinTildes(ns[i])); j.id = a ? a.id : null; if (a) j.sexo = a.sexo; } j.nombre = ns[i]; });
+  closeModal(); return guardarPool(p, 'Nombres guardados');
+}
+/* Pools de ejemplo del modo demostración */
+function seedPools() {
+  const r = rng(11), as = reales().slice(0, 12).map(a => ({ id: a.id, nombre: a.nombre, sexo: a.sexo, nivel: 2 + Math.floor(r() * 3) })), f = d => iso(new Date(TODAY.getTime() - d * 86400000)); if (as.length < 8) return [];
+  const js = as.slice(0, 8), jx = as.length >= 12 ? as : js, base = { nombres: [], desc: 'media', mex: '14', vueltas: 1, nivel: false }, res = (R, N, emp) => R.p.forEach(m => { m.pa = Math.round(N * (.3 + r() * .4)); m.pb = N - m.pa; if (!emp && m.pa === m.pb) m.pa++; });
+  const a = { id: 'PL1', fecha: f(12), nombre: 'Americano de Navidad', formato: 'americano', estado: 'terminado', conf: { ...base, pistas: 2, punt: { tipo: 'total', n: 24 }, rondas: 7, orden: 'puntos', fija: false }, jugadores: js, parejas: null, rondas: [], creado: '1' };
+  a.rondas = rondasAmericano(8, 2, 7, null, r); a.rondas.forEach(R => res(R, 24, true));
+  const n = jx.length, b = { id: 'PL2', fecha: TODAY_ISO, nombre: 'Pozo de la escuela', formato: 'pozo', estado: 'en_juego', conf: { ...base, pistas: Math.floor(n / 4), punt: { tipo: 'tiempo', n: 12 }, rondas: 7, orden: 'posicion', fija: true }, jugadores: jx, parejas: formarParejas(jx, 'azar', r), rondas: [], creado: '2' };
+  for (let k = 0; k < 3; k++) { b.rondas.push(rondaPozo(b, r)); if (k < 2) res(b.rondas[k], 9, false); }
+  return [a, b];
+}
+
 /* ---------- Modales ---------- */
 function openModal(html, ancho = 'sm:max-w-lg') { const m = document.getElementById('modal'); m.innerHTML = `<div class="bg-surface w-full ${ancho} rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto" role="dialog" aria-modal="true" style="padding-bottom:max(20px, env(safe-area-inset-bottom,0px))">${html}</div>`; m.hidden = false; setTimeout(() => m.querySelector('input,select,textarea')?.focus(), 30); }
-function closeModal() { const m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; ui.actEd = null; if (ui.liveTmp) { const x = ui.liveTmp; ui.liveTmp = null; guardarLive(x.nuevos, {}, x.id); } }
+function closeModal() { const m = document.getElementById('modal'); m.hidden = true; m.innerHTML = ''; ui.actEd = null; ui.mio = null; ui.res = null; if (ui.liveTmp) { const x = ui.liveTmp; ui.liveTmp = null; guardarLive(x.nuevos, {}, x.id); } }
 const modalHead = t => `<div class="flex items-center justify-between"><h2 class="text-3xl font-bold">${t}</h2><button type="button" class="btn btn-ghost !p-2" data-close aria-label="Cerrar">✕</button></div>`;
 const reales = () => state.alumnos.filter(a => !a.anon);
 const nombreAl = id => alumno(id)?.nombre || (state.bajas?.[id] ? state.bajas[id] + ' (baja)' : 'Alumno eliminado');
@@ -4176,6 +4941,7 @@ async function loadAll(silencioso) {
     if (tar.length) TARIFAS = tar.map(t => ({ id: t.id, nombre: t.nombre, alumnos: t.alumnos_por_pista, horas: +t.horas, mes: +t.precio_mes, trimestre: +t.precio_trimestre, suelta: t.precio_suelta == null ? null : +t.precio_suelta }));
     s.grupos = gr.map(g => ({ id: g.id, nombre: g.nombre, dia: g.dia_semana, hora: g.hora_inicio.slice(0, 5), fin: g.hora_fin.slice(0, 5), tarifa: g.tarifa_id, nivel: g.nivel, calendario: g.calendario || null }));
     s.bajas = Object.fromEntries(al.filter(a => !a.activo).map(a => [a.id, a.nombre]));
+    s.bajasDatos = Object.fromEntries(al.filter(a => !a.activo).map(a => [a.id, { inicial: a.clases_iniciales || 0, alta: a.creado ? String(a.creado).slice(0, 10) : null, modalidad: a.modalidad || 'fijo', grupo: a.grupo_id }]));
     s.alumnos = al.filter(a => a.activo).map(a => ({ alta: a.creado ? String(a.creado).slice(0, 10) : null, id: a.id, nombre: a.nombre, grupo: a.grupo_id, sexo: a.sexo, fnac: a.fecha_nacimiento, edad: edadDe(a.fecha_nacimiento), peso: +a.peso_kg || 70, inicial: a.clases_iniciales, email: a.email, tlf: a.telefono || '', codigo: a.codigo_acceso, activado: !!a.user_id, uid: a.user_id || null, modalidad: a.modalidad || 'fijo', tutor: a.tutor_nombre, salud: a.consentimiento_salud, imagen: a.consentimiento_imagen }));
     s.pagos = pa.map(p => ({ id: p.id, alumno: p.alumno_id, fecha: p.fecha, metodo: p.metodo, concepto: p.concepto, clases: p.clases, importe: +p.importe }));
     const porId = {}; s.sesionMeta = {};
@@ -4189,6 +4955,13 @@ async function loadAll(silencioso) {
     av.forEach(x => { s.warned[`${x.alumno_id}|${x.clases_recibidas}`] = true; });
     ia.forEach(x => { if (!s.informes[x.alumno_id]) s.informes[x.alumno_id] = { id: x.id, texto: x.texto, publicado: x.publicado, generado: x.generado }; });
     state = s;
+    if (ui.isAdmin) {   // si esto fallara, el resto de la app sigue funcionando
+      const [mi, po] = await Promise.all([q('mis_partidos'), q('pools')]); if (mi.error || po.error) console.error(mi.error || po.error);
+      s.mios = (mi.data || []).map(x => ({ id: x.id, fecha: x.fecha, pareja: x.pareja || '', rival1: x.rival1 || '', rival2: x.rival2 || '', club: x.club || '', tipo: x.tipo, lado: x.lado, sets: x.sets || [], resultado: x.resultado, juego: x.juego, fisico: x.fisico, cabeza: x.cabeza, bien: x.bien || [], mal: x.mal || [], notas: x.notas || '', creado: x.creado }));
+      s.pools = (po.data || []).map(x => ({ id: x.id, fecha: x.fecha, nombre: x.nombre, formato: x.formato, estado: x.estado, ...x.datos, creado: x.creado }));
+      const pend = S.get(KEY_POOLS) || []; pend.forEach(p => { s.pools = s.pools.filter(x => x.id !== p.id).concat(p); poolPend.add(p.id); });   // cambios que se quedaron sin subir
+      if (pend.length) setTimeout(subirPools, 500);
+    }
     if (ui.isAdmin) { const { data } = await sb.from('fc_activas').select('datos'); cargarActivas((data || []).map(x => x.datos)); }
     if (!ui.isAdmin) {
       const me = state.alumnos[0];
@@ -4209,6 +4982,10 @@ async function loadAll(silencioso) {
 }
 
 const P = {
+  async mio(x) { await need(sb.from('mis_partidos').upsert({ id: x.id, fecha: x.fecha, pareja: x.pareja || null, rival1: x.rival1 || null, rival2: x.rival2 || null, club: x.club || null, tipo: x.tipo, lado: x.lado, sets: x.sets, resultado: x.resultado, juego: x.juego, fisico: x.fisico, cabeza: x.cabeza, bien: x.bien, mal: x.mal, notas: x.notas || null, creado: x.creado, actualizado: new Date().toISOString() })); },
+  async borrarMio(id) { await need(sb.from('mis_partidos').delete().eq('id', id)); },
+  async pool(p) { await need(sb.from('pools').upsert({ id: p.id, fecha: p.fecha, nombre: p.nombre, formato: p.formato, estado: p.estado, datos: { conf: p.conf, jugadores: p.jugadores, parejas: p.parejas, rondas: p.rondas }, creado: p.creado, actualizado: new Date().toISOString() })); },
+  async borrarPool(id) { await need(sb.from('pools').delete().eq('id', id)); },
   async pagoEditar(p) { await need(sb.from('pagos').update({ alumno_id: p.alumno, fecha: p.fecha, metodo: p.metodo, concepto: p.concepto, clases: p.clases, importe: p.importe }).eq('id', p.id)); },
   async borrarPago(id) { await need(sb.from('pagos').delete().eq('id', id)); },
   async ajusteEditar(x) { await need(sb.from('ajustes_clases').update({ alumno_id: x.alumno, fecha: x.fecha, clases: x.clases, motivo: x.motivo || null }).eq('id', x.id)); },
@@ -4325,13 +5102,16 @@ function render() {
     if (ui.view.startsWith('alumno:')) { const id = ui.view.split(':')[1]; if (!alumno(id)) { ui.view = 'alumnos'; return render(); } html = vAlumnoDetalle(id); after = () => afterAlumnoDetalle(id); }
     else if (ui.view.startsWith('partido:')) html = vPartido(ui.view.split(':')[1]);
     else if (ui.view.startsWith('plan:')) { html = vPlan(ui.view.slice(5)); after = afterPlan; }
-    else ({ panel: () => { html = vPanel(); after = afterPanel; }, alumnos: () => { html = vAlumnos(); }, pagos: () => { html = vPagos(); after = afterPagos; }, clases: () => { html = vClases(); after = afterClases; }, vivo: () => { html = vVivo(); after = drawLive; }, partidos: () => { html = vPartidos(); }, estadisticas: () => { html = vEstadisticas(); after = afterEstadisticas; }, emails: () => { html = vEmails(); } }[ui.view] || (() => { ui.view = 'panel'; html = vPanel(); after = afterPanel; }))();
+    else if (ui.view === 'pool:nuevo') html = vPoolNuevo();
+    else if (ui.view.startsWith('pool:')) html = vPool(ui.view.slice(5));
+    else ({ panel: () => { html = vPanel(); after = afterPanel; }, alumnos: () => { html = vAlumnos(); }, pagos: () => { html = vPagos(); after = afterPagos; }, clases: () => { html = vClases(); after = afterClases; }, vivo: () => { html = vVivo(); after = drawLive; }, partidos: () => { html = vPartidos(); }, pools: () => { html = vPools(); }, mios: () => { html = vMios(); after = afterMios; }, estadisticas: () => { html = vEstadisticas(); after = afterEstadisticas; }, emails: () => { html = vEmails(); } }[ui.view] || (() => { ui.view = 'panel'; html = vPanel(); after = afterPanel; }))();
   } else {
     if (ui.view.startsWith('partido:')) html = vPartido(ui.view.split(':')[1]);
     else ({ inicio: () => { html = vInicio(); }, informe: () => { html = vInforme(); after = afterInforme; }, partidos: () => { html = vPartidosAlumno(); after = afterPartidosAlumno; }, pagos: () => { html = vPagosAlumno(); }, avisos: () => { html = vAvisos(); } }[ui.view] || (() => { ui.view = 'inicio'; html = vInicio(); }))();
   }
   app.innerHTML = shell(html);
-  const vk = [ui.role, ui.view, ui.pmodo || '', ui.ptab || '', ui.amodo || '', ui.avCat || '', ui.ctab || ''].join('|');
+  const tb = app.querySelector('.tab[aria-current]'); if (tb) tb.parentElement.scrollLeft = tb.offsetLeft - (tb.parentElement.clientWidth - tb.offsetWidth) / 2;   // en el móvil, la sección actual siempre a la vista
+  const vk = [ui.role, ui.view, ui.pmodo || '', ui.ptab || '', ui.amodo || '', ui.avCat || '', ui.ctab || '', ui.mtab || ''].join('|');
   const nueva = vk !== ui._vk; ui._vk = vk;
   app.classList.toggle('ve', nueva && !RM());
   if (nueva) { clearTimeout(ui._veT); ui._veT = setTimeout(() => app.classList.remove('ve'), 1200); prepararEntrada(app); }
@@ -4405,6 +5185,7 @@ function go(v) { if (ui.plan?.sucio && !v.startsWith('plan:')) guardarPlan(true)
 let toastT; function toast(msg) { const t = document.getElementById('toast'); t.innerHTML = `<div class="bg-ink text-bg rounded-full px-4 py-2.5 text-[14px] font-semibold shadow-lg max-w-[90vw] text-center">${esc(msg)}</div>`; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3600); }
 
 document.addEventListener('click', async e => {
+  if (ui.role === 'admin' && (clicMios(e) || clicPool(e))) return;
   if (e.target.closest('[data-nonav]') && !e.target.matches('input')) { const cb = e.target.closest('[data-nonav]').querySelector('input[data-sel]'); if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); } return; }
   if (e.target.matches('input[data-sel], input[data-selall]')) return;
   if (e.target.closest('[data-wa]')) { const t = waRellenar($('#waTxt')?.value || '', ui.wa?.gid); window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); return; }
@@ -4456,7 +5237,7 @@ document.addEventListener('click', async e => {
       state.pagos = state.pagos.filter(p => !set.has(p.alumno)); state.sesionesFC = state.sesionesFC.filter(x => !set.has(x.alumno));
       state.ajustesClases = (state.ajustesClases || []).filter(x => !set.has(x.alumno)); state.outbox = state.outbox.filter(x => !set.has(x.alumno));
       Object.values(state.asistencia).forEach(o => { if (o) ids.forEach(id => delete o[id]); }); ids.forEach(id => delete state.informes[id]);
-    } else ids.forEach(id => { state.bajas[id] = alumno(id).nombre; });
+    } else ids.forEach(id => { state.bajas[id] = alumno(id).nombre; (state.bajasDatos = state.bajasDatos || {})[id] = datosAl(id); });
     state.alumnos = state.alumnos.filter(a => !set.has(a.id)); ids.forEach(id => ui.sel?.delete(id)); ui.borrarIds = null;
     if (ui.view.startsWith('alumno:') && set.has(ui.view.split(':')[1])) ui.view = 'alumnos';
     closeModal(); const n = ids.length;
@@ -4583,7 +5364,7 @@ document.addEventListener('click', async e => {
     if (LIVE) { t.disabled = true; return P.enviar(true); }
     state.outbox.forEach(m => { if (m.estado === 'En cola') m.estado = 'Enviado (demo)'; }); save(); toast('Marcados como enviados. Con Supabase conectado salen de verdad.'); return render();
   }
-  if (d.reset !== undefined) { S.del(KEY); state = seed(); state.partidos = seedPartidos(state); state.pseed = true; state.planes = planesDemo(state); state.statsAnon = []; ui.claseKey = null; toast('Datos de ejemplo restablecidos'); return render(); }
+  if (d.reset !== undefined) { S.del(KEY); state = seed(); state.partidos = seedPartidos(state); state.pseed = true; state.planes = planesDemo(state); state.statsAnon = []; state.mios = seedMios(); state.pools = seedPools(); ui.claseKey = null; toast('Datos de ejemplo restablecidos'); return render(); }
   if (d.fill) { $('#lCode').value = d.fill; return; }
   if (d.logout !== undefined) {
     if (LIVE) { await sb.auth.signOut(); state = emptyState(); ui = { ...ui, auth: 'login', role: 'admin', studentLogged: null, view: 'panel', authMsg: null }; return render(); }
@@ -4613,6 +5394,7 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('change', e => {
+  if (cambioPool(e.target)) return;
   const sq = e.target.closest?.('[data-seq]');
   if (sq && ui.plan) { const [fi, ti, K, i, campo] = sq.dataset.seq.split(':'); const t = ui.plan.d.versiones[ui.plan.v].fases[+fi].tareas[+ti], it = t[K][+i];
     const o = { g: gC(it), o: gO(it), l: gL(it) }; o[campo] = sq.value || null; t[K][+i] = o.o || o.l ? Object.fromEntries(Object.entries(o).filter(([, v]) => v)) : o.g; planSucio(); planGolpeos(); return; }
@@ -4649,6 +5431,10 @@ document.addEventListener('submit', async e => {
   try { await onSubmit(f); } finally { if (btn && document.body.contains(btn)) btn.disabled = false; }
 });
 async function onSubmit(f) {
+  if (f.id === 'fMio') return guardarMio(f);
+  if (f.id === 'fInv') return addInvitados();
+  if (f.id === 'fRes') return guardarRes();
+  if (f.id === 'fJug') return guardarJugadores(f);
   if (f.id === 'fLogin') { const code = $('#lCode').value.trim().toUpperCase(); const a = state.alumnos.find(x => x.codigo === code); if (!a) { $('#lErr').hidden = false; return; } ui.studentLogged = a.id; ui.view = 'inicio'; return render(); }
   if (f.id === 'fEntrar') {
     const { error } = await sb.auth.signInWithPassword({ email: $('#eE').value.trim(), password: $('#eP').value });
@@ -4770,6 +5556,8 @@ new MutationObserver(() => render()).observe(document.documentElement, { attribu
 window.addEventListener('resize', () => { if (ui.view === 'vivo') drawLive(); });
 if (!LIVE && !state.pseed) { state.partidos = seedPartidos(state); state.pseed = true; save(); }
 if (!LIVE && !state.planes) { state.planes = planesDemo(state); save(); }
+if (!LIVE && !state.mios) { state.mios = seedMios(); save(); }
+if (!LIVE && !state.pools) { state.pools = seedPools(); save(); }
 if (LIVE) {
   sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { ui.auth = 'nueva-clave'; render(); } });
   if (/type=recovery/.test(location.hash)) { ui.auth = 'nueva-clave'; render(); } else loadAll();
