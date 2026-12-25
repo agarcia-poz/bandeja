@@ -2,6 +2,7 @@
 //  1. Al terminar cada clase, se cobra la clase a los fijos del grupo si no se ha pasado lista.
 //  2. Una hora antes de cada clase, se envía el aviso de pago a quien tenga el bono agotado o a punto de agotarse.
 import { cors, json, servicio, config } from '../_shared/comun.ts';
+import { emailAviso } from '../_shared/emails.js';
 
 type Cal = { mover?: Record<string, string>; anular?: string[]; extra?: string[] };
 type Grupo = { id: string; nombre: string; dia_semana: number; hora_inicio: string; hora_fin: string; tarifa_id: string; calendario: Cal | null };
@@ -25,7 +26,6 @@ function fechasClase(g: Grupo, desde: string, hasta: string): string[] {
   (cal.extra || []).forEach((x) => out.add(x));
   return [...out].filter((x) => x >= desde && x <= hasta).sort();
 }
-const eur = (n: number) => `${Number(n).toLocaleString('es-ES', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 })} €`;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -71,11 +71,12 @@ Deno.serve(async (req) => {
             sb.from('pagos').select('clases').eq('alumno_id', a.id), sb.from('ajustes_clases').select('clases').eq('alumno_id', a.id), sb.from('asistencia').select('cobra').eq('alumno_id', a.id).eq('cobra', true)]);
           const saldo = (a.clases_iniciales || 0) + (pagos || []).reduce((x, p) => x + (p.clases || 0), 0) + (ajs || []).reduce((x, p) => x + (p.clases || 0), 0) - (asis || []).length;
           if (saldo > (aj?.umbral_aviso ?? 1)) continue;
-          const nombre = String(a.nombre).split(' ')[0];
-          const asunto = saldo < 0 ? 'Tienes clases pendientes de pago' : saldo === 0 ? 'Tu bono está agotado' : saldo === 1 ? 'Hoy es la última clase de tu bono' : `Te quedan ${saldo} clases de tu bono`;
-          const estado = saldo < 0 ? `Tienes ${-saldo} ${saldo === -1 ? 'clase' : 'clases'} sin pagar y la de hoy tampoco está cubierta.` : saldo === 0 ? 'Has consumido todas las clases de tu bono, así que la clase de hoy no está cubierta.' : saldo === 1 ? 'La clase de hoy es la última de tu bono.' : `Te quedan ${saldo} clases, contando la de hoy.`;
-          const cuerpo = `Hola ${nombre}:\n\nHoy a las ${g.hora_inicio.slice(0, 5)} tienes clase de pádel. ${estado}\n\n${saldo <= 0 ? 'Puedes renovar' : 'Para seguir sin cortes, puedes renovar'} con:\n· Bono de 4 clases: ${eur(t.precio_mes)}\n· Bono de 10 clases: ${eur(t.precio_trimestre)}${t.precio_suelta != null ? `\n· Clase suelta: ${eur(t.precio_suelta)}` : ''}\n\nPuedes pagar por Bizum, transferencia o en efectivo en la pista.\n\n¡Nos vemos en un rato!\n${aj?.escuela ?? ''}`;
-          await sb.from('emails').insert({ alumno_id: a.id, destinatario: a.email, nombre_destinatario: a.nombre, tipo: 'aviso', asunto, cuerpo });
+          // Misma redacción que el aviso manual de la app. Si la tarifa no tiene precio de clase suelta, se calcula igual que allí.
+          const { subject, body, html } = emailAviso({
+            nombre: String(a.nombre).split(' ')[0], saldo, escuela: aj?.escuela ?? 'Escuela de Pádel', hoy: g.hora_inicio.slice(0, 5),
+            precios: { suelta: Number(t.precio_suelta ?? Math.round(t.precio_mes / 4 + 3)), mes: Number(t.precio_mes), tri: Number(t.precio_trimestre) },
+          });
+          await sb.from('emails').insert({ alumno_id: a.id, destinatario: a.email, nombre_destinatario: a.nombre, tipo: 'aviso', asunto: subject, cuerpo: body, html });
           res.avisos++;
         }
         if (s?.id) await sb.from('sesiones').update({ avisos_enviados: true }).eq('id', s.id);

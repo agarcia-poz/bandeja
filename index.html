@@ -814,30 +814,44 @@ function ballRow(a, max = 12) {
 }
 
 /* ---------- Emails ---------- */
-function nextClassOf(a) { const g = grupo(a.grupo); const d = g.id ? proximas(g, 1)[0] : null; return d ? `${fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' })} a las ${g.hora}` : 'por confirmar'; }
+/* Próxima clase del alumno que aún no ha terminado; `hoy` = hora de inicio si es hoy y no ha empezado */
+function citaDe(a) {
+  const g = grupo(a.grupo), d = g.id ? proximas(g, 3).find(x => !claseTerminada(g, x)) : null;
+  return { txt: d ? `${fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' })} a las ${g.hora}` : null, hoy: d === TODAY_ISO && horaAhora() < g.hora ? g.hora : null };
+}
 const diaPl = d => { const t = DAYS[d] || ''; return /s$/.test(t) ? t : t + 's'; };
 function queueEmail(a, tipo, extra = {}) {
-  const nombre = a.nombre.split(' ')[0];
-  const t = tarifaDe(a);
-  let subject, body;
-  if (tipo === 'confirmacion') {
-    subject = varia(a.id + extra.fecha, [`¡Gracias por tu pago, ${nombre}!`, `Pago recibido: ¡gracias, ${nombre}!`, `${nombre}, gracias por confiar en nosotros`]);
-    body = `Hola ${nombre}:\n\n${varia(a.id + extra.fecha + 'g', ['¡Muchas gracias por tu pago y por seguir entrenando con nosotros!', 'Gracias por tu pago: nos encanta seguir compartiendo pista contigo.', 'Te damos las gracias por tu pago y por tu confianza en la escuela.'])}\n\nHemos registrado tu pago de ${fmtEur(extra.importe)} (${extra.concepto}) del ${fmtDate(extra.fecha, { day: 'numeric', month: 'long', year: 'numeric' })}, por ${extra.metodo.toLowerCase()}.\n\n${saldo(a) === 1 ? 'Te queda 1 clase disponible.' : saldo(a) < 0 ? `Tienes ${-saldo(a)} ${saldo(a) === -1 ? 'clase pendiente' : 'clases pendientes'} de pago.` : `Te quedan ${saldo(a)} clases disponibles.`}\nTu próxima clase es el ${nextClassOf(a)}.\n\nPuedes consultar tu historial, tus datos de frecuencia cardíaca y los contenidos de las próximas sesiones en ${APP_URL}\n\n¡Nos vemos en pista!\n${state.settings.escuela}`;
-  } else if (tipo === 'bienvenida') {
-    subject = `Bienvenido a ${state.settings.escuela}`;
-    body = `Hola ${nombre}:\n\n¡Bienvenido a la escuela! Ya tienes plaza en el grupo ${grupo(a.grupo).nombre}, los ${diaPl(grupo(a.grupo).dia).toLowerCase()} de ${grupo(a.grupo).hora} a ${grupo(a.grupo).fin}.\n\nEn nuestra app puedes ver tu bono, los contenidos de las próximas clases y tu informe de frecuencia cardíaca:\n${APP_URL}\n\nPara entrar la primera vez, pulsa «Activar mi acceso» y usa:\n· Tu código: ${a.codigo}\n· Este mismo email: ${a.email}\n\n¡Nos vemos en pista!\n${state.settings.escuela}`;
-  } else {
-    const s = saldo(a);
-    subject = s < 0 ? 'Tienes clases pendientes de pago' : s === 0 ? 'Has completado tu bono' : 'Te queda 1 clase de tu bono';
-    const estadoTxt = s < 0 ? `Has recibido ${-s} ${-s === 1 ? 'clase' : 'clases'} más de las que tienes pagadas.` : s === 0 ? 'Has consumido todas las clases de tu bono.' : `Te ${s === 1 ? 'queda' : 'quedan'} ${s} ${s === 1 ? 'clase' : 'clases'} de tu bono.`;
-    body = `Hola ${nombre}:\n\n${estadoTxt}\n\nPara tu próxima clase (${nextClassOf(a)}) necesitas renovar:\n· Bono mensual, 4 clases: ${fmtEur(t.mes)}\n· Bono trimestral, 10 clases: ${fmtEur(t.trimestre)}\n\nPuedes pagar por Bizum, transferencia o en efectivo en la pista.\n\nGracias,\n${state.settings.escuela}`;
-  }
-  let html = null;
-  if (tipo === 'sesion') ({ subject, body, html } = emailSesion(a, extra.registro));
-  else if (tipo === 'partido') ({ subject, body, html } = emailPartido(a, extra.partido));
+  const { subject, body, html } = tipo === 'sesion' ? emailSesion(a, extra.registro) : tipo === 'partido' ? emailPartido(a, extra.partido) : tipo === 'confirmacion' ? emailPago(a, extra) : tipo === 'bienvenida' ? emailBienvenida(a) : emailAvisoDe(a);
   const m = { id: 'E' + Date.now() + Math.random().toString(36).slice(2, 5), alumno: a.id, to: a.email, toName: a.nombre, tipo, subject, body, html, fecha: new Date().toISOString(), estado: 'En cola' };
   state.outbox.unshift(m);
   return m;
+}
+/* Aviso de pago enviado a mano: mismos datos y misma redacción que el automático del servidor */
+function emailAvisoDe(a) {
+  const t = tarifaDe(a), c = esRelevo(a) ? { txt: null, hoy: null } : citaDe(a);   // un relevo no tiene clase fija
+  return emailAviso({ nombre: a.nombre.split(' ')[0], saldo: saldo(a), precios: { suelta: precioDe(t.id, 'suelta'), mes: t.mes, tri: t.trimestre }, escuela: state.settings.escuela, hoy: c.hoy, proxima: c.txt });
+}
+function emailPago(a, x) {
+  const nombre = a.nombre.split(' ')[0], escuela = state.settings.escuela, s = saldo(a), c = esRelevo(a) ? null : citaDe(a).txt;
+  const subject = varia(a.id + x.fecha, [`¡Gracias por tu pago, ${nombre}!`, `Pago recibido: ¡gracias, ${nombre}!`, `${nombre}, gracias por confiar en nosotros`]);
+  const gracias = varia(a.id + x.fecha + 'g', ['¡Muchas gracias por tu pago y por seguir entrenando con nosotros!', 'Gracias por tu pago: nos encanta seguir compartiendo pista contigo.', 'Te damos las gracias por tu pago y por tu confianza en la escuela.']);
+  const datos = [['Concepto', x.concepto], ['Importe', fmtEur(x.importe)], ['Fecha', fmtDate(x.fecha, { day: 'numeric', month: 'long', year: 'numeric' })], ['Método', x.metodo]];
+  const bono = s < 0 ? `Después de este pago ${s === -1 ? 'queda 1 clase pendiente' : `quedan ${-s} clases pendientes`}.` : !s ? 'Estás al día: no tienes ninguna clase pendiente de pago.' : `Te ${s === 1 ? 'queda' : 'quedan'} ${nClases(s)} de tu bono.`;
+  const prox = c ? `Tu próxima clase es el ${c}.` : '';
+  const html = emMarco({ escuela, previa: esc(`Hemos registrado tu pago de ${fmtEur(x.importe)}. ${bono}`), titulo: `¡Gracias, ${esc(nombre)}!`, sub: 'Hemos registrado tu pago',
+    filas: emTxt([esc(gracias)]) + emDatos(datos.map(([l, v]) => [l, esc(v)])) + emTit('Así queda tu bono') + (s ? emSaldo(s) : '') + emTxt([s ? '' : bono, esc(prox), '<strong>¡Nos vemos en pista!</strong>']) + emBoton('Ver mi bono en la app') });
+  return { subject, html, body: [`Hola, ${nombre}:`, gracias, `Hemos registrado tu pago:\n${datos.map(([l, v]) => `· ${l}: ${v}`).join('\n')}`, [bono, prox].filter(Boolean).join(' '), `Tu bono y tu historial, en la app: ${WEB_URL}`, `¡Nos vemos en pista!\n${escuela}`].join('\n\n') };
+}
+function emailBienvenida(a) {
+  const nombre = a.nombre.split(' ')[0], escuela = state.settings.escuela, g = grupo(a.grupo);
+  const plaza = g.id ? [['Tu grupo', g.nombre], ['Horario', `${diaPl(g.dia)}, de ${g.hora} a ${g.fin}`]] : [];
+  const intro = 'Nos alegra tenerte en la escuela. En nuestra app puedes ver tu bono, los contenidos de las próximas clases y cómo responde tu corazón en la pista.';
+  const pasos = ['Abre la app y pulsa «Activar mi acceso».', `Escribe tu código: ${a.codigo}`, `Usa este mismo email (${a.email}) y elige una contraseña.`];
+  const html = emMarco({ escuela, previa: esc(`Tu código para entrar en la app: ${a.codigo}`), titulo: `¡Te damos la bienvenida, ${esc(nombre)}!`, sub: g.id ? 'Ya tienes plaza en la escuela' : '',
+    filas: emTxt([intro]) + (plaza.length ? emDatos(plaza.map(([l, v]) => [l, esc(v)])) : '') + emTit('Entra por primera vez')
+      + `<tr><td style="padding:8px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EC.bg};border-radius:14px"><tr><td align="center" style="padding:14px 18px"><div style="font-size:13px;color:${EC.muted}">Tu código de acceso</div><div style="font-family:${EF.d};font-size:34px;font-weight:700;line-height:1.2;letter-spacing:1px">${esc(a.codigo)}</div></td></tr></table></td></tr>`
+      + emTxt(pasos.map((p, i) => `<strong>${i + 1}.</strong> ${esc(p)}`)) + emBoton('Activar mi acceso') });
+  return { subject: `${nombre}, te damos la bienvenida a ${/^escuela/i.test(escuela) ? 'la ' : ''}${escuela}`, html, body: [`Hola, ${nombre}:`, intro, plaza.map(([l, v]) => `· ${l}: ${v}`).join('\n'), `Para entrar por primera vez:\n${pasos.map((p, i) => `${i + 1}. ${p}`).join('\n')}`, `La app: ${WEB_URL}`, `¡Nos vemos en pista!\n${escuela}`].filter(Boolean).join('\n\n') };
 }
 function checkAvisos(ids) {
   const out = [];
@@ -3681,10 +3695,67 @@ function afterPartidosAlumno() {
 }
 
 /* ==========================================================
-   RESUMEN DE SESIÓN POR EMAIL (HTML con tablas: se ve igual en Gmail, Outlook y móvil)
+   EMAILS: plantilla común y resúmenes (HTML con tablas: se ve igual en Gmail, Outlook y móvil)
    ========================================================== */
-const EC = { court: '#1A4EBA', ball: '#D6EA28', bg: '#ECF2FA', ink: '#0C1B38', muted: '#52637F', line: '#D0DBEC',
+/* >>> PLANTILLA DE EMAILS (copia idéntica en supabase/functions/_shared/emails.js) */
+const WEB_URL = 'https://agarcia-poz.github.io/bandeja/';
+const EC = { court: '#1A4EBA', ball: '#D6EA28', bg: '#ECF2FA', ink: '#0C1B38', muted: '#52637F', line: '#D0DBEC', ok: '#16915C', bad: '#D2303C',
   z: ['#94A3BE', '#3B82F6', '#16A36A', '#EE960A', '#E23C48'], zt: ['#D5DCE8', '#BFDBFE', '#BBF7D0', '#FED7AA', '#FECACA'], zd: ['#1E293B', '#1E3A8A', '#14532D', '#7C2D12', '#7F1D1D'] };
+const EF = { d: "'Saira Condensed','Arial Narrow',Arial,sans-serif", t: "Figtree,'Segoe UI',Helvetica,Arial,sans-serif" };   // las letras de la app; donde no se pueden cargar (Gmail), la segunda opción
+const nClases = n => `${n} ${n === 1 ? 'clase' : 'clases'}`;
+/* Piezas: cada una devuelve una fila de la tabla principal. Reciben HTML ya escapado. */
+const emTit = (t, sub = '') => `<tr><td style="padding:22px 24px 6px"><div style="font-family:${EF.d};font-size:22px;font-weight:700;line-height:1.15;color:${EC.ink}">${t}</div>${sub ? `<div style="font-size:12.5px;line-height:1.45;color:${EC.muted};padding-top:2px">${sub}</div>` : ''}</td></tr>`;
+const emTxt = xs => `<tr><td style="padding:16px 24px 0;font-size:15.5px;line-height:1.55">${xs.filter(Boolean).map((x, i, l) => `<p style="margin:0 0 ${i === l.length - 1 ? 0 : 12}px">${x}</p>`).join('')}</td></tr>`;
+const emBoton = t => `<tr><td style="padding:20px 24px 24px"><a href="${WEB_URL}" style="display:inline-block;background:${EC.court};color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 20px;border-radius:999px">${t}</a></td></tr>`;
+const emDatos = filas => `<tr><td style="padding:16px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${EC.line};border-radius:14px;border-collapse:separate">${filas.map(([l, v], i) => { const b = i ? `border-top:1px solid ${EC.line};` : ''; return `<tr><td style="${b}padding:11px 14px;font-size:14px;color:${EC.muted}">${l}</td><td align="right" style="${b}padding:11px 14px;font-size:15px;font-weight:700">${v}</td></tr>`; }).join('')}</table></td></tr>`;
+/* Las bolas de la app: amarilla = clase disponible; hueca con borde rojo = clase pendiente de pago */
+const emBolas = (n, debe) => Array.from({ length: Math.min(n, 10) }, () => `<span style="display:inline-block;width:14px;height:14px;border-radius:14px;margin:0 5px 0 0;font-size:0;line-height:0;${debe ? `border:2px dashed ${EC.bad}` : `background:${EC.ball};border:2px solid ${EC.ball}`}">&nbsp;</span>`).join('') + (n > 10 ? `<span style="font-size:13px;color:${EC.muted}">+${n - 10}</span>` : '');
+const emSaldo = s => s ? `<tr><td style="padding:16px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EC.bg};border-radius:14px"><tr><td width="1%" style="padding:12px 0 12px 18px;font-family:${EF.d};font-size:46px;font-weight:700;line-height:1;color:${s < 0 ? EC.bad : EC.ink}">${Math.abs(s)}</td><td style="padding:12px 18px 12px 14px"><div style="font-size:15px;font-weight:700;padding-bottom:6px">${s < 0 ? (s === -1 ? 'clase pendiente de pago' : 'clases pendientes de pago') : (s === 1 ? 'clase disponible' : 'clases disponibles')}</div><div style="line-height:18px">${emBolas(Math.abs(s), s < 0)}</div></td></tr></table></td></tr>` : '';
+const emOpciones = ops => `<tr><td style="padding:0 24px">${ops.map(o => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px;border:1px solid ${EC.line};border-radius:14px;border-collapse:separate"><tr><td style="padding:13px 8px 13px 16px"><div style="font-size:16px;font-weight:700;line-height:1.3">${o.t}</div><div style="font-size:13.5px;line-height:1.45;color:${EC.muted};padding-top:2px">${o.d}</div></td><td align="right" style="padding:13px 16px 13px 8px;font-family:${EF.d};font-size:28px;font-weight:700;line-height:1;white-space:nowrap;color:${EC.court}">${fmtEur(o.p)}</td></tr></table>`).join('')}</td></tr>`;
+/* Marco de todos los emails: cabecera azul pista con el icono, línea amarilla bola, contenido y pie */
+function emMarco({ escuela, titulo, sub = '', previa = '', filas, pie = '' }) {
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&amp;family=Saira+Condensed:wght@700;800&amp;display=swap"><style>@media (max-width:480px){.em4{display:block !important;float:left;width:50% !important;box-sizing:border-box}}</style><!--[if mso]><style>*{font-family:Arial,sans-serif !important}</style><![endif]--></head>
+  <body style="margin:0;padding:0;background:${EC.bg};font-family:${EF.t};color:${EC.ink}">${previa ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${previa}</div>` : ''}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EC.bg};padding:20px 10px"><tr><td align="center">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:${EF.t};color:${EC.ink};text-align:left">
+    <tr><td style="background:${EC.court};padding:20px 24px 22px;color:#ffffff"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px"><img src="${WEB_URL}icon-192.png" width="34" height="34" alt="" style="display:block;border:0;border-radius:10px"></td><td style="font-size:14px;font-weight:600;color:#ffffff">${esc(escuela)}</td></tr></table>
+      <div style="font-family:${EF.d};font-size:30px;font-weight:700;line-height:1.1;padding-top:14px">${titulo}</div>${sub ? `<div style="font-size:14.5px;line-height:1.4;padding-top:6px;color:#E4ECFB">${sub}</div>` : ''}</td></tr>
+    <tr><td style="height:6px;background:${EC.ball};font-size:0;line-height:0">&nbsp;</td></tr>
+    ${filas}
+    <tr><td style="padding:14px 24px 18px;background:#F6F9FD;border-top:1px solid ${EC.line};font-size:12px;line-height:1.5;color:${EC.muted}">${pie ? `${pie}<br><br>` : ''}${esc(escuela)}. Si tienes cualquier duda, responde a este correo.</td></tr>
+  </table></td></tr></table></body></html>`;
+}
+/* Email a partir de un texto sin formato (solo si algún mensaje llega sin su propio diseño) */
+const emTexto = (asunto, cuerpo, escuela) => emMarco({ escuela, titulo: esc(asunto), filas: emTxt(esc(cuerpo).split(/\n{2,}/).map(p => p.replace(/\n/g, '<br>'))) + emBoton('Abrir la app') });
+/* Aviso de pago. saldo < 0: clases pendientes. hoy: hora de la clase si es hoy y aún no ha empezado; proxima: fecha de la siguiente.
+   Un bono paga primero las clases pendientes (así lo cuenta la app) y el resto queda para las siguientes. */
+function emailAviso({ nombre, saldo, precios, escuela, hoy = null, proxima = null }) {
+  const debe = Math.max(0, -saldo), { suelta, mes, tri } = precios;
+  const cubre = n => { const r = n - debe, pend = debe === 1 ? 'la clase pendiente' : `las ${debe} pendientes`;
+    return r < 0 ? `Cubre ${n} de las ${debe} pendientes; ${r === -1 ? 'quedaría 1' : `quedarían ${-r}`} por pagar.` : !r ? `Pagas ${pend}${hoy ? '; la de hoy quedaría por pagar.' : ' y te quedas al día.'}`
+      : `Pagas ${pend} y ${r} por adelantado${!hoy ? '' : r === 1 ? ': la de hoy' : ', empezando por la de hoy'}.`; };
+  const bono = n => debe ? cubre(n) : saldo ? `${n} clases más, a continuación de ${saldo === 1 ? 'la que te queda' : 'las que te quedan'}.` : hoy ? `La de hoy y ${n - 1} más.` : `Para tus próximas ${n} clases.`;
+  const bonos = [{ t: 'Bono de 4 clases', d: bono(4), p: mes }, { t: 'Bono de 10 clases', d: bono(10), p: tri }];
+  const ops = (debe ? [{ t: debe === 1 ? 'Pagar la clase pendiente' : `Pagar las ${debe} clases pendientes`, p: debe * suelta,
+      d: `${debe > 1 ? `${nClases(debe)} × ${fmtEur(suelta)}.` : 'Te quedas al día.'}${hoy ? ` Si añades la de hoy, serían ${debe + 1}: ${fmtEur((debe + 1) * suelta)}.` : debe > 1 ? ' Te quedas al día.' : ''}` }, ...bonos]
+    : [...bonos, { t: 'Clase suelta', d: saldo ? 'Una clase más.' : hoy ? 'Solo la de hoy.' : 'Solo la próxima.', p: suelta }]).filter(o => o.p > 0);
+  const cita = hoy ? `Hoy a las ${hoy} nos vemos en la pista.` : proxima ? `Tu próxima clase es el ${proxima}.` : '';
+  const que = debe ? ['Repasando los bonos hemos visto que tienes ', `${nClases(debe)} ${debe === 1 ? 'pendiente' : 'pendientes'} de pago`, `. Es fácil que se pase. Puedes pagar solo ${debe === 1 ? 'esa clase' : 'las pendientes'} o aprovechar y dejar también clases pagadas por adelantado: lo que mejor te venga.`]
+    : !saldo ? ['Ya has usado ', 'todas las clases que tenías pagadas', `${hoy ? ', así que la de hoy está por pagar' : ''}. Elige cómo prefieres seguir.`]
+    : saldo === 1 && hoy ? ['La clase de hoy es ', 'la última que tienes pagada', '. Para seguir sin cortes, puedes renovar cuando quieras.']
+    : ['Te ', `${saldo === 1 ? 'queda' : 'quedan'} ${nClases(saldo)} de tu bono`, '. Para seguir sin cortes, puedes renovar cuando quieras.'];
+  const subject = `${nombre}, ${debe ? `tienes ${que[1]}` : !saldo ? 'has terminado tu bono' : saldo === 1 && hoy ? 'hoy es la última clase de tu bono' : `te ${que[1]}`}`;
+  const adelanto = debe && suelta > 0 ? `Las clases por adelantado se van descontando según se van dando. Si prefieres adelantar otro número de clases, son ${fmtEur(suelta)} cada una.` : '';
+  const como = 'Puedes pagar por Bizum, por transferencia o en efectivo en la pista.', duda = debe ? 'Si ya lo has pagado o hay algo que no te cuadra, responde a este correo y lo miramos.' : '';
+  const adios = hoy ? '¡Nos vemos en un rato!' : '¡Nos vemos en pista!', elige = debe ? 'Elige cómo prefieres pagar' : 'Opciones para renovar';
+  const html = emMarco({ escuela, previa: esc(`${cita} ${que.join('')}`.trim()),
+    titulo: esc(debe ? `Hola, ${nombre}: ¿nos ponemos al día?` : !saldo ? `Hola, ${nombre}: has terminado tu bono` : `Hola, ${nombre}: tu bono se acaba pronto`), sub: esc(cita),
+    filas: emTxt([`${esc(que[0])}<strong>${esc(que[1])}</strong>${esc(que[2])}`]) + emSaldo(saldo) + emTit(elige) + emOpciones(ops) + emTxt([adelanto, como, duda, `<strong>${adios}</strong>`]) + emBoton('Ver mi bono en la app') });
+  const body = [`Hola, ${nombre}:`, [cita, que.join('')].filter(Boolean).join(' '), `${elige}:\n${ops.map(o => `· ${o.t}: ${fmtEur(o.p)}. ${o.d}`).join('\n')}`, adelanto, [como, duda].filter(Boolean).join(' '), `Tu bono, en la app: ${WEB_URL}`, `${adios}\n${escuela}`].filter(Boolean).join('\n\n');
+  return { subject, body, html };
+}
+/* <<< PLANTILLA DE EMAILS */
 const ZONA_CORTA = ['Recuperación', 'Aeróbica suave', 'Aeróbica', 'Umbral', 'Máxima'];
 function interpretacionSesion(a, r) {
   const max = fcMaxTeo(a), med = r.fcMed / max, mx = r.fcMax / max, rec = mx - med, sem = a.id + r.fecha;
@@ -3703,7 +3774,7 @@ function interpretacionSesion(a, r) {
   if (mio('trimp') != null) { const t = etrimp(r.zonas), tm = mio('trimp'); out.push(`La carga de entrenamiento (eTRIMP de Edwards) fue de ${t}, ${t > tm * 1.15 ? 'más alta que tu media' : t < tm * .85 ? 'más baja que tu media' : 'similar a tu media'} (${Math.round(tm)}).`); }
   return out;
 }
-const emCel = (titulo, grande, peq, z, w = 25) => `<td width="${w}%" style="padding:6px"><div style="background:${z == null ? EC.bg : EC.zt[z]};border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:12px;color:${EC.muted};font-weight:600">${titulo}</div><div style="font-size:30px;font-weight:800;color:${z == null ? EC.ink : EC.zd[z]};line-height:1.1">${grande}</div><div style="font-size:12px;color:${EC.muted}">${peq}</div></div></td>`;
+const emCel = (titulo, grande, peq, z, w = 25) => `<td${w === 25 ? ' class="em4"' : ''} width="${w}%" valign="top" style="padding:6px"><div style="background:${z == null ? EC.bg : EC.zt[z]};border-radius:14px;padding:12px 10px;text-align:center"><div style="font-size:12px;color:${EC.muted};font-weight:600">${titulo}</div><div style="font-family:${EF.d};font-size:32px;font-weight:700;color:${z == null ? EC.ink : EC.zd[z]};line-height:1.1">${grande}</div><div style="font-size:12px;color:${EC.muted}">${peq}</div></div></td>`;
 function emailSesion(a, r) {
   const max = fcMaxTeo(a), zi = v => Math.max(0, zoneOf(v, max) - 1);
   const nombre = a.nombre.split(' ')[0], fecha = fmtDate(r.fecha, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -3713,7 +3784,7 @@ function emailSesion(a, r) {
   const cel = emCel;
   const muestras = r.muestras?.fc || [];
   const N = 40, cols = muestras.length >= 20 ? Array.from({ length: N }, (_, k) => { const sl = muestras.slice(Math.floor(k * muestras.length / N), Math.floor((k + 1) * muestras.length / N)); return sl.length ? sl.reduce((t, x) => t + x, 0) / sl.length : null; }) : [];
-  const curva = cols.length ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800;color:${EC.ink}">Así fue tu pulso</div><div style="font-size:12.5px;color:${EC.muted}">Media cada ${Math.max(1, Math.round(muestras.length / N / 60 * 10) / 10)} min, coloreada por fase</div></td></tr>
+  const curva = cols.length ? `${emTit(`Así fue tu pulso`, `Media cada ${Math.max(1, Math.round(muestras.length / N / 60 * 10) / 10)} min, coloreada por fase`)}
     <tr><td style="padding:6px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="height:110px"><tr>${cols.map(v => { const p = v == null ? 0 : Math.min(1, Math.max(.05, (v / max - .4) / .6)); return `<td valign="bottom" style="padding:0 1px;height:110px"><div style="height:${Math.round(p * 110)}px;background:${EC.z[v == null ? 0 : zi(v)]};border-radius:3px 3px 0 0"></div></td>`; }).join('')}</tr></table>
     <div style="font-size:11px;color:${EC.muted};padding-top:4px">Inicio <span style="float:right">Final · ${r.duracion} min</span></div></td></tr>` : '';
   const val = (o, k, f) => o?.[k] == null ? '—' : f(o[k]);
@@ -3727,35 +3798,30 @@ function emailSesion(a, r) {
   if (gk) parrafos.push(`Golpeos: en esta clase has hecho unos ${gk.t} (entre ${gk.min} y ${gk.max}), ${dec(gk.t / (r.duracion || 1), 1)} por minuto${Object.keys(gk.d).length ? `: ${Object.entries(gk.d).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([c, v]) => `${(GOLPE_TN[c] || c).toLowerCase()} ${v}`).join(', ')}` : ''}. Llevas ${acum.toLocaleString('es-ES')} golpeos acumulados esta temporada. Es una estimación: el carro de pelotas se reparte en secuencias entre ${gk.n} asistentes (unas ${gk.sec} secuencias para ti)${gk.comp ? `, más ${gk.comp} golpeos de la competición` : ''}, con un margen del 5 % por el lanzamiento.`);
   if (r.rpe) { const obj = planDe(`${a.grupo}|${r.fecha}`)?.rpe; parrafos.push(`Valoraste el esfuerzo de la clase con un ${r.rpe} sobre 10 («${RPE_TXT[r.rpe].toLowerCase()}»)${obj ? `; el objetivo de la sesión era ${obj}` : ''}. Multiplicado por los minutos da una carga de ${srpe(r)} (método de Foster), que sirve para comparar tus sesiones entre sí.`); }
   const acts = porActividad(r).filter(x => x.tipo && x.s >= 60);
-  const filaAct = acts.length ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Tu pulso en cada actividad</div></td></tr><tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13.5px"><tr style="color:${EC.muted};font-size:12px"><td>&nbsp;</td><td align="right">Min</td><td align="right">FC media</td><td align="right">FC máx.</td></tr>${acts.map(x => `<tr><td style="padding:7px 0;border-top:1px solid ${EC.line}">${esc(x.n)}</td><td align="right" style="border-top:1px solid ${EC.line}">${Math.round(x.min)}</td><td align="right" style="border-top:1px solid ${EC.line};font-weight:800">${pct(x.med)}</td><td align="right" style="border-top:1px solid ${EC.line}">${pct(x.mxp)}</td></tr>`).join('')}</table></td></tr>` : '';
+  const filaAct = acts.length ? `${emTit(`Tu pulso en cada actividad`)}<tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13.5px"><tr style="color:${EC.muted};font-size:12px"><td>&nbsp;</td><td align="right" style="padding-left:8px">Min</td><td align="right" style="padding-left:8px">FC media</td><td align="right" style="padding-left:8px">FC máx.</td></tr>${acts.map(x => `<tr><td style="padding:7px 0;border-top:1px solid ${EC.line}">${esc(x.n)}</td><td align="right" style="padding-left:8px;white-space:nowrap;border-top:1px solid ${EC.line}">${Math.round(x.min)}</td><td align="right" style="padding-left:8px;white-space:nowrap;border-top:1px solid ${EC.line};font-weight:800">${pct(x.med)}</td><td align="right" style="padding-left:8px;white-space:nowrap;border-top:1px solid ${EC.line}">${pct(x.mxp)}</td></tr>`).join('')}</table></td></tr>` : '';
   const filaRPE = r.rpe ? `<tr><td style="padding:0 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${emCel('Esfuerzo percibido', `${r.rpe}/10`, RPE_TXT[r.rpe], null, 50)}${emCel('Carga sRPE', srpe(r), 'RPE × minutos', null, 50)}</tr></table></td></tr>` : '';
   const filaGolpes = gk ? `<tr><td style="padding:0 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${emCel('Golpeos hoy', gk.t, `entre ${gk.min} y ${gk.max}`, null, 34)}${emCel('Golpeos/min', dec(gk.t / (r.duracion || 1), 1), 'ritmo de golpeo', null, 33)}${emCel('Acumulado', acum.toLocaleString('es-ES'), 'golpeos de la temporada', null, 33)}</tr></table></td></tr>` : '';
-  const html = `<!doctype html><html lang="es"><body style="margin:0;background:${EC.bg};font-family:Helvetica,Arial,sans-serif;color:${EC.ink}">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EC.bg};padding:20px 10px"><tr><td align="center">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:18px;overflow:hidden">
-    <tr><td style="background:${EC.court};padding:22px 24px;color:#fff"><div style="font-size:13px;opacity:.85">${esc(state.settings.escuela)}</div><div style="font-size:26px;font-weight:800;margin-top:4px;line-height:1.15">Hola, ${esc(nombre)}: así fue tu sesión</div><div style="font-size:14px;opacity:.9;margin-top:4px">${fecha} · ${esc(grupo(a.grupo).nombre)} · ${r.duracion} min</div></td></tr>
-    <tr><td style="height:6px;background:${EC.ball}"></td></tr>
+  const pie = `Porcentajes sobre tu frecuencia cardíaca máxima teórica (220 − edad). Interpretación orientativa, no es un diagnóstico médico.<br>Referencias: American College of Sports Medicine (2018), <i>ACSM's Guidelines for Exercise Testing and Prescription</i>, 10.ª ed. · OMS (2020), <i>Directrices sobre actividad física y hábitos sedentarios</i>. · Díaz García et al. (2017), <i>Apunts. Educación Física y Deportes</i>, 127, 75-81. · Carbonell Martínez et al. (2017), <i>Retos</i>, 32, 204-207. · Edwards (1993), <i>High Performance Training and Racing</i>.`;
+  const html = emMarco({ escuela: state.settings.escuela, titulo: `Hola, ${esc(nombre)}: así fue tu sesión`, sub: `${fecha} · ${esc(grupo(a.grupo).nombre)} · ${r.duracion}&nbsp;min`,
+    previa: `FC media ${pct(m.med)}, FC máxima ${pct(m.mx)} y ${r.kcal} kcal`, pie, filas: `
     <tr><td style="padding:14px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       ${cel('FC media', pct(m.med), `${r.fcMed} ppm`, zi(r.fcMed))}${cel('FC máxima', pct(m.mx), `${r.fcMax} ppm`, zi(r.fcMax))}${cel('Calorías', r.kcal, 'kcal', null)}${cel('Carga', etrimp(r.zonas), 'eTRIMP', null)}
     </tr></table></td></tr>
     ${filaRPE}${filaGolpes}
-    <tr><td style="padding:18px 24px 6px"><div style="font-size:17px;font-weight:800">Tiempo en cada fase</div></td></tr>
+    ${emTit(`Tiempo en cada fase`)}
     <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:8px;overflow:hidden"><tr>${r.zonas.map((v, i) => v ? `<td width="${Math.max(1, Math.round(v / tot * 100))}%" style="height:16px;background:${EC.z[i]}"></td>` : '').join('')}</tr></table>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px">${r.zonas.map((v, i) => `<tr><td style="padding:4px 0;font-size:13.5px;width:44%"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${EC.z[i]};margin-right:6px"></span>Fase ${i + 1} · ${ZONA_CORTA[i]}</td><td style="padding:4px 8px;width:42%"><div style="background:${EC.bg};border-radius:6px;height:10px"><div style="width:${Math.round(v / tot * 100)}%;height:10px;border-radius:6px;background:${EC.z[i]}"></div></div></td><td align="right" style="padding:4px 0;font-size:13.5px;font-weight:700;white-space:nowrap">${v} min</td></tr>`).join('')}</table></td></tr>
     ${curva}
     ${filaAct}
-    <tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Tú frente a tu media, tu grupo y la escuela</div></td></tr>
+    ${emTit(`Tú frente a tu media, tu grupo y la escuela`)}
     <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13.5px">
-      <tr style="color:${EC.muted};font-size:12px"><td style="padding:6px 0">&nbsp;</td><td align="right">Hoy</td><td align="right">Tu media</td><td align="right">Grupo</td><td align="right">Escuela</td></tr>
-      ${filas.map(([l, k, f]) => `<tr><td style="padding:7px 0;border-top:1px solid ${EC.line}">${l}</td><td align="right" style="border-top:1px solid ${EC.line};font-weight:800">${val(estaS, k, f)}</td><td align="right" style="border-top:1px solid ${EC.line}">${val(yo, k, f)}</td><td align="right" style="border-top:1px solid ${EC.line}">${val(g, k, f)}</td><td align="right" style="border-top:1px solid ${EC.line}">${val(esc_, k, f)}</td></tr>`).join('')}
+      <tr style="color:${EC.muted};font-size:12px"><td style="padding:6px 0">&nbsp;</td><td align="right" style="padding-left:8px">Hoy</td><td align="right" style="padding-left:8px">Tu media</td><td align="right" style="padding-left:8px">Grupo</td><td align="right" style="padding-left:8px">Escuela</td></tr>
+      ${filas.map(([l, k, f]) => `<tr><td style="padding:7px 0;border-top:1px solid ${EC.line}">${l}</td><td align="right" style="padding-left:8px;white-space:nowrap;border-top:1px solid ${EC.line};font-weight:800">${val(estaS, k, f)}</td><td align="right" style="padding-left:8px;white-space:nowrap;border-top:1px solid ${EC.line}">${val(yo, k, f)}</td><td align="right" style="padding-left:8px;white-space:nowrap;border-top:1px solid ${EC.line}">${val(g, k, f)}</td><td align="right" style="padding-left:8px;white-space:nowrap;border-top:1px solid ${EC.line}">${val(esc_, k, f)}</td></tr>`).join('')}
     </table></td></tr>
-    <tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Qué nos dicen tus datos</div></td></tr>
+    ${emTit(`Qué nos dicen tus datos`)}
     <tr><td style="padding:0 24px;font-size:14.5px;line-height:1.55">${parrafos.map(x => `<p style="margin:0 0 12px">${esc(x)}</p>`).join('')}</td></tr>
-    <tr><td style="padding:4px 24px 18px"><a href="${APP_URL}" style="display:inline-block;background:${EC.court};color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:999px">Ver todo mi informe</a></td></tr>
-    <tr><td style="padding:14px 24px 20px;background:${EC.bg};font-size:11.5px;color:${EC.muted};line-height:1.5">Porcentajes sobre tu frecuencia cardíaca máxima teórica (220 − edad). Interpretación orientativa, no es un diagnóstico médico.<br>
-      Referencias: American College of Sports Medicine (2018), <i>ACSM's Guidelines for Exercise Testing and Prescription</i>, 10.ª ed. · OMS (2020), <i>Directrices sobre actividad física y hábitos sedentarios</i>. · Díaz García et al. (2017), <i>Apunts. Educación Física y Deportes</i>, 127, 75-81. · Carbonell Martínez et al. (2017), <i>Retos</i>, 32, 204-207. · Edwards (1993), <i>High Performance Training and Racing</i>.</td></tr>
-  </table></td></tr></table></body></html>`;
-  const body = `Hola ${nombre}:\n\nAsí fue tu sesión del ${fecha}: FC media ${pct(m.med)} (${r.fcMed} ppm), FC máxima ${pct(m.mx)} (${r.fcMax} ppm), ${r.kcal} kcal y una carga de ${etrimp(r.zonas)} (eTRIMP)${gk ? ` y unos ${gk.t} golpeos` : ''}.\n\n${parrafos.join('\n\n')}\n\nVer todo tu informe: ${APP_URL}\n\n${state.settings.escuela}`;
+    ${emBoton('Ver todo mi informe')}` });
+  const body = `Hola ${nombre}:\n\nAsí fue tu sesión del ${fecha}: FC media ${pct(m.med)} (${r.fcMed} ppm), FC máxima ${pct(m.mx)} (${r.fcMax} ppm), ${r.kcal} kcal y una carga de ${etrimp(r.zonas)} (eTRIMP)${gk ? ` y unos ${gk.t} golpeos` : ''}.\n\n${parrafos.join('\n\n')}\n\nVer todo tu informe: ${WEB_URL}\n\n${state.settings.escuela}`;
   return { subject: `${rec ? 'Corrección · ' : ''}Tu sesión del ${fmtDate(r.fecha, { day: 'numeric', month: 'long' })}: ${pct(m.med)} de FC media`, body, html };
 }
 
@@ -3772,40 +3838,36 @@ function emailPartido(a, m) {
   const claves = lecturaPartido(m), fcTxt = conFC && yo.zf ? fisioResumen(yo.zf, yo.fcW, yo.fcE, null, true, yo.tz) : [];
   // Tiempo en cada zona de FC y winners/errores por minuto (de su grabación del pulsómetro)
   const tdz = 'padding:6px 0;border-top:1px solid ' + EC.line, tzTot = yo?.tz ? yo.tz.reduce((x, y) => x + y, 0) : 0, rit = (n, sg) => sg >= 30 ? dec(n / (sg / 60), 2) : '—';
-  const filaTZ = conFC && yo.zf && yo.tz ? `<tr><td style="padding:8px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px"><tr style="color:${EC.muted};font-size:12px"><td>Zona de FC</td><td align="right">Tiempo</td><td align="right">Win</td><td align="right">ENF</td><td align="right">Err/min</td></tr>
-      ${yo.zf.map((z, i) => ({ z, i, sg: yo.tz[i] })).filter(x => x.z.w + x.z.e || x.sg >= 30).map(({ z, i, sg }) => `<tr><td style="${tdz}">${ZONA_FC[i]}</td><td align="right" style="${tdz};white-space:nowrap">${sg ? `${durTxt(sg)} · ${pct(sg / tzTot)}` : '—'}</td><td align="right" style="${tdz};color:#16A36A">${z.w}</td><td align="right" style="${tdz};color:#E23C48">${z.e}</td><td align="right" style="${tdz};font-weight:800">${rit(z.e, sg)}</td></tr>`).join('')}</table>
+  const filaTZ = conFC && yo.zf && yo.tz ? `<tr><td style="padding:8px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px"><tr style="color:${EC.muted};font-size:12px"><td>Zona de FC</td><td align="right" style="padding-left:8px">Tiempo</td><td align="right" style="padding-left:8px">Win</td><td align="right" style="padding-left:8px">ENF</td><td align="right" style="padding-left:8px">Err/min</td></tr>
+      ${yo.zf.map((z, i) => ({ z, i, sg: yo.tz[i] })).filter(x => x.z.w + x.z.e || x.sg >= 30).map(({ z, i, sg }) => `<tr><td style="${tdz}">${ZONA_FC[i]}</td><td align="right" style="${tdz};padding-left:8px;white-space:nowrap;white-space:nowrap">${sg ? `${durTxt(sg)} · ${pct(sg / tzTot)}` : '—'}</td><td align="right" style="${tdz};padding-left:8px;white-space:nowrap;color:#16A36A">${z.w}</td><td align="right" style="${tdz};padding-left:8px;white-space:nowrap;color:#E23C48">${z.e}</td><td align="right" style="${tdz};padding-left:8px;white-space:nowrap;font-weight:800">${rit(z.e, sg)}</td></tr>`).join('')}</table>
       <div style="font-size:11.5px;color:${EC.muted};padding-top:4px">Err/min: errores no forzados por cada minuto que pasaste en esa zona. Así se ve si muchos errores en una zona se deben solo a que pasaste más tiempo en ella.</div></td></tr>` : '';
   // Mapa de calor de todos los jugadores en una sola pista
-  const DM = datosMapa(m, st.puntos), fichaMapa = DM.n ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Mapa de calor</div><div style="font-size:12.5px;color:${EC.muted};padding-top:2px">Desde dónde salieron los winners (✓) y los errores no forzados (✗) de cada jugador. Cada uno tiene sombreado su lado de la pista, con su color y su tipo de borde; cuanto más intenso el color, más golpes. La red está en medio.</div></td></tr><tr><td style="padding:8px 18px 0">${emailMapa(m, DM, j)}</td></tr>` : '';
+  const DM = datosMapa(m, st.puntos), fichaMapa = DM.n ? `${emTit(`Mapa de calor`, `Desde dónde salieron los winners (✓) y los errores no forzados (✗) de cada jugador. Cada uno tiene sombreado su lado de la pista, con su color y su tipo de borde; cuanto más intenso el color, más golpes. La red está en medio.`)}<tr><td style="padding:8px 18px 0">${emailMapa(m, DM, j)}</td></tr>` : '';
   // Duración de los puntos y qué tal le fue al alumno en los cortos y en los largos
   const DU = datosDur(m, st), gT = DU ? [0, 2].map(i => ganaTramo(DU.tramos[i], j)) : [], cT = (l, x) => emCel(l, x ? pct(x.p) : '—', x ? `ganados, de ${x.n}` : 'ninguno', null, 50);
-  const fichaDur = DU && DU.n >= 4 ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Duración de los puntos</div><div style="font-size:12.5px;color:${EC.muted};padding-top:2px">Tiempo entre un punto y el siguiente: incluye recoger la bola y sacar.</div></td></tr>
+  const fichaDur = DU && DU.n >= 4 ? `${emTit(`Duración de los puntos`, `Tiempo entre un punto y el siguiente: incluye recoger la bola y sacar.`)}
     <tr><td style="padding:4px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${emCel('Media', durP(DU.media), `en ${DU.n} puntos`, null, 50)}${emCel('El más largo', durP(DU.max), '&nbsp;', null, 50)}</tr><tr>${cT('Cortos (&lt; 15 s)', gT[0])}${cT('Largos (&gt; 25 s)', gT[1])}</tr></table></td></tr>` : '';
   const v = (o, k, f) => o?.[k] == null ? '—' : f(o[k]);
   const filas = [['Winners', 'win', x => dec(x, 1)], ['Errores no forzados', 'enf', x => dec(x, 1)], ['% winners', 'pctWin', pct], ['% errores', 'pctEnf', pct], ['% puntos ganados', 'pctPts', pct]];
   const td = 'padding:7px 0;border-top:1px solid ' + EC.line;
-  const html = `<!doctype html><html lang="es"><body style="margin:0;background:${EC.bg};font-family:Helvetica,Arial,sans-serif;color:${EC.ink}">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EC.bg};padding:20px 10px"><tr><td align="center">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:18px;overflow:hidden">
-    <tr><td style="background:${EC.court};padding:22px 24px;color:#fff"><div style="font-size:13px;opacity:.85">${esc(state.settings.escuela)}</div><div style="font-size:26px;font-weight:800;margin-top:4px;line-height:1.15">Hola, ${esc(nombre)}: así fue tu ${quien}</div><div style="font-size:14px;opacity:.9;margin-top:4px">${fecha} · ${esc(vsTxt(m))}</div></td></tr>
-    <tr><td style="height:6px;background:${EC.ball}"></td></tr>
-    <tr><td style="padding:16px 24px 0"><div style="font-size:13px;color:${EC.muted};font-weight:600">Resultado</div><div style="font-size:28px;font-weight:800">${esc(res)} ${gano == null ? '' : `<span style="font-size:14px;color:${gano ? '#16A36A' : EC.muted}">${gano ? 'Ganado' : 'Perdido'}</span>`}</div></td></tr>
+  const pie = `Estadísticas calculadas punto a punto con el marcador de la escuela. ${tac ? 'Los juegos tácticos se cuentan aparte de los partidos: sus winners y errores no son comparables.' : ''} La FC se muestra en porcentaje de tu frecuencia cardíaca máxima teórica (220 − edad). Interpretación orientativa.`;
+  const html = emMarco({ escuela: state.settings.escuela, titulo: `Hola, ${esc(nombre)}: así fue tu ${quien}`, sub: `${fecha} · ${esc(vsTxt(m))}`,
+    previa: `${esc(res)} · ${yo.win} winners y ${yo.enf} errores no forzados`, pie, filas: `
+    <tr><td style="padding:16px 24px 0"><div style="font-size:13px;color:${EC.muted};font-weight:600">Resultado</div><div style="font-family:${EF.d};font-size:32px;font-weight:700;line-height:1.15">${esc(res)} ${gano == null ? '' : `<span style="font-family:${EF.t};font-size:14px;color:${gano ? '#16A36A' : EC.muted}">${gano ? 'Ganado' : 'Perdido'}</span>`}</div></td></tr>
     <tr><td style="padding:10px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${emCel('Winners', yo.win, yo.pctWin == null ? '' : `${pct(yo.pctWin)} de los puntos`, 2)}${emCel('Errores no forzados', yo.enf, yo.pctEnf == null ? '' : `${pct(yo.pctEnf)} de los perdidos`, 4)}${emCel('Puntos ganados', yo.pctPts == null ? '—' : pct(yo.pctPts), `${yo.won} de ${yo.won + yo.lost}`, null)}${emCel(t21 ? 'Balance' : 'Con tu saque', t21 ? bal(st.balanceJ[j]) : yo.srvN ? pct(yo.pctSrv) : '—', t21 ? 'puntos ganados − perdidos' : yo.srvN ? `${yo.srvW} de ${yo.srvN} puntos` : 'sin dato', null)}</tr></table></td></tr>
-    <tr><td style="padding:16px 24px 4px"><div style="font-size:17px;font-weight:800">Todos los jugadores</div></td></tr>
-    <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13.5px"><tr style="color:${EC.muted};font-size:12px"><td>&nbsp;</td><td align="right">Win</td><td align="right">ENF</td><td align="right">% pts</td>${conFC ? `<td align="right">FC win</td><td align="right">FC ENF</td>` : ''}</tr>
-      ${S.jug.map(x => `<tr style="${x.j === j ? 'font-weight:800' : ''}"><td style="${td}">${esc(nombreJ(m, x.j))}</td><td align="right" style="${td}">${x.win}</td><td align="right" style="${td}">${x.enf}</td><td align="right" style="${td}">${v(x, 'pctPts', pct)}</td>${conFC ? `<td align="right" style="${td}">${v(x, 'fcW', pct)}</td><td align="right" style="${td}">${v(x, 'fcE', pct)}</td>` : ''}</tr>`).join('')}</table></td></tr>
-    <tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Tú frente a tu media, tu grupo y la escuela</div></td></tr>
-    <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13.5px"><tr style="color:${EC.muted};font-size:12px"><td>&nbsp;</td><td align="right">Hoy</td><td align="right">Tu media</td><td align="right">Grupo</td><td align="right">Escuela</td></tr>
-      ${filas.map(([l, k, f]) => `<tr><td style="${td}">${l}</td><td align="right" style="${td};font-weight:800">${v(yo, k, f)}</td><td align="right" style="${td}">${v(hab, k, f)}</td><td align="right" style="${td}">${v(gr, k, f)}</td><td align="right" style="${td}">${v(es, k, f)}</td></tr>`).join('')}</table></td></tr>
+    ${emTit(`Todos los jugadores`)}
+    <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13.5px"><tr style="color:${EC.muted};font-size:12px"><td>&nbsp;</td><td align="right" style="padding-left:8px">Win</td><td align="right" style="padding-left:8px">ENF</td><td align="right" style="padding-left:8px">% pts</td>${conFC ? `<td align="right" style="padding-left:8px">FC win</td><td align="right" style="padding-left:8px">FC ENF</td>` : ''}</tr>
+      ${S.jug.map(x => `<tr style="${x.j === j ? 'font-weight:800' : ''}"><td style="${td}">${esc(nombreJ(m, x.j))}</td><td align="right" style="${td};padding-left:8px;white-space:nowrap">${x.win}</td><td align="right" style="${td};padding-left:8px;white-space:nowrap">${x.enf}</td><td align="right" style="${td};padding-left:8px;white-space:nowrap">${v(x, 'pctPts', pct)}</td>${conFC ? `<td align="right" style="${td};padding-left:8px;white-space:nowrap">${v(x, 'fcW', pct)}</td><td align="right" style="${td};padding-left:8px;white-space:nowrap">${v(x, 'fcE', pct)}</td>` : ''}</tr>`).join('')}</table></td></tr>
+    ${emTit(`Tú frente a tu media, tu grupo y la escuela`)}
+    <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13.5px"><tr style="color:${EC.muted};font-size:12px"><td>&nbsp;</td><td align="right" style="padding-left:8px">Hoy</td><td align="right" style="padding-left:8px">Tu media</td><td align="right" style="padding-left:8px">Grupo</td><td align="right" style="padding-left:8px">Escuela</td></tr>
+      ${filas.map(([l, k, f]) => `<tr><td style="${td}">${l}</td><td align="right" style="${td};padding-left:8px;white-space:nowrap;font-weight:800">${v(yo, k, f)}</td><td align="right" style="${td};padding-left:8px;white-space:nowrap">${v(hab, k, f)}</td><td align="right" style="${td};padding-left:8px;white-space:nowrap">${v(gr, k, f)}</td><td align="right" style="${td};padding-left:8px;white-space:nowrap">${v(es, k, f)}</td></tr>`).join('')}</table></td></tr>
     ${fichaMapa}
     ${fichaDur}
-    ${fcTxt.length ? `<tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Tu corazón y tu juego</div></td></tr><tr><td style="padding:0 24px;font-size:14.5px;line-height:1.55">${fcTxt.map(x => `<p style="margin:0 0 10px">${esc(x)}</p>`).join('')}</td></tr>${filaTZ}` : ''}
-    <tr><td style="padding:18px 24px 4px"><div style="font-size:17px;font-weight:800">Claves del ${quien}</div></td></tr>
+    ${fcTxt.length ? `${emTit(`Tu corazón y tu juego`)}<tr><td style="padding:0 24px;font-size:14.5px;line-height:1.55">${fcTxt.map(x => `<p style="margin:0 0 10px">${esc(x)}</p>`).join('')}</td></tr>${filaTZ}` : ''}
+    ${emTit(`Claves del ${quien}`)}
     <tr><td style="padding:0 24px;font-size:14.5px;line-height:1.55">${claves.map(x => `<p style="margin:0 0 10px"><strong>${esc(x.t)}.</strong> ${esc(x.d)}</p>`).join('')}</td></tr>
-    <tr><td style="padding:8px 24px 18px"><a href="${APP_URL}" style="display:inline-block;background:${EC.court};color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:999px">Ver todo mi informe</a></td></tr>
-    <tr><td style="padding:14px 24px 20px;background:${EC.bg};font-size:11.5px;color:${EC.muted};line-height:1.5">Estadísticas calculadas punto a punto con el marcador de la escuela. ${tac ? 'Los juegos tácticos se cuentan aparte de los partidos: sus winners y errores no son comparables.' : ''} La FC se muestra en porcentaje de tu frecuencia cardíaca máxima teórica (220 − edad). Interpretación orientativa.</td></tr>
-  </table></td></tr></table></body></html>`;
-  const body = `Hola ${nombre}:\n\nAsí fue tu ${quien} del ${fecha} (${vsTxt(m)}): ${res}${gano == null ? '' : gano ? ', ganado' : ', perdido'}.\nTus datos: ${yo.win} winners, ${yo.enf} errores no forzados${yo.pctPts == null ? '' : ` y ${pct(yo.pctPts)} de los puntos ganados`}.\n\n${DM.n && DM.tot[j] && DM.tot[j].w + DM.tot[j].e ? `Mapa de calor: ${DM.tot[j].w} winners y ${DM.tot[j].e} errores con zona${DM.lado[j] != null && DM.suyo[j].n ? `, el ${pct(DM.suyo[j].s / DM.suyo[j].n)} desde tu lado (${LADO_TXT(DM.lado[j])})` : ''}.\n\n` : ''}${DU && DU.n >= 4 ? `Duración de los puntos: ${durP(DU.media)} de media y ${durP(DU.max)} el más largo.${gT[0] || gT[1] ? ` Ganaste ${[gT[0] && `el ${pct(gT[0].p)} de los cortos (menos de 15 s)`, gT[1] && `el ${pct(gT[1].p)} de los largos (más de 25 s)`].filter(Boolean).join(' y ')}.` : ''}\n\n` : ''}${fcTxt.length ? fcTxt.join('\n') + '\n\n' : ''}Claves:\n${claves.map(x => `· ${x.t}. ${x.d}`).join('\n')}\n\nVer todo tu informe: ${APP_URL}\n\n${state.settings.escuela}`;
+    ${emBoton('Ver todo mi informe')}` });
+  const body = `Hola ${nombre}:\n\nAsí fue tu ${quien} del ${fecha} (${vsTxt(m)}): ${res}${gano == null ? '' : gano ? ', ganado' : ', perdido'}.\nTus datos: ${yo.win} winners, ${yo.enf} errores no forzados${yo.pctPts == null ? '' : ` y ${pct(yo.pctPts)} de los puntos ganados`}.\n\n${DM.n && DM.tot[j] && DM.tot[j].w + DM.tot[j].e ? `Mapa de calor: ${DM.tot[j].w} winners y ${DM.tot[j].e} errores con zona${DM.lado[j] != null && DM.suyo[j].n ? `, el ${pct(DM.suyo[j].s / DM.suyo[j].n)} desde tu lado (${LADO_TXT(DM.lado[j])})` : ''}.\n\n` : ''}${DU && DU.n >= 4 ? `Duración de los puntos: ${durP(DU.media)} de media y ${durP(DU.max)} el más largo.${gT[0] || gT[1] ? ` Ganaste ${[gT[0] && `el ${pct(gT[0].p)} de los cortos (menos de 15 s)`, gT[1] && `el ${pct(gT[1].p)} de los largos (más de 25 s)`].filter(Boolean).join(' y ')}.` : ''}\n\n` : ''}${fcTxt.length ? fcTxt.join('\n') + '\n\n' : ''}Claves:\n${claves.map(x => `· ${x.t}. ${x.d}`).join('\n')}\n\nVer todo tu informe: ${WEB_URL}\n\n${state.settings.escuela}`;
   return { subject: `Tu ${quien} del ${fmtDate(m.fecha, { day: 'numeric', month: 'long' })}: ${res}${gano == null ? '' : gano ? ' · ganado' : ''}`, body, html };
 }
 /* Un email por jugador que sea alumno con email (los invitados no reciben nada) */
@@ -3870,14 +3932,22 @@ function vEmails() {
     </form>
     <div class="lg:col-span-2 flex flex-col gap-3 min-w-0">
       ${state.outbox.length ? state.outbox.map(e => `<article class="email-paper p-4 min-w-0">
-        <div class="flex flex-wrap items-center gap-2 mb-2"><span class="chip ${e.tipo === 'aviso' ? 'chip-warn' : 'chip-ok'}">${{ confirmacion: 'Confirmación de pago', aviso: 'Aviso de pago', bienvenida: 'Bienvenida', sesion: 'Resumen de sesión' }[e.tipo]}</span><span class="chip ${e.estado === 'En cola' ? 'chip-neutral' : e.estado === 'Error' ? 'chip-bad' : 'chip-ok'}" ${e.error ? `title="${esc(e.error)}"` : ''}>${e.estado}</span><span class="text-[12.5px] text-muted ml-auto">${new Date(e.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
+        <div class="flex flex-wrap items-center gap-2 mb-2"><span class="chip ${e.tipo === 'aviso' ? 'chip-warn' : 'chip-ok'}">${{ confirmacion: 'Confirmación de pago', aviso: 'Aviso de pago', bienvenida: 'Bienvenida', sesion: 'Resumen de sesión', partido: 'Resumen de partido' }[e.tipo]}</span><span class="chip ${e.estado === 'En cola' ? 'chip-neutral' : e.estado === 'Error' ? 'chip-bad' : 'chip-ok'}" ${e.error ? `title="${esc(e.error)}"` : ''}>${e.estado}</span><span class="text-[12.5px] text-muted ml-auto">${new Date(e.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
         <div class="text-[13px] text-muted">Para: ${esc(e.toName)} &lt;${esc(e.to)}&gt;</div>
         <h3 class="text-xl font-bold mt-1">${esc(e.subject)}</h3>
-        <details class="mt-1"><summary class="text-[13.5px] font-semibold text-court cursor-pointer">Ver mensaje</summary>${e.html ? `<iframe title="Vista previa del email" sandbox class="w-full mt-2 rounded-xl border border-line bg-white" style="height:900px" srcdoc="${esc(e.html)}"></iframe>` : `<pre class="whitespace-pre-wrap font-sans text-[14px] leading-relaxed mt-2">${esc(e.body)}</pre>`}</details>
+        <details class="mt-1" ${e.html ? `data-vermsj="${e.id}"` : ''}><summary class="text-[13.5px] font-semibold text-court cursor-pointer">Ver mensaje</summary>${e.html ? '' : `<pre class="whitespace-pre-wrap font-sans text-[14px] leading-relaxed mt-2">${esc(e.body)}</pre>`}</details>
       </article>`).join('') : `<div class="panel p-6 text-center"><h3 class="text-2xl font-bold">La bandeja está vacía</h3><p class="text-muted mt-1">Registra un pago o pasa lista en una clase y aquí aparecerá el email que recibiría el alumno.</p><div class="mt-3 flex justify-center gap-2"><button class="btn btn-primary" data-open="pago">Registrar pago</button><button class="btn btn-ghost" data-go="clases">Pasar lista</button></div></div>`}
     </div>
   </section>`;
 }
+
+/* La vista previa se crea al abrir «Ver mensaje»: si nace dentro del desplegable cerrado, el navegador la deja en blanco */
+document.addEventListener('toggle', ev => {
+  const d = ev.target; if (!d.dataset?.vermsj || !d.open || d.querySelector('iframe')) return;
+  const e = state.outbox.find(x => x.id === d.dataset.vermsj); if (!e) return;
+  const f = document.createElement('iframe'); f.title = 'Vista previa del email'; f.setAttribute('sandbox', ''); f.className = 'w-full mt-2 rounded-xl border border-line bg-white';
+  f.style.height = (e.tipo === 'sesion' || e.tipo === 'partido' ? 900 : 760) + 'px'; f.srcdoc = e.html; d.append(f);
+}, true);
 
 /* ==========================================================
    VISTAS · ALUMNO

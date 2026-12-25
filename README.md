@@ -47,7 +47,8 @@ Web Bluetooth con el servicio estándar *Heart Rate*. Funciona en Chrome o Edge 
 - Al dar de alta se puede marcar o desmarcar «Enviar ahora el email de bienvenida». Así se puede dar de alta a todo el mundo sin enviar nada.
 - En *Alumnos* cada fila tiene una casilla y la cabecera una para marcar todos. El botón «Seleccionar los que aún no lo han recibido» marca a quienes no tienen la bienvenida enviada; después, «Enviar email de bienvenida» manda a cada uno su código. Cada alumno muestra si la bienvenida está sin enviar, en cola, enviada o si ya activó su acceso.
 - Gmail permite unos 100 emails al día desde una cuenta gratuita: la app no deja enviar más de 90 de una vez.
-- Al registrar un pago, el alumno recibe un email de agradecimiento con el pago y el estado de su bono.
+- Al registrar un pago, el alumno recibe un email de agradecimiento con el pago y el estado de su bono (clases que le quedan, si está al día o las que aún tiene pendientes).
+- **Diseño común:** todos los emails (bienvenida, pago, aviso de pago, resumen de sesión e informe de partido) llevan el diseño de la app: cabecera azul con el icono, línea amarilla, sus mismas letras (Gmail las cambia por otras parecidas) y las bolas del bono. En el móvil, las cifras se ven de dos en dos.
 
 ## Calendario de clases
 
@@ -83,8 +84,10 @@ En *Clases*, cada sesión tiene un botón «Diseñar la sesión», con los mismo
 Una tarea programada en Supabase (pg_cron, cada 10 minutos) llama a la función `automatico`:
 - **Al terminar cada clase**, si no se ha pasado lista, se cobra la clase a los fijos del grupo (solo a quienes ya estaban dados de alta ese día). Si después pasas lista, cuenta lo que marques.
 - **Una hora antes de cada clase**, se envía el aviso de pago a los fijos del grupo a los que les queden las clases indicadas en *Emails* (o menos), con los precios de su tarifa.
+- **Si debe clases**, el aviso dice cuántas y le da a elegir: pagar justo esas clases (número × precio de la clase suelta) o pagar también por adelantado, con un bono de 4 o de 10 (o el número de clases sueltas que quiera). El bono se consume según se van dando las clases, empezando por las pendientes, igual que lo cuenta la app; el email le dice cuántas quedarían pagadas por adelantado.
+- **Si no debe ninguna** pero se le acaba el bono, le ofrece los dos bonos o una clase suelta.
 - El cobro automático cuenta desde el 27 de octubre de 2026 (`ajustes.auto_desde`). Las clases anteriores sin lista no se cobran.
-- Pasar lista ya no envía avisos. El botón «Enviar aviso» del panel sigue disponible para enviarlo a mano.
+- Pasar lista ya no envía avisos. El botón «Enviar aviso» del panel sigue disponible para enviarlo a mano, con el mismo texto y diseño que el automático.
 
 ## Bonos, fijos y relevos
 
