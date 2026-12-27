@@ -4463,16 +4463,18 @@ const FORMATO_POOL = {
   mixto: { n: 'Americano mixto', corta: 'Siempre una mujer y un hombre', d: 'Como el americano, pero cada pareja la forman una mujer y un hombre en todas las rondas.', para: 'Para grupos mixtos, mejor con el mismo número de mujeres que de hombres.', min: 4 },
   mexicano: { n: 'Mexicano', corta: 'Las parejas salen de la clasificación', d: 'La primera ronda se sortea. Desde la segunda, la clasificación manda: los cuatro primeros a la pista 1, los cuatro siguientes a la 2… y dentro de cada pista se reparte para que el partido esté igualado.', para: 'Para grupos con niveles distintos: cada vez juegas con gente más parecida a ti.', min: 4 },
   parejas: { n: 'Parejas fijas', corta: 'Liguilla de todos contra todos', d: 'Cada pareja se mantiene todo el pool y juega contra todas las demás. Al acabar puedes montar semifinales y final.', para: 'Para quien viene con su pareja o para un mini torneo.', min: 4, par: true },
-  pozo: { n: 'Pozo (rey de la pista)', corta: 'Quien gana sube, quien pierde baja', d: 'Las pistas van de la 1 (la mejor) a la última. Al acabar cada ronda, los ganadores suben una pista y los perdedores bajan una. En la 1, quien gana se queda.', para: 'Para mucha gente a la vez y con tiempo cerrado. Cada uno acaba en su nivel.', min: 4 }
+  pozo: { n: 'Pozo (rey de la pista)', corta: 'Quien gana sube, quien pierde baja', d: 'Las pistas van de la 1 (la mejor) a la última. Al acabar cada ronda, los ganadores suben una pista y los perdedores bajan una. En la 1, quien gana se queda.', para: 'Para mucha gente a la vez y con tiempo cerrado. Cada uno acaba en su nivel.', min: 4 },
+  pozo2: { n: 'Pozo en dos partes', corta: 'Por tiempo, con otra pareja en la segunda', d: 'Dos pozos seguidos por parejas, cada uno con su tiempo. En la primera parte las parejas mezclan niveles; en la segunda son de nivel parecido. Cuando una pareja llega a los juegos marcados se paran todas las pistas y se rota: quien va ganando sube hacia la 1 y quien va perdiendo baja. No se apuntan los juegos: gana cada parte la pareja que acaba ganando en la pista 1.', para: 'Para que se conozca gente de distinto nivel y acabar con partidos igualados.', min: 4 }
 };
 const PUNT = {
   total: { n: 'Puntos a repartir', d: n => `Se juegan ${n} puntos en total y cada pareja apunta los que gana (por ejemplo, ${n / 2 + 2}\u2011${n / 2 - 2}).`, ops: [16, 20, 24, 32], def: 24, u: 'puntos' },
   meta: { n: 'Primero en llegar', d: n => `Gana la primera pareja que llegue a ${n} puntos.`, ops: [11, 15, 21, 25], def: 21, u: 'puntos' },
   juegos: { n: 'Un set corto', d: n => `Se juega a ${n} juegos, con ventaja de 2 o tie-break.`, ops: [4, 6], def: 4, u: 'juegos' },
-  tiempo: { n: 'Por tiempo', d: () => 'La app lleva el tiempo y pita al acabar. Se apuntan los juegos que lleve cada pareja.', ops: [10, 12, 15, 20], def: 12, u: 'juegos' }
+  tiempo: { n: 'Por tiempo', d: () => 'La app lleva el tiempo y pita al acabar. Se apuntan los juegos que lleve cada pareja.', ops: [10, 12, 15, 20], def: 12, u: 'juegos' },
+  rota: { n: 'Hasta que alguien llega', d: n => `Cuando una pareja llega a ${n} juegos se paran todas las pistas y se rota.`, ops: [3, 4, 5, 6], def: 5, u: 'juegos', solo: true }   // solo el pozo en dos partes
 };
 const CAMBIO_MIN = 3;   // minutos para cambiar de pista entre rondas
-const minRonda = c => Math.round({ total: c.n * .42, meta: c.n * .7, juegos: c.n * 4.7, tiempo: c.n }[c.tipo] + CAMBIO_MIN);   // orientativo
+const minRonda = c => Math.round({ total: c.n * .42, meta: c.n * .7, juegos: c.n * 4.7, tiempo: c.n, rota: c.n * 3.5 }[c.tipo] + CAMBIO_MIN);   // orientativo
 const horasTxt = min => { const h = Math.floor(min / 60), m = Math.round((min % 60) / 5) * 5; return m === 60 ? `${h + 1} h` : h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`; };
 /* Rotaciones perfectas: con estos números nadie repite pareja y (salvo con 9) juega contra cada persona exactamente dos veces.
    'i' es un jugador fijo; el resto avanza un puesto en cada ronda. */
@@ -4551,6 +4553,33 @@ function rondasLiguilla(np, c, vueltas = 1) {
   }
   return R;
 }
+/* ---------- Pozo en dos partes (por tiempo) ----------
+   Se guarda como formato 'pozo' con conf.dos = { min, parejas: las de la 2.ª parte (null hasta que empieza), nivel: la 2.ª empieza por nivel, prep: { q, nivel } borrador de la 2.ª, reloj: { on, fin, resta } }.
+   Cada ronda («turno») lleva parte: 0 | 1. No se apuntan juegos, solo quién gana: pa/pb valen 1/0. deParte(p, k) da el pool como si solo existiera esa parte: con él sirven tal cual clasificacion(), rondaPozo(), nombreU()… */
+const PARTES = ['Primera parte', 'Segunda parte'];
+const esDoble = p => !!p.conf.dos;
+const parteAct = p => p.conf.dos?.parejas ? 1 : 0;
+const deParte = (p, k) => esDoble(p) ? { ...p, parejas: k ? p.conf.dos.parejas : p.parejas, conf: { ...p.conf, nivel: k ? p.conf.dos.nivel : p.conf.nivel }, rondas: p.rondas.filter(R => (R.parte || 0) === k) } : p;
+const partesJugadas = p => esDoble(p) ? [0, 1].filter(k => p.rondas.some(R => (R.parte || 0) === k && R.p.some(jugado))) : [0];
+const nomFormato = p => FORMATO_POOL[esDoble(p) ? 'pozo2' : p.formato].n;
+/* Parejas según el nivel: 'mezcla' junta niveles distintos con parejas equilibradas entre sí; 'parecidas' junta niveles iguales o vecinos sin repetir las de antes si se puede */
+function parejasNivel(js, modo, antes = [], r = Math.random) {
+  const nv = js.map(j => j.nivel || 3), med = media(nv), par = (x, y) => Math.min(x, y) + '|' + Math.max(x, y), ya = new Set(antes.map(([x, y]) => par(x, y)));
+  const coste = (x, y) => { const d = Math.abs(nv[x] - nv[y]); return modo === 'mezcla' ? (nv[x] + nv[y] - 2 * med) ** 2 + 4 * Math.max(0, 2 - d) ** 2 : d * d + (ya.has(par(x, y)) ? 6 : 0); };
+  const m = js.length - js.length % 2; let mejor = null, mc = Infinity;
+  for (let it = 0; it < 30; it++) {
+    const Q = baraja(rango(js.length), r).slice(0, m); let mejora = true;
+    while (mejora) {
+      mejora = false;
+      for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) {
+        if (i >> 1 === j >> 1) continue; const a = Q[i], b = Q[j], x = Q[i ^ 1], y = Q[j ^ 1];
+        if (coste(b, x) + coste(a, y) < coste(a, x) + coste(b, y) - 1e-9) { Q[i] = b; Q[j] = a; mejora = true; }
+      }
+    }
+    const t = rango(m / 2).reduce((z, i) => z + coste(Q[2 * i], Q[2 * i + 1]), 0); if (t < mc - 1e-9) { mc = t; mejor = Q; }
+  }
+  return rango(m / 2).map(i => [mejor[2 * i], mejor[2 * i + 1]].sort((x, y) => nv[y] - nv[x])).sort((p, q) => (nv[q[0]] + nv[q[1]]) - (nv[p[0]] + nv[p[1]]));
+}
 const conPares = p => p.formato === 'parejas' || (p.formato === 'pozo' && p.conf.fija);
 const unidades = p => conPares(p) ? p.parejas : p.jugadores.map((_, i) => [i]);
 const nombreU = (p, u) => conY(unidades(p)[u].map(j => p.jugadores[j].nombre));
@@ -4608,7 +4637,7 @@ function rondaPozo(p, r = Math.random) {
   return { p: ps, d };
 }
 const dinamico = p => p.formato === 'mexicano' || p.formato === 'pozo';
-const siguienteRonda = p => p.formato === 'mexicano' ? rondaMexicano(p) : rondaPozo(p);
+const siguienteRonda = p => p.formato === 'mexicano' ? rondaMexicano(p) : esDoble(p) ? { ...rondaPozo(deParte(p, parteAct(p))), parte: parteAct(p) } : rondaPozo(p);
 /* Rondas al crear el pool */
 function rondasIniciales(p) {
   const n = p.jugadores.length, c = p.conf;
@@ -4618,6 +4647,7 @@ function rondasIniciales(p) {
 }
 /* Reparto en parejas: al azar, equilibradas por nivel (el mejor con el que menos) o mixtas */
 function formarParejas(js, modo, r = Math.random) {
+  if (modo === 'mezcla') return parejasNivel(js, modo, [], r);
   const o = baraja(rango(js.length), r), nv = i => js[i].nivel || 3;
   if (modo === 'nivel') { o.sort((x, y) => nv(y) - nv(x)); return rango(Math.floor(o.length / 2)).map(i => [o[i], o[o.length - 1 - i]]); }
   if (modo === 'mixtas') { const F = o.filter(i => js[i].sexo === 'F').sort((x, y) => nv(y) - nv(x)), H = o.filter(i => js[i].sexo !== 'F').sort((x, y) => nv(x) - nv(y)), k = Math.min(F.length, H.length), rest = [...F.slice(k), ...H.slice(k)]; return [...rango(k).map(i => [F[i], H[i]]), ...rango(Math.floor(rest.length / 2)).map(i => [rest[2 * i], rest[2 * i + 1]])]; }
@@ -4641,42 +4671,46 @@ function podioPool(p) {
 const poolDe = id => (state.pools || []).find(p => p.id === id);
 const pistaTxt = (p, c) => p.conf.nombres?.[c] || `Pista ${c + 1}`;
 const segP = (ops, val, attr, lab) => `<div class="flex flex-wrap gap-2" role="group" aria-label="${lab}">${ops.map(([k, l]) => `<button type="button" class="rounded-full border px-3.5 py-1.5 text-[14px] font-semibold ${String(val) === String(k) ? 'bg-court text-courtink border-court' : 'border-line bg-surface'}" aria-pressed="${String(val) === String(k)}" ${attr}="${k}">${l}</button>`).join('')}</div>`;
-const puntTxt = c => ({ total: `${c.n} puntos a repartir`, meta: `primero en llegar a ${c.n}`, juegos: `set corto a ${c.n} juegos`, tiempo: `partidos de ${c.n} minutos` }[c.tipo]);
-const ganadorPool = p => p.estado === 'terminado' ? conY(podioPool(p).filter(x => x.pos === 1).map(x => nombreU(p, x.u))) : '';
-const nomFase = (p, k) => { const R = p.rondas[k]; return R.fase === 'semis' ? 'Semifinales' : R.fase === 'final' ? 'Final' : `Ronda ${k + 1}`; };
+const puntTxt = c => ({ total: `${c.n} puntos a repartir`, meta: `primero en llegar a ${c.n}`, juegos: `set corto a ${c.n} juegos`, tiempo: `partidos de ${c.n} minutos`, rota: `se rota a los ${c.n} juegos` }[c.tipo]);
+const ganaP = p => conY(podioPool(p).filter(x => x.pos === 1).map(x => nombreU(p, x.u)));
+const ganadorPool = p => p.estado !== 'terminado' ? '' : esDoble(p) ? partesJugadas(p).map(k => `${ganaP(deParte(p, k))} (${k + 1}.ª parte)`).join(' · ') : ganaP(p);
+const nTurno = (p, k) => p.rondas.slice(0, k + 1).filter(x => (x.parte || 0) === (p.rondas[k].parte || 0)).length;
+const nomFase = (p, k) => { const R = p.rondas[k]; return esDoble(p) ? `${PARTES[R.parte || 0]} · turno ${nTurno(p, k)}` : R.fase === 'semis' ? 'Semifinales' : R.fase === 'final' ? 'Final' : `Ronda ${k + 1}`; };
 function vPools() {
   const L = [...(state.pools || [])].sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.creado || '').localeCompare(String(a.creado || '')));
   const tarj = p => { const j = p.rondas.flatMap(R => R.p), h = j.filter(jugado).length, fin = p.estado === 'terminado'; return `<button class="panel p-5 text-left flex flex-col gap-2 min-w-0 hover:bg-surface2/50" data-go="pool:${p.id}">
     <span class="flex items-start justify-between gap-2"><span class="font-display text-2xl font-bold leading-tight min-w-0">${esc(p.nombre)}</span><span class="chip ${fin ? 'chip-neutral' : 'chip-ok'}">${fin ? 'Terminado' : 'En juego'}</span></span>
-    <span class="text-[13.5px] text-muted">${fmtDate(p.fecha, { weekday: 'long', day: 'numeric', month: 'long' })} · ${FORMATO_POOL[p.formato].n} · ${p.jugadores.length} personas</span>
-    <span class="text-[14px]">${fin ? `Ganó <strong>${esc(ganadorPool(p))}</strong>` : `${nomFase(p, p.rondas.length - 1)} · ${h} de ${j.length} partidos con resultado`}</span></button>`; };
+    <span class="text-[13.5px] text-muted">${fmtDate(p.fecha, { weekday: 'long', day: 'numeric', month: 'long' })} · ${nomFormato(p)} · ${p.jugadores.length} personas</span>
+    <span class="text-[14px]">${fin ? `${esDoble(p) ? 'Ganaron' : 'Ganó'} <strong>${esc(ganadorPool(p))}</strong>` : `${nomFase(p, p.rondas.length - 1)} · ${h} de ${j.length} partidos con resultado`}</span></button>`; };
   const en = L.filter(p => p.estado !== 'terminado'), fin = L.filter(p => p.estado === 'terminado');
   return pageHead('Pools', 'Organiza un pool (o pozo) de pádel: la app forma los partidos, reparte las pistas y lleva la clasificación.', `<button class="btn btn-primary" data-go="pool:nuevo">${ui.np ? 'Seguir preparando el pool' : 'Organizar un pool'}</button>`)
     + (en.length ? `<section class="flex flex-col gap-3"><h2 class="text-2xl font-bold">En juego</h2><div class="grid md:grid-cols-2 gap-3 stagger">${en.map(tarj).join('')}</div></section>` : '')
     + (fin.length ? `<section class="flex flex-col gap-3"><h2 class="text-2xl font-bold">Terminados</h2><div class="grid md:grid-cols-2 gap-3 stagger">${fin.map(tarj).join('')}</div></section>` : '')
-    + `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold">Qué formato elegir</h2><p class="text-[13.5px] text-muted mb-2">Los cinco sirven para cualquier nivel. Lo que cambia es con quién juegas y cómo se gana.</p><ul class="divide-y divide-line">${Object.values(FORMATO_POOL).map(f => `<li class="py-3 grid md:grid-cols-[14rem,1fr] gap-x-6 gap-y-1"><div class="font-semibold">${f.n}</div><div class="text-[14px]"><p>${f.d}</p><p class="text-muted mt-1">${f.para}</p></div></li>`).join('')}</ul></section>`;
+    + `<section class="panel p-5 min-w-0"><h2 class="text-2xl font-bold">Qué formato elegir</h2><p class="text-[13.5px] text-muted mb-2">Todos sirven para cualquier nivel. Lo que cambia es con quién juegas y cómo se gana.</p><ul class="divide-y divide-line">${Object.values(FORMATO_POOL).map(f => `<li class="py-3 grid md:grid-cols-[14rem,1fr] gap-x-6 gap-y-1"><div class="font-semibold">${f.n}</div><div class="text-[14px]"><p>${f.d}</p><p class="text-muted mt-1">${f.para}</p></div></li>`).join('')}</ul></section>`;
 }
 /* ---------- Preparar un pool nuevo (borrador en ui.np) ---------- */
-const NP0 = () => ({ nombre: '', fecha: TODAY_ISO, formato: 'americano', js: [], parejas: null, modoPar: 'azar', sexo: 'M', conf: { pistas: null, nombres: [], punt: { tipo: 'total', n: 24 }, rondas: null, desc: 'media', orden: null, mex: '14', fija: true, vueltas: 1, nivel: false } });
+const NP0 = () => ({ nombre: '', fecha: TODAY_ISO, formato: 'americano', js: [], parejas: null, modoPar: 'azar', sexo: 'M', conf: { pistas: null, nombres: [], punt: { tipo: 'total', n: 24 }, rondas: null, desc: 'media', orden: null, mex: '14', fija: true, vueltas: 1, nivel: false, min: 45 } });
 /* Valores que se usan de verdad: los que ha tocado Andrés o, si no, los recomendados */
 function npCalc() {
-  const np = ui.np, n = np.js.length, f = np.formato, c = np.conf, par = f === 'parejas' || (f === 'pozo' && c.fija), F = np.js.filter(j => j.sexo === 'F').length, H = n - F, mix = f === 'mixto';
+  const np = ui.np, n = np.js.length, f = np.formato, c = np.conf, dos = f === 'pozo2', par = f === 'parejas' || dos || (f === 'pozo' && c.fija), F = np.js.filter(j => j.sexo === 'F').length, H = n - F, mix = f === 'mixto';
   const maxP = Math.max(1, mix ? Math.floor(Math.min(F, H) / 2) : Math.floor(n / 4)), pistas = Math.min(c.pistas || maxP, maxP);
   const todos = f === 'parejas' ? null : n >= 4 ? rondasTodos(n, pistas, mix, H) : 0, min = minRonda(c.punt);
   const rec = f === 'mexicano' || f === 'pozo' ? Math.max(4, Math.min(8, Math.round(105 / min))) : Math.max(1, Math.min(todos || 1, Math.max(3, Math.round(120 / min))));   // lo que cabe en unas dos horas
   const rondas = f === 'parejas' ? (n >= 4 && n % 2 === 0 ? rondasLiguilla(n / 2, pistas, c.vueltas).length : 0) : Math.min(c.rondas || rec, 30);
-  const orden = f === 'pozo' ? (['posicion', 'pistas'].includes(c.orden) ? c.orden : 'posicion') : ['puntos', 'victorias'].includes(c.orden) ? c.orden : f === 'parejas' ? 'victorias' : 'puntos';
+  const orden = dos ? 'posicion' : f === 'pozo' ? (['posicion', 'pistas'].includes(c.orden) ? c.orden : 'posicion') : ['puntos', 'victorias'].includes(c.orden) ? c.orden : f === 'parejas' ? 'victorias' : 'puntos';
   const desc = n - pistas * 4;
   let falta = '';
   if (n < 4) falta = n ? `Faltan ${4 - n} ${4 - n === 1 ? 'persona' : 'personas'} para poder jugar.` : 'Elige quién juega.';
   else if (mix && (F < 2 || H < 2)) falta = 'Para el americano mixto hacen falta al menos dos mujeres y dos hombres.';
   else if (par && n % 2) falta = 'Con parejas fijas tiene que haber un número par de personas: añade a alguien o quita a una persona.';
-  return { n, F, H, par, mix, maxP, pistas, todos, min, rec, rondas, orden, desc, falta, total: rondas * min - CAMBIO_MIN };
+  const caben = Math.max(1, Math.floor((c.min + CAMBIO_MIN) / min));   // turnos por parte, orientativo
+  return { n, F, H, par, mix, dos, maxP, pistas, todos, min, rec, rondas, orden, desc, falta, caben, mismoNivel: n > 1 && np.js.every(j => (j.nivel || 3) === (np.js[0].nivel || 3)), total: dos ? 2 * c.min : rondas * min - CAMBIO_MIN };
 }
 function npParejas(rehacer) {
   const np = ui.np, k = npCalc(); if (!k.par || k.n % 2 || k.n < 4) { np.parejas = null; return; }
   const ok = np.parejas && np.parejas.length === k.n / 2 && np.parejas.flat().every(i => i < k.n); if (rehacer || !ok) { np.parejas = formarParejas(np.js, np.modoPar); np.swap = null; }
 }
+const AVISO_NIVEL = '<p class="text-[14.5px] font-semibold text-warn">Todos tienen el mismo nivel. Ponle a cada uno el suyo (de 1 a 5) en el paso 1: sin eso la app no puede mezclar ni agrupar por nivel.</p>';
 function vPoolNuevo() {
   const np = ui.np = ui.np || NP0(), c = np.conf; npParejas(); const k = npCalc(), al = new Set(np.js.map(j => j.id).filter(Boolean));
   const paso = (n, t, sub, cont) => `<section class="panel p-5 min-w-0 flex flex-col gap-4"><div><h2 class="text-2xl font-bold">${n}. ${t}</h2>${sub ? `<p class="text-[13.5px] text-muted">${sub}</p>` : ''}</div>${cont}</section>`;
@@ -4688,33 +4722,35 @@ function vPoolNuevo() {
   const campo = (l, x, nota = '') => `<div class="min-w-0"><div class="lbl">${l}</div>${x}${nota ? `<p class="text-[12.5px] text-muted mt-1.5">${nota}</p>` : ''}</div>`;
   const cuenta = (id, v, min, max) => `<div class="inline-flex items-center gap-3"><button type="button" class="btn btn-ghost !p-0 !w-10 !h-10 text-xl" data-np-mas="${id}|-1" ${v <= min ? 'disabled style="opacity:.4"' : ''} aria-label="Uno menos">−</button><span class="num text-3xl font-bold w-10 text-center">${v}</span><button type="button" class="btn btn-ghost !p-0 !w-10 !h-10 text-xl" data-np-mas="${id}|1" ${v >= max ? 'disabled style="opacity:.4"' : ''} aria-label="Uno más">+</button></div>`;
   const U = PUNT[c.punt.tipo], cfg = [];
-  cfg.push(campo('Pistas', cuenta('pistas', k.pistas, 1, k.maxP), k.n >= 4 ? (k.desc > 0 ? `En cada ronda ${k.desc === 1 ? 'descansa 1 persona' : `descansan ${k.desc} personas`}, por turnos.` : 'Juega todo el mundo en todas las rondas.') : ''));
+  cfg.push(campo('Pistas', cuenta('pistas', k.pistas, 1, k.maxP), k.n >= 4 ? (k.desc > 0 ? `En cada ${k.dos ? 'turno' : 'ronda'} ${k.desc === 1 ? 'descansa 1 persona' : `descansan ${k.desc} personas`}, por turnos.` : k.dos ? 'Juega todo el mundo en todos los turnos.' : 'Juega todo el mundo en todas las rondas.') : ''));
   if (np.formato === 'parejas') cfg.push(campo('Vueltas', segP([[1, 'Una vuelta'], [2, 'Ida y vuelta']], c.vueltas, 'data-np-c="vueltas"  data-v', 'Vueltas'), k.rondas ? `Salen ${k.rondas} rondas para que todas las parejas se enfrenten.` : ''));
+  else if (k.dos) cfg.push(campo('Minutos de cada parte', segP([20, 30, 40, 45, 60].map(x => [x, x]), c.min, 'data-np-c="min" data-v', 'Minutos de cada parte'), `Dos partes de ${c.min} minutos: ${horasTxt(2 * c.min)}, más lo que tardes en cambiar las parejas.`), campo('Se rota cuando una pareja llega a', segP(U.ops.map(x => [x, `${x} juegos`]), c.punt.n, 'data-np-pn', 'Juegos para rotar'), `Se paran todas las pistas a la vez. Cada turno dura unos ${k.min - CAMBIO_MIN} minutos, así que caben unos ${k.caben} o ${k.caben + 1} por parte. Con menos juegos se rota más veces.`));
   else cfg.push(campo('Rondas', cuenta('rondas', k.rondas, 1, 30), k.todos && (np.formato === 'americano' || k.mix) ? (k.rondas >= k.todos ? 'Suficientes para que todos jueguen con todos.' : `Para que todos jueguen con todos harían falta ${k.todos}.`) : 'Es una previsión: durante el pool puedes parar antes o añadir más.'));
-  cfg.push(campo('Cómo se juega cada partido', segP(Object.entries(PUNT).map(([id, x]) => [id, x.n]), c.punt.tipo, 'data-np-pt', 'Tipo de puntuación'), U.d(c.punt.n)), campo(c.punt.tipo === 'tiempo' ? 'Minutos por partido' : c.punt.tipo === 'juegos' ? 'Juegos' : 'Puntos', segP(U.ops.map(x => [x, x]), c.punt.n, 'data-np-pn', 'Cantidad')));
+  if (!k.dos) cfg.push(campo('Cómo se juega cada partido', segP(Object.entries(PUNT).filter(([, x]) => !x.solo).map(([id, x]) => [id, x.n]), c.punt.tipo, 'data-np-pt', 'Tipo de puntuación'), U.d(c.punt.n)), campo(c.punt.tipo === 'tiempo' ? 'Minutos por partido' : c.punt.tipo === 'juegos' ? 'Juegos' : 'Puntos', segP(U.ops.map(x => [x, x]), c.punt.n, 'data-np-pn', 'Cantidad')));
   if (np.formato === 'mexicano') cfg.push(campo('Reparto dentro de cada pista', segP([['14', '1.º y 4.º contra 2.º y 3.º'], ['13', '1.º y 3.º contra 2.º y 4.º']], c.mex, 'data-np-c="mex" data-v', 'Reparto en la pista'), 'La primera opción iguala más los partidos.'));
   if (np.formato === 'pozo') cfg.push(campo('Parejas', segP([['1', 'Fijas todo el pool'], ['0', 'Cambian en cada ronda']], c.fija ? '1' : '0', 'data-np-c="fija" data-v', 'Parejas del pozo'), c.fija ? 'Cada pareja sube y baja junta.' : 'Quien gana sube y juega con otra persona: el resultado es individual.'));
-  if (dinamico({ formato: np.formato })) cfg.push(campo('Primera ronda', segP([['0', 'Por sorteo'], ['1', 'Por nivel']], c.nivel ? '1' : '0', 'data-np-c="nivel" data-v', 'Primera ronda'), c.nivel ? 'Los niveles más altos empiezan en la pista 1.' : ''));
-  cfg.push(campo('Quién gana', np.formato === 'pozo' ? segP([['posicion', 'Quien acabe más arriba'], ['pistas', 'Quien sume más por pista']], k.orden, 'data-np-c="orden" data-v', 'Cómo se gana') : segP([['puntos', `Más ${U.u} sumados`], ['victorias', 'Más victorias']], k.orden, 'data-np-c="orden" data-v', 'Cómo se gana'), np.formato === 'pozo' ? (k.orden === 'posicion' ? 'Cuenta la última ronda: gana quien se quede con la pista 1.' : `Cada victoria vale más cuanto mejor es la pista (en la 1, ${k.pistas} ${k.pistas === 1 ? 'punto' : 'puntos'}; en la última, 1).`) : ''));
+  if (k.dos || dinamico({ formato: np.formato })) cfg.push(campo(k.dos ? 'En qué pista empieza cada pareja' : 'Primera ronda', segP([['0', 'Por sorteo'], ['1', 'Por nivel']], c.nivel ? '1' : '0', 'data-np-c="nivel" data-v', 'Primera ronda'), c.nivel ? 'Los niveles más altos empiezan en la pista 1.' : ''));
+  if (!k.dos) cfg.push(campo('Quién gana', np.formato === 'pozo' ? segP([['posicion', 'Quien acabe más arriba'], ['pistas', 'Quien sume más por pista']], k.orden, 'data-np-c="orden" data-v', 'Cómo se gana') : segP([['puntos', `Más ${U.u} sumados`], ['victorias', 'Más victorias']], k.orden, 'data-np-c="orden" data-v', 'Cómo se gana'), np.formato === 'pozo' ? (k.orden === 'posicion' ? 'Cuenta la última ronda: gana quien se quede con la pista 1.' : `Cada victoria vale más cuanto mejor es la pista (en la 1, ${k.pistas} ${k.pistas === 1 ? 'punto' : 'puntos'}; en la última, 1).`) : ''));
   if (!k.par && np.formato !== 'pozo' && k.desc > 0 && k.orden === 'puntos') cfg.push(campo('Cuando alguien descansa', segP([['media', 'Suma su propia media'], ['nada', 'No suma nada']], c.desc, 'data-np-c="desc" data-v', 'Compensación por descanso'), 'Con la media nadie sale perjudicado por descansar más veces.'));
   const paso3 = paso(3, 'Pistas y puntuación', '', `<div class="grid md:grid-cols-2 gap-x-8 gap-y-5">${cfg.join('')}</div><details><summary class="cursor-pointer text-[14px] font-semibold text-court">Poner nombre a las pistas</summary><div class="grid sm:grid-cols-3 gap-2 mt-2">${rango(k.pistas).map(i => `<input class="field" data-np-nom="${i}" aria-label="Nombre de la pista ${i + 1}" placeholder="Pista ${i + 1}" value="${esc(c.nombres[i] || '')}">`).join('')}</div></details>`);
-  const paso4 = k.par ? paso(4, 'Parejas', np.parejas ? 'Toca dos nombres para intercambiarlos.' : '', np.parejas ? `<div class="flex flex-wrap gap-2">${[['azar', 'Sortear'], ['nivel', 'Igualar por nivel'], ['mixtas', 'Hacer mixtas']].map(([m, l]) => `<button type="button" class="btn btn-ghost ${np.modoPar === m ? '!border-court text-court' : ''}" data-np-par="${m}">${l}</button>`).join('')}</div><ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">${np.parejas.map((q, i) => `<li class="rounded-2xl bg-surface2/60 p-2.5 flex items-center gap-2 min-w-0"><span class="num font-bold text-muted w-5 text-center shrink-0">${i + 1}</span><div class="flex flex-wrap gap-1.5 min-w-0">${q.map(j => `<button type="button" class="chip !py-1.5 !px-3 !text-[13.5px] ${np.swap === j ? 'bg-ball text-ballink' : 'bg-surface border border-line'}" data-np-swap="${j}" aria-pressed="${np.swap === j}">${esc(np.js[j].nombre)}</button>`).join('')}</div></li>`).join('')}</ul>` : `<p class="text-muted text-[14px]">${k.falta || 'Elige primero quién juega.'}</p>`) : '';
+  const paso4 = k.par ? paso(4, k.dos ? 'Parejas de la primera parte' : 'Parejas', np.parejas ? `Toca dos nombres para intercambiarlos.${k.dos ? ' El número es el nivel. Las parejas de la segunda parte te las propone la app durante la primera, y también podrás cambiarlas.' : ''}` : '', np.parejas ? `${k.dos && k.mismoNivel ? AVISO_NIVEL : ''}<div class="flex flex-wrap gap-2">${(k.dos ? [['mezcla', 'Mezclar niveles'], ['azar', 'Sortear'], ['mixtas', 'Hacer mixtas']] : [['azar', 'Sortear'], ['nivel', 'Igualar por nivel'], ['mixtas', 'Hacer mixtas']]).map(([m, l]) => `<button type="button" class="btn btn-ghost ${np.modoPar === m ? '!border-court text-court' : ''}" data-np-par="${m}">${l}</button>`).join('')}</div><ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">${np.parejas.map((q, i) => `<li class="rounded-2xl bg-surface2/60 p-2.5 flex items-center gap-2 min-w-0"><span class="num font-bold text-muted w-5 text-center shrink-0">${i + 1}</span><div class="flex flex-wrap gap-1.5 min-w-0">${q.map(j => `<button type="button" class="chip !py-1.5 !px-3 !text-[13.5px] ${np.swap === j ? 'bg-ball text-ballink' : 'bg-surface border border-line'}" data-np-swap="${j}" aria-pressed="${np.swap === j}">${esc(np.js[j].nombre)}${k.dos ? ` · ${np.js[j].nivel || 3}` : ''}</button>`).join('')}</div></li>`).join('')}</ul>` : `<p class="text-muted text-[14px]">${k.falta || 'Elige primero quién juega.'}</p>`) : '';
   const nomDef = nombrePoolDef(np);
   return `<button class="btn btn-ghost self-start" data-go="pools">${I.back} Pools</button>` + pageHead('Organizar un pool', 'Elige a la gente y el formato. Lo demás ya viene con valores recomendados.') + paso1 + paso2 + paso3 + paso4
     + `<section class="panel p-5 flex flex-col gap-4"><div class="grid sm:grid-cols-[1fr,12rem] gap-3"><div><label class="lbl" for="npNom">Nombre del pool</label><input id="npNom" class="field" data-np-t="nombre" value="${esc(np.nombre)}" placeholder="${esc(nomDef)}"></div><div><label class="lbl" for="npFecha">Fecha</label><input id="npFecha" type="date" class="field" data-np-t="fecha" value="${np.fecha}"></div></div>
-    ${k.falta ? `<p class="text-[14.5px] font-semibold text-warn">${k.falta}</p>` : `<p class="text-[15px]"><strong>${FORMATO_POOL[np.formato].n}</strong> con ${k.n} personas en ${k.pistas} ${k.pistas === 1 ? 'pista' : 'pistas'}: ${k.rondas} ${k.rondas === 1 ? 'ronda' : 'rondas'}, ${puntTxt(c.punt)}. Duración aproximada: <strong>${horasTxt(k.total)}</strong>, con ${CAMBIO_MIN} minutos entre rondas.</p>`}
+    ${k.falta ? `<p class="text-[14.5px] font-semibold text-warn">${k.falta}</p>` : `<p class="text-[15px]"><strong>${FORMATO_POOL[np.formato].n}</strong> con ${k.n} personas en ${k.pistas} ${k.pistas === 1 ? 'pista' : 'pistas'}: ${k.dos ? `dos partes de <strong>${c.min} minutos</strong>, ${puntTxt(c.punt)}.</p>` : `${k.rondas} ${k.rondas === 1 ? 'ronda' : 'rondas'}, ${puntTxt(c.punt)}. Duración aproximada: <strong>${horasTxt(k.total)}</strong>, con ${CAMBIO_MIN} minutos entre rondas.</p>`}`}
     <div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-np-crear ${k.falta ? 'disabled style="opacity:.5"' : ''}>Crear partidos y empezar</button><button class="btn btn-ghost" data-np-cancelar>Descartar</button></div></section>`;
 }
-const nombrePoolDef = np => `${np.formato === 'pozo' ? 'Pozo' : np.formato === 'parejas' ? 'Torneo de parejas' : FORMATO_POOL[np.formato].n} del ${fmtDate(np.fecha || TODAY_ISO, { day: 'numeric', month: 'long' })}`;
+const nombrePoolDef = np => `${np.formato === 'pozo' || np.formato === 'pozo2' ? 'Pozo' : np.formato === 'parejas' ? 'Torneo de parejas' : FORMATO_POOL[np.formato].n} del ${fmtDate(np.fecha || TODAY_ISO, { day: 'numeric', month: 'long' })}`;
 function crearPool() {
   npParejas(); const np = ui.np, k = npCalc(); if (k.falta) return toast(k.falta);
-  const p = { id: nuevoId('PL'), fecha: np.fecha || TODAY_ISO, nombre: np.nombre.trim() || nombrePoolDef(np), formato: np.formato, estado: 'en_juego', conf: { pistas: k.pistas, nombres: np.conf.nombres.slice(0, k.pistas).map(x => (x || '').trim()), punt: { ...np.conf.punt }, rondas: k.rondas, desc: np.conf.desc, orden: k.orden, mex: np.conf.mex, fija: k.par, vueltas: np.conf.vueltas, nivel: np.conf.nivel }, jugadores: np.js.map(j => ({ id: j.id || null, nombre: j.nombre, sexo: j.sexo, nivel: j.nivel || 3 })), parejas: k.par ? np.parejas.map(x => [...x]) : null, rondas: [], creado: new Date().toISOString() };
+  const p = { id: nuevoId('PL'), fecha: np.fecha || TODAY_ISO, nombre: np.nombre.trim() || nombrePoolDef(np), formato: k.dos ? 'pozo' : np.formato, estado: 'en_juego', conf: { pistas: k.pistas, nombres: np.conf.nombres.slice(0, k.pistas).map(x => (x || '').trim()), punt: { ...np.conf.punt }, rondas: k.rondas, desc: np.conf.desc, orden: k.orden, mex: np.conf.mex, fija: k.par, vueltas: np.conf.vueltas, nivel: np.conf.nivel, ...(k.dos ? { dos: { min: np.conf.min, parejas: null, nivel: true, prep: null, reloj: null } } : {}) }, jugadores: np.js.map(j => ({ id: j.id || null, nombre: j.nombre, sexo: j.sexo, nivel: j.nivel || 3 })), parejas: k.par ? np.parejas.map(x => [...x]) : null, rondas: [], creado: new Date().toISOString() };
   p.rondas = rondasIniciales(p); state.pools = (state.pools || []).concat(p); ui.np = null; ui.pr = null; go('pool:' + p.id);
   return guardarPool(p, 'Pool creado');
 }
 /* Guarda el pool sin esperar a la red. Si falla la conexión, lo conserva en este dispositivo y lo reintenta hasta conseguirlo */
 const KEY_POOLS = 'bandeja-pools-pend', poolPend = new Set(); let poolT = null, poolCola = Promise.resolve();
 const copiaPools = () => { const L = [...poolPend].map(poolDe).filter(Boolean); L.length ? S.set(KEY_POOLS, L) : S.del(KEY_POOLS); };
+const guardarPoolMudo = p => { if (!LIVE) return save(); poolPend.add(p.id); copiaPools(); return subirPools(); };   // sin repintar la pantalla
 function guardarPool(p, msg) {
   if (msg) toast(msg); if (!LIVE) { save(); render(); return; }
   poolPend.add(p.id); copiaPools(); render(); return subirPools();
@@ -4731,13 +4767,13 @@ function subirPools() {
 function vPool(id) {
   const p = poolDe(id); if (!p) return '<p class="text-muted">Ese pool ya no existe.</p><button class="btn btn-ghost self-start" data-go="pools">Volver a Pools</button>';
   if (ui.prId !== id) { ui.prId = id; ui.pr = null; }
-  const fin = p.estado === 'terminado', nR = p.rondas.length, act = p.rondas.findIndex(R => !rondaHecha(R)), r = Math.min(ui.pr ?? (act < 0 ? nR - 1 : act), nR - 1), R = p.rondas[r], hecha = rondaHecha(R), ult = r === nR - 1, todo = p.rondas.every(rondaHecha), liga = p.formato === 'parejas', prev = p.conf.rondas;
-  const lado = (m, xs, pts, gana) => `<div class="flex items-center gap-3 min-w-0"><div class="min-w-0 flex-1 ${gana === false ? 'text-muted' : ''}">${xs.map(j => `<div class="truncate ${gana ? 'font-bold' : 'font-semibold'}">${esc(p.jugadores[j].nombre)}</div>`).join('')}</div><div class="num text-4xl font-bold w-14 text-right ${gana ? 'text-ok' : gana === false ? 'text-muted' : ''}">${pts ?? '–'}</div></div>`;
-  const partido = (m, i) => { const j = jugado(m), g = j ? Math.sign(m.pa - m.pb) : null; return `<button class="panel p-4 text-left flex flex-col gap-2.5 min-w-0 hover:bg-surface2/50" data-pres="${r}|${i}" aria-label="${esc(pistaTxt(p, m.c))}: ${esc(parTxt(p, m.a))} contra ${esc(parTxt(p, m.b))}. ${j ? `Resultado ${m.pa} a ${m.pb}. Cambiar` : 'Poner resultado'}"><span class="flex items-center justify-between gap-2 text-[13px]"><strong class="text-court">${m.t ? esc(m.t) + ' · ' : ''}${esc(pistaTxt(p, m.c))}</strong>${fin ? '' : `<span class="chip ${j ? 'chip-neutral' : 'bg-ball text-ballink'}">${j ? 'Cambiar' : 'Poner resultado'}</span>`}</span>${lado(m, m.a, m.pa, g == null || g === 0 ? null : g > 0)}<span class="block border-t border-line"></span>${lado(m, m.b, m.pb, g == null || g === 0 ? null : g < 0)}</button>`; };
-  const desc = (R.d || []).length ? `<div class="rounded-2xl bg-surface2/70 px-4 py-3 text-[14px]"><strong>Descansan:</strong> ${R.d.map(u => esc(nombreU(p, u))).join(', ')}${ult && p.formato === 'pozo' && !fin ? '. Entran en la próxima ronda por la última pista.' : ''}</div>` : '';
+  const fin = p.estado === 'terminado', nR = p.rondas.length, act = p.rondas.findIndex(R => !rondaHecha(R)), r = Math.min(ui.pr ?? (act < 0 ? nR - 1 : act), nR - 1), R = p.rondas[r], hecha = rondaHecha(R), ult = r === nR - 1, todo = p.rondas.every(rondaHecha), liga = p.formato === 'parejas', prev = p.conf.rondas, dos = esDoble(p), kp = R.parte || 0, pv = deParte(p, kp);
+  const lado = (m, xs, pts, gana) => `<div class="flex items-center gap-3 min-w-0"><div class="min-w-0 flex-1 ${gana === false ? 'text-muted' : ''}">${xs.map(j => `<div class="truncate ${gana ? 'font-bold' : 'font-semibold'}">${esc(p.jugadores[j].nombre)}</div>`).join('')}</div>${dos ? (gana ? '<span class="chip chip-ok shrink-0">Gana</span>' : '') : `<div class="num text-4xl font-bold w-14 text-right ${gana ? 'text-ok' : gana === false ? 'text-muted' : ''}">${pts ?? '–'}</div>`}</div>`;
+  const partido = (m, i) => { const j = jugado(m), g = j ? Math.sign(m.pa - m.pb) : null; return `<button class="panel p-4 text-left flex flex-col gap-2.5 min-w-0 hover:bg-surface2/50" data-pres="${r}|${i}" aria-label="${esc(pistaTxt(p, m.c))}: ${esc(parTxt(p, m.a))} contra ${esc(parTxt(p, m.b))}. ${j ? `${dos ? `Gana ${esc(parTxt(p, g > 0 ? m.a : m.b))}` : `Resultado ${m.pa} a ${m.pb}`}. Cambiar` : dos ? 'Marcar quién gana' : 'Poner resultado'}"><span class="flex items-center justify-between gap-2 text-[13px]"><strong class="text-court">${m.t ? esc(m.t) + ' · ' : ''}${esc(pistaTxt(p, m.c))}</strong>${fin ? '' : `<span class="chip ${j ? 'chip-neutral' : 'bg-ball text-ballink'}">${j ? 'Cambiar' : dos ? '¿Quién gana?' : 'Poner resultado'}</span>`}</span>${lado(m, m.a, m.pa, g == null || g === 0 ? null : g > 0)}<span class="block border-t border-line"></span>${lado(m, m.b, m.pb, g == null || g === 0 ? null : g < 0)}</button>`; };
+  const desc = (R.d || []).length ? `<div class="rounded-2xl bg-surface2/70 px-4 py-3 text-[14px]"><strong>Descansan:</strong> ${R.d.map(u => esc(nombreU(pv, u))).join(', ')}${ult && p.formato === 'pozo' && !fin ? `. Entran en ${dos ? 'el próximo turno' : 'la próxima ronda'} por la última pista.` : ''}</div>` : '';
   // qué toca ahora
   let sig = '';
-  if (!fin) {
+  if (!fin && !dos) {
     const semi = p.rondas.some(x => x.fase === 'semis'), final = p.rondas.some(x => x.fase === 'final'), b = [];
     if (!hecha) b.push(`<p class="text-[14px] text-muted">Toca cada partido para apuntar el resultado.${dinamico(p) && ult ? ' Al completar la ronda podrás montar la siguiente.' : ''}</p>`);
     else if (!ult) b.push(`<button class="btn btn-primary" data-pr="${r + 1}">Ir a ${nomFase(p, r + 1).toLowerCase()}</button>`);
@@ -4747,51 +4783,124 @@ function vPool(id) {
     if (todo && (!dinamico(p) || nR >= prev || nR > 1)) b.push(`<button class="btn ${dinamico(p) ? (nR >= prev ? 'btn-primary' : 'btn-ghost') : (liga && !final ? 'btn-ghost' : 'btn-primary')}" data-pool-fin>Terminar y ver el podio</button>`);
     sig = `<div class="flex flex-wrap items-center gap-2">${b.join('')}</div>`;
   }
-  const C = fin ? podioPool(p) : clasificacion(p), hay = p.rondas.some(x => x.p.some(jugado));
-  const cro = !fin && p.conf.punt.tipo === 'tiempo' ? vCrono(p) : '';
-  const podio = fin ? `<section class="panel p-5"><h2 class="text-2xl font-bold mb-3">Podio</h2><ol class="grid sm:grid-cols-3 gap-3">${C.slice(0, 3).map(x => `<li class="rounded-2xl p-4 ${x.pos === 1 ? 'bg-ball text-ballink' : 'bg-surface2'}"><div class="num text-4xl font-bold leading-none">${x.pos}.º</div><div class="font-semibold text-lg mt-1">${esc(nombreU(p, x.u))}</div><div class="text-[13px] opacity-80">${x.v} ${x.v === 1 ? 'victoria' : 'victorias'} · ${x.pts} ${PUNT[p.conf.punt.tipo].u} a favor</div></li>`).join('')}</ol></section>` : '';
+  const cro = !fin && (dos || p.conf.punt.tipo === 'tiempo') ? vCrono(p, r) : '';
+  const C = fin ? podioPool(pv) : clasificacion(pv), hay = pv.rondas.some(x => x.p.some(jugado));
+  const podioDe = (p, t) => `<section class="panel p-5"><h2 class="text-2xl font-bold mb-3">${t}</h2><ol class="grid sm:grid-cols-3 gap-3">${podioPool(p).slice(0, 3).map(x => `<li class="rounded-2xl p-4 ${x.pos === 1 ? 'bg-ball text-ballink' : 'bg-surface2'}"><div class="num text-4xl font-bold leading-none">${x.pos}.º</div><div class="font-semibold text-lg mt-1">${esc(nombreU(p, x.u))}</div><div class="text-[13px] opacity-80">${x.v} ${x.v === 1 ? 'victoria' : 'victorias'}${dos ? ` en ${x.pj} ${x.pj === 1 ? 'partido' : 'partidos'}` : ` · ${x.pts} ${PUNT[p.conf.punt.tipo].u} a favor`}</div></li>`).join('')}</ol></section>`;
+  const podio = !fin ? '' : dos ? partesJugadas(p).map(k => podioDe(deParte(p, k), `Podio de la ${PARTES[k].toLowerCase()}`)).join('') : podioDe(p, 'Podio');
   return `<button class="btn btn-ghost self-start" data-go="pools">${I.back} Pools</button>`
-    + pageHead(esc(p.nombre), `${FORMATO_POOL[p.formato].n} · ${p.jugadores.length} personas · ${puntTxt(p.conf.punt)} · ${fmtDate(p.fecha, { weekday: 'long', day: 'numeric', month: 'long' })}`, `<button class="btn btn-ghost" data-pool-wa="${fin ? 'clas' : 'ronda|' + r}">${fin ? 'Compartir el resultado' : 'Enviar la ronda por WhatsApp'}</button>`)
+    + pageHead(esc(p.nombre), `${nomFormato(p)} · ${p.jugadores.length} personas · ${puntTxt(p.conf.punt)} · ${fmtDate(p.fecha, { weekday: 'long', day: 'numeric', month: 'long' })}`, `<button class="btn btn-ghost" data-pool-wa="${fin ? 'clas' : 'ronda|' + r}">${fin ? 'Compartir el resultado' : dos ? 'Enviar el turno por WhatsApp' : 'Enviar la ronda por WhatsApp'}</button>`)
     + podio + cro
-    + `<div class="grid lg:grid-cols-5 gap-4 items-start"><section class="lg:col-span-3 flex flex-col gap-3 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-2xl font-bold">${nomFase(p, r)}</h2><span class="text-[13px] text-muted">${R.p.filter(jugado).length} de ${R.p.length} partidos con resultado</span></div>
-      ${nR > 1 ? `<div class="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Rondas">${p.rondas.map((x, i) => `<button class="shrink-0 rounded-full border px-3 h-9 text-[13.5px] font-bold tnum ${i === r ? 'bg-court text-courtink border-court' : rondaHecha(x) ? 'border-line bg-surface2 text-muted' : 'border-line bg-surface'}" data-pr="${i}" aria-pressed="${i === r}" aria-label="${nomFase(p, i)}${rondaHecha(x) ? ', completa' : ''}">${x.fase === 'semis' ? 'Semis' : x.fase === 'final' ? 'Final' : i + 1}</button>`).join('')}</div>` : ''}
+    + `<div class="grid lg:grid-cols-5 gap-4 items-start"><section class="lg:col-span-3 flex flex-col gap-3 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-2xl font-bold" id="turnoT" style="scroll-margin-top:5rem">${nomFase(p, r)}</h2><span class="text-[13px] text-muted">${R.p.filter(jugado).length} de ${R.p.length} partidos con resultado</span></div>
+      ${dos && parteAct(p) ? segP(PARTES.map((t, k) => [k, t]), kp, 'data-pool-parte', 'Parte del pozo') : ''}
+      ${nR > 1 && pv.rondas.length > 1 ? `<div class="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="${dos ? 'Turnos' : 'Rondas'}">${p.rondas.map((x, i) => dos && (x.parte || 0) !== kp ? '' : `<button class="shrink-0 rounded-full border px-3 h-9 text-[13.5px] font-bold tnum ${i === r ? 'bg-court text-courtink border-court' : rondaHecha(x) ? 'border-line bg-surface2 text-muted' : 'border-line bg-surface'}" data-pr="${i}" aria-pressed="${i === r}" aria-label="${nomFase(p, i)}${rondaHecha(x) ? ', completa' : ''}">${x.fase === 'semis' ? 'Semis' : x.fase === 'final' ? 'Final' : dos ? nTurno(p, i) : i + 1}</button>`).join('')}</div>` : ''}
       <div class="grid sm:grid-cols-2 gap-3">${R.p.map((m, i) => [m, i]).sort((x, y) => x[0].c - y[0].c).map(([m, i]) => partido(m, i)).join('')}</div>${desc}${sig}</section>
-    <section class="panel lg:col-span-2 min-w-0"><div class="px-5 pt-5 pb-1 flex items-center justify-between gap-2"><h2 class="text-2xl font-bold">Clasificación</h2>${hay ? '<button class="text-[13px] font-semibold text-court" data-pool-wa="clas">Enviar</button>' : ''}</div>${tablaPool(p, C)}<p class="px-5 pb-5 pt-2 text-[12.5px] text-muted">${notaClas(p)}</p></section></div>`
-    + `<section class="flex flex-wrap gap-2"><button class="btn btn-ghost" data-pool-jug>Cambiar nombres o sustituir a alguien</button>${!fin && nR > 1 && ult && !R.p.some(jugado) && !(liga && !R.fase) ? '<button class="btn btn-ghost" data-pool-quitar>Quitar esta ronda</button>' : ''}${fin ? '<button class="btn btn-ghost" data-pool-abrir>Volver a abrirlo</button>' : ''}<button class="btn btn-ghost text-bad" data-pool-del>Eliminar el pool</button></section>`;
+    <section class="panel lg:col-span-2 min-w-0"><div class="px-5 pt-5 pb-1 flex items-center justify-between gap-2"><h2 class="text-2xl font-bold">Clasificación${dos ? `<span class="block font-sans text-[13px] font-semibold text-muted">${PARTES[kp]}</span>` : ''}</h2>${hay ? `<button class="text-[13px] font-semibold text-court" data-pool-wa="clas${dos ? '|' + kp : ''}">Enviar</button>` : ''}</div>${tablaPool(pv, C)}<p class="px-5 pb-5 pt-2 text-[12.5px] text-muted">${notaClas(pv)}</p></section></div>`
+    + `<section class="flex flex-wrap gap-2"><button class="btn btn-ghost" data-pool-jug>Cambiar nombres o sustituir a alguien</button>${!fin && nR > 1 && ult && !R.p.some(jugado) && !(liga && !R.fase) ? `<button class="btn btn-ghost" data-pool-quitar>${dos ? (kp && pv.rondas.length === 1 ? 'Volver a la primera parte' : 'Quitar este turno') : 'Quitar esta ronda'}</button>` : ''}${fin ? '<button class="btn btn-ghost" data-pool-abrir>Volver a abrirlo</button>' : ''}<button class="btn btn-ghost text-bad" data-pool-del>Eliminar el pool</button></section>`;
+}
+/* ---------- Pozo en dos partes: qué toca, rotación y segunda parte ---------- */
+function sigDoble(p, r) {
+  const nR = p.rondas.length, k = parteAct(p), n = p.conf.punt.n, s = cronoDe(p), b = [], bt = (pri, attr, t) => b.push(`<button class="btn ${pri ? 'btn-primary' : 'btn-ghost'}" ${attr}>${t}</button>`); let nota = '';
+  if (r < nR - 1) bt(true, `data-pr="${nR - 1}"`, 'Ir al turno en juego');
+  else if (!rondaHecha(p.rondas[r])) {
+    bt(true, 'data-pool-rota', s ? `¡${n} juegos! Parar y rotar` : 'Marcar quién gana en cada pista'); if (!k) bt(false, 'data-pool-p2', 'Preparar la segunda parte');
+    nota = s ? `Cuando una pareja llegue a ${n} juegos, toca el botón: suena un pitido para que paren todas las pistas y marcas quién gana en cada una.` : `Se ha acabado el tiempo de la ${PARTES[k].toLowerCase()}.${nR > 1 && !p.rondas[r].p.some(jugado) ? ' Si este turno acababa de empezar, puedes quitarlo abajo y no cuenta.' : ''}`;
+  } else {
+    if (k) { bt(s, 'data-pool-sig', 'Rotar'); bt(!s, 'data-pool-fin', 'Terminar y ver el podio'); }
+    else { bt(s, 'data-pool-sig', 'Rotar'); bt(!s, 'data-pool-p2', 'Pasar a la segunda parte'); bt(false, 'data-pool-fin', 'Terminar aquí'); }
+  }
+  return `<div class="flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2">${b.join('')}</div>${nota ? `<p class="text-[14px] text-muted">${nota}</p>` : ''}</div>`;
+}
+/* Todas las pistas en una sola pantalla: solo se marca quién gana. Si se cierra sin guardar, lo marcado se conserva en ui.rota */
+function modalRota(p) {
+  const r = p.rondas.length - 1; if (ui.rota?.id !== p.id || ui.rota.r !== r) ui.rota = { id: p.id, r, g: p.rondas[r].p.map(m => jugado(m) ? (m.pa > m.pb ? 'a' : 'b') : null) };
+  openModal(`<div class="flex flex-col gap-4">${modalHead('¿Quién gana en cada pista?')}<div id="rotaC"></div></div>`, 'sm:max-w-2xl'); pintarRota();
+}
+/* Los dos botones para elegir la pareja que gana una pista */
+const botonesGana = (p, m, g, attr) => ['a', 'b'].map(l => `<button type="button" class="w-full min-h-[3rem] rounded-xl border px-3 py-2 text-left text-[15px] leading-tight font-semibold flex items-center justify-between gap-2 ${g === l ? 'bg-court text-courtink border-court' : 'border-line bg-surface'}" ${attr(l)} aria-pressed="${g === l}"><span class="min-w-0">${esc(conY(m[l].map(j => p.jugadores[j].nombre)))}</span>${g === l ? '<span class="shrink-0 text-[13px]">Gana</span>' : ''}</button>`).join('');
+function pintarRota() {
+  const x = ui.rota, p = x && poolDe(x.id); if (!p || !$('#rotaC') || !p.rondas[x.r]) return; const R = p.rondas[x.r], s = cronoDe(p), k = R.parte || 0;
+  const pistas = R.p.map((m, i) => `<div class="rounded-2xl bg-surface2/60 p-3 flex flex-col gap-2 min-w-0"><strong class="text-[13px] text-court">${esc(pistaTxt(p, m.c))}</strong>${botonesGana(p, m, x.g[i], l => `data-rota="${i}|${l}"`)}</div>`).join('');
+  const bs = [`<button type="button" class="btn ${s ? 'btn-primary' : 'btn-ghost'}" data-rota-ok="sig">Rotar</button>`, `<button type="button" class="btn ${s ? 'btn-ghost' : 'btn-primary'}" data-rota-ok="fin">${k ? 'Terminar el pozo' : 'Acabar la primera parte'}</button>`];
+  $('#rotaC').innerHTML = `<div class="flex flex-col gap-3"><p class="text-[14px] text-muted">Toca la pareja que va ganando. Si van empatadas, jugad un punto de oro. ${s ? `Quedan <strong class="tnum" data-crono-t>${mmss(s)}</strong> de la ${PARTES[k].toLowerCase()}.` : `<strong class="text-bad">Se ha acabado el tiempo de la ${PARTES[k].toLowerCase()}.</strong>`}</p><div class="grid sm:grid-cols-2 gap-3">${pistas}</div><div class="flex flex-wrap gap-2">${(s ? bs : bs.reverse()).join('')}</div></div>`;
+}
+const verTurno = () => $('#turnoT')?.scrollIntoView({ behavior: RM() ? 'auto' : 'smooth' });   // tras rotar, a la vista quién va a cada pista
+function guardarRota(que) {
+  const x = ui.rota, p = poolDe(x?.id), R = p?.rondas[x.r]; if (!R) return; const i = x.g.findIndex(g => !g); if (i >= 0) return toast(`Falta marcar quién gana en ${pistaTxt(p, R.p[i].c)}`);
+  R.p.forEach((m, i) => { m.pa = +(x.g[i] === 'a'); m.pb = +(x.g[i] === 'b'); }); ui.rota = null; ui.pr = null; closeModal();
+  if (que === 'sig') { p.rondas.push(siguienteRonda(p)); guardarPool(p, 'Turno preparado: cada pareja a su nueva pista'); return verTurno(); }
+  if (crono.id === p.id && crono.on) { crono.resta = cronoResta(); cronoPara(); guardaReloj(p); }
+  if (R.parte) return terminarPool(p);
+  guardarPool(p, 'Primera parte terminada'); modalParte2(p);
+}
+/* Parejas de la segunda parte: se pueden ir preparando mientras se juega la primera */
+function modalParte2(p) {
+  const d = p.conf.dos; if (!d.prep) { d.prep = { q: parejasNivel(p.jugadores, 'parecidas', p.parejas), nivel: true }; guardarPoolMudo(p); }
+  ui.p2 = { id: p.id, sw: null }; openModal(`<div class="flex flex-col gap-4">${modalHead('Segunda parte')}<div id="p2C"></div></div>`, 'sm:max-w-2xl'); pintarParte2();
+}
+function pintarParte2() {
+  const x = ui.p2, p = x && poolDe(x.id), d = p?.conf.dos; if (!d?.prep || !$('#p2C')) return; const nv = j => p.jugadores[j].nivel || 3, igual = p.jugadores.every(j => (j.nivel || 3) === (p.jugadores[0].nivel || 3)), par = q => [...q].sort((a, b) => a - b).join('|'), ya = new Set(p.parejas.map(par)), rep = d.prep.q.filter(q => ya.has(par(q))).length;
+  $('#p2C').innerHTML = `<div class="flex flex-col gap-4"><p class="text-[14px] text-muted">Parejas de nivel parecido. Toca dos nombres para intercambiarlos. El número es el nivel. Lo que cambies se queda guardado aunque cierres.</p>${igual ? '<p class="text-[14px] font-semibold text-warn">Todos tienen el mismo nivel, así que el reparto es un sorteo. Ajústalo a mano.</p>' : ''}
+    <ul class="grid sm:grid-cols-2 gap-2">${d.prep.q.map((q, i) => `<li class="rounded-2xl bg-surface2/60 p-2.5 flex items-center gap-2 min-w-0"><span class="num font-bold text-muted w-5 text-center shrink-0">${i + 1}</span><div class="flex flex-wrap gap-1.5 min-w-0">${q.map(j => `<button type="button" class="chip !py-1.5 !px-3 !text-[13.5px] ${x.sw === j ? 'bg-ball text-ballink' : 'bg-surface border border-line'}" data-p2-swap="${j}" aria-pressed="${x.sw === j}">${esc(p.jugadores[j].nombre)} · ${nv(j)}</button>`).join('')}</div></li>`).join('')}</ul>
+    ${rep ? `<p class="text-[13.5px] text-muted">${rep === 1 ? 'Una pareja ya ha jugado junta' : `${rep} parejas ya han jugado juntas`} en la primera parte.</p>` : ''}
+    <div><div class="lbl">En qué pista empieza cada pareja</div>${segP([['1', 'Por nivel'], ['0', 'Por sorteo']], d.prep.nivel ? '1' : '0', 'data-p2-ini', 'Pista de salida')}</div>
+    <div class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" data-p2-go>Empezar la segunda parte</button><button type="button" class="btn btn-ghost" data-p2-re>Volver a repartir</button><button type="button" class="btn btn-ghost" data-close>Ahora no</button></div></div>`;
+}
+function empezarParte2(p) {
+  const d = p.conf.dos, L = p.rondas[p.rondas.length - 1]; if (parteAct(p) || !d.prep) return;
+  if (!rondaHecha(L)) { if (L.p.some(jugado) || p.rondas.length < 2) return toast('Apunta antes los resultados del turno en juego'); p.rondas.pop(); }   // un turno sin ningún resultado no cuenta
+  d.parejas = d.prep.q; d.nivel = d.prep.nivel; d.prep = null; ponReloj(p, null); p.rondas.push(siguienteRonda(p)); ui.pr = null; ui.rota = null; closeModal(); window.scrollTo({ top: 0 });
+  return guardarPool(p, 'Segunda parte preparada: pon el reloj en marcha cuando estén en sus pistas');
+}
+function terminarPool(p) {
+  p.estado = 'terminado'; ui.pr = null; if (crono.id === p.id) cronoPara(); const g = ganadorPool(p);
+  if (esDoble(p)) { const k = partesJugadas(p).pop(); celebra('fin', k == null ? '¡Fin del pozo!' : `¡Ganan ${ganaP(deParte(p, k))}!`, p.nombre); } else celebra('fin', `¡Gana ${g}!`, p.nombre);
+  guardarPool(p, ''); window.scrollTo({ top: 0, behavior: RM() ? 'auto' : 'smooth' });
 }
 function notaClas(p) {
   const c = p.conf, u = PUNT[c.punt.tipo].u;
-  if (c.orden === 'posicion') return 'Ordenada por la pista en la que acaba cada uno en la última ronda. Si coinciden, por victorias.';
+  if (c.orden === 'posicion') return `Ordenada por la pista en la que acaba cada ${esDoble(p) ? 'pareja en el último turno. En la misma pista, primero quien gana' : 'uno en la última ronda. Si coinciden, por victorias'}.`;
   if (c.orden === 'pistas') return `Cada victoria suma según la pista: ${c.pistas} en la primera y 1 en la última. Si hay empate, por victorias.`;
   const des = !conPares(p) && c.desc !== 'nada' && c.orden === 'puntos' && p.rondas.some(R => (R.d || []).length) ? ' Quien descansa suma su propia media de esa jornada (entre paréntesis).' : '';
   return (c.orden === 'victorias' ? `Primero cuentan las victorias (el empate vale media); después, el enfrentamiento directo y la diferencia de ${u}.` : `Gana quien suma más ${u}. Si hay empate, por victorias y por diferencia.`) + des + (p.rondas.some(R => R.fase) ? ' Las semifinales y la final no suman aquí: deciden el podio.' : '');
 }
 function tablaPool(p, C) {
   const c = p.conf, u = PUNT[c.punt.tipo].u, pos = c.orden === 'posicion', pis = c.orden === 'pistas', emp = C.some(x => x.e);
-  const cols = [pos && ['Pista', x => x.pista >= 90 ? (x.pj || x.ds ? 'Espera' : '—') : x.pista + 1], pis && ['Pts', x => `<strong>${x.pp}</strong>`], !pos && !pis && c.orden === 'puntos' && [u === 'puntos' ? 'Puntos' : 'Juegos', x => `<strong class="num text-lg">${x.total}</strong>${x.comp ? ` <span class="text-muted text-[12px]">(+${x.comp})</span>` : ''}`], ['PJ', x => x.pj], ['G', x => c.orden === 'victorias' ? `<strong class="num text-lg">${x.v}</strong>` : x.v], emp && ['E', x => x.e], ['P', x => x.d], ['Dif.', x => (x.dif > 0 ? '+' : '') + x.dif]].filter(Boolean);
+  const cols = [pos && ['Pista', x => x.pista >= 90 ? (x.pj || x.ds ? 'Espera' : '—') : x.pista + 1], pis && ['Pts', x => `<strong>${x.pp}</strong>`], !pos && !pis && c.orden === 'puntos' && [u === 'puntos' ? 'Puntos' : 'Juegos', x => `<strong class="num text-lg">${x.total}</strong>${x.comp ? ` <span class="text-muted text-[12px]">(+${x.comp})</span>` : ''}`], ['PJ', x => x.pj], ['G', x => c.orden === 'victorias' ? `<strong class="num text-lg">${x.v}</strong>` : x.v], emp && ['E', x => x.e], ['P', x => x.d], !esDoble(p) && ['Dif.', x => (x.dif > 0 ? '+' : '') + x.dif]].filter(Boolean);
   return `<div class="scroll-x"><table class="data"><thead><tr><th class="!pr-0">#</th><th>${conPares(p) ? 'Pareja' : 'Jugador'}</th>${cols.map(([l]) => `<th class="text-right !px-2">${l}</th>`).join('')}</tr></thead><tbody>${C.map(x => `<tr><td class="num text-lg font-bold !pr-0 ${x.pos <= 3 && x.pj ? 'text-court' : 'text-muted'}">${x.pj || x.ds ? x.pos : '–'}</td><td class="font-semibold leading-tight">${unidades(p)[x.u].map(j => esc(conPares(p) ? nomJP(p, j) : p.jugadores[j].nombre)).join('<br>')}</td>${cols.map(([, f]) => `<td class="text-right tnum !px-2 whitespace-nowrap">${f(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 /* ---------- Cronómetro de los partidos por tiempo ---------- */
 const crono = { id: null, resta: 0, fin: 0, on: false, t: null, wake: null };
 const cronoResta = () => crono.on ? Math.max(0, Math.ceil((crono.fin - Date.now()) / 1000)) : crono.resta;
-function vCrono(p) {
-  if (crono.id !== p.id && !crono.on) { crono.id = p.id; crono.resta = p.conf.punt.n * 60; }
-  if (crono.id !== p.id) return '<section class="panel p-4 text-[14px] text-muted">Hay un cronómetro en marcha en otro pool.</section>';
-  const s = cronoResta(), ini = s === p.conf.punt.n * 60;
-  return `<section class="panel p-4 flex flex-wrap items-center gap-x-6 gap-y-3"><div><div class="text-[13px] font-semibold text-muted">Tiempo de la ronda</div><div class="num text-6xl font-bold leading-none ${s === 0 ? 'text-bad' : ''}" id="cronoT" role="timer">${mmss(s)}</div></div><div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-crono="${crono.on ? 'pausa' : 'ini'}">${crono.on ? 'Pausar' : ini ? 'Empezar' : s === 0 ? 'Empezar de nuevo' : 'Seguir'}</button>${!crono.on && !ini ? '<button class="btn btn-ghost" data-crono="cero">Volver al principio</button>' : ''}<button class="btn btn-ghost" data-crono="mas">+1 minuto</button></div><p class="text-[13px] text-muted basis-full sm:basis-auto">Al llegar a cero suena un pitido. Deja la pantalla encendida y el sonido activado.</p></section>`;
+const durCrono = p => (esDoble(p) ? p.conf.dos.min : p.conf.punt.n) * 60;
+const cronoDe = p => crono.id === p.id ? cronoResta() : durCrono(p);
+const cronoMarcha = () => { crono.on = true; clearInterval(crono.t); crono.t = setInterval(cronoTic, 250); pantallaViva(); };
+const pantallaViva = () => navigator.wakeLock?.request('screen').then(w => { crono.wake = w; }, () => {});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && crono.on) pantallaViva(); });   // el navegador suelta el bloqueo al cambiar de aplicación
+/* El reloj de cada parte se guarda con el pool: si se recarga la página, sigue por donde iba */
+const guardaReloj = p => { if (esDoble(p)) { p.conf.dos.reloj = { on: crono.on, fin: crono.fin, resta: crono.resta }; guardarPoolMudo(p); } };
+const ponReloj = (p, resta) => { if (crono.id === p.id) { cronoPara(); crono.id = null; } p.conf.dos.reloj = resta == null ? null : { on: false, fin: 0, resta }; };
+function vCrono(p, r) {
+  if (crono.id !== p.id && !crono.on) {
+    crono.id = p.id; const h = p.conf.dos?.reloj; crono.resta = h ? h.resta : durCrono(p);
+    if (h?.on) { if (h.fin > Date.now() - 60000) { crono.fin = h.fin; cronoMarcha(); } else crono.resta = 0; }
+  }
+  const toca = esDoble(p) ? `<div class="basis-full border-t border-line pt-4">${sigDoble(p, r)}</div>` : '';   // el botón de rotar, siempre a mano junto al reloj
+  if (crono.id !== p.id) return `<section class="panel p-4 flex flex-col gap-3 text-[14px] text-muted">Hay un cronómetro en marcha en otro pool.${toca}</section>`;
+  const s = cronoResta(), dos = esDoble(p), ini = !crono.on && s === durCrono(p);
+  return `<section class="panel p-4 flex flex-wrap items-center gap-x-6 gap-y-3"><div><div class="text-[13px] font-semibold text-muted">${dos ? `Tiempo de la ${PARTES[parteAct(p)].toLowerCase()}` : 'Tiempo de la ronda'}</div><div class="num text-6xl font-bold leading-none ${s === 0 ? 'text-bad' : ''}" data-crono-t role="timer">${mmss(s)}</div></div><div class="flex flex-wrap gap-2">${dos && s === 0 ? '' : `<button class="btn ${dos && crono.on ? 'btn-ghost' : 'btn-primary'}" data-crono="${crono.on ? 'pausa' : 'ini'}">${crono.on ? 'Pausar' : ini ? 'Empezar' : s === 0 ? 'Empezar de nuevo' : 'Seguir'}</button>`}${!crono.on && !ini && !(dos && s === 0) ? '<button class="btn btn-ghost" data-crono="cero">Volver al principio</button>' : ''}<button class="btn btn-ghost" data-crono="mas">+1 minuto</button></div><p class="text-[13px] text-muted basis-full sm:basis-auto">${dos ? 'El reloj sigue corriendo mientras se rota. ' : ''}Al llegar a cero suena un pitido. Deja la pantalla encendida y el sonido activado.</p>${toca}</section>`;
 }
 function cronoAcc(q) {
-  const p = poolDe(crono.id); if (!p) return; prepararSonido(); const ent = p.conf.punt.n * 60;
-  if (q === 'ini') { if (crono.resta <= 0) crono.resta = ent; crono.fin = Date.now() + crono.resta * 1000; crono.on = true; clearInterval(crono.t); crono.t = setInterval(cronoTic, 250); navigator.wakeLock?.request('screen').then(w => { crono.wake = w; }, () => {}); }
+  const p = poolDe(crono.id); if (!p) return; prepararSonido(); const ent = durCrono(p);
+  if (q === 'ini') { if (crono.resta <= 0) crono.resta = ent; crono.fin = Date.now() + crono.resta * 1000; cronoMarcha(); }
   else if (q === 'pausa') { crono.resta = cronoResta(); cronoPara(); }
   else if (q === 'cero') crono.resta = ent;
   else if (q === 'mas') { if (crono.on) crono.fin += 60000; else crono.resta += 60; }
-  render();
+  guardaReloj(p); render();
 }
 function cronoPara() { crono.on = false; clearInterval(crono.t); crono.wake?.release?.().catch(() => {}); crono.wake = null; }
 function cronoTic() {
-  const s = cronoResta(), el = $('#cronoT'); if (el) el.textContent = mmss(s);
-  if (s > 0) return; crono.resta = 0; cronoPara(); pitido(); setTimeout(pitido, 1300); toast('¡Tiempo! Terminad el punto y apuntad el resultado'); if (ui.view === 'pool:' + crono.id && document.getElementById('modal').hidden) render();
+  const s = cronoResta(), p = poolDe(crono.id), dos = p && esDoble(p); document.querySelectorAll('[data-crono-t]').forEach(el => { el.textContent = mmss(s); });
+  if (s > 0) return; crono.resta = 0; cronoPara(); pitido(); setTimeout(pitido, 1300); toast(dos ? `¡Tiempo! Se acaba la ${PARTES[parteAct(p)].toLowerCase()}: apuntad cómo va cada pista` : '¡Tiempo! Terminad el punto y apuntad el resultado'); if (dos) { guardaReloj(p); pintarRota(); } if (ui.view === 'pool:' + crono.id && document.getElementById('modal').hidden) render();
 }
 /* ---------- Apuntar un resultado ---------- */
 function modalRes(p, r, i) {
@@ -4811,20 +4920,23 @@ function avisoRes(p, x) {
 }
 function pintarRes() {
   const x = ui.res, p = x && poolDe(x.id); if (!p || !$('#resC')) return; const m = p.rondas[x.r].p[x.i], { tipo, n } = p.conf.punt, tope = tipo === 'total' || tipo === 'meta' ? n : tipo === 'juegos' ? n + 1 : 12, av = avisoRes(p, x);
+  if (tipo === 'rota') { $('#resC').innerHTML = `<div class="flex flex-col gap-2"><p class="text-[14px] text-muted">Toca la pareja que gana.</p>${botonesGana(p, m, x.a == null ? null : x.a > x.b ? 'a' : 'b', l => `data-res-gana="${l}"`)}</div>`; return; }
   const lado = (k, xs) => `<div class="rounded-2xl bg-surface2/60 p-3 flex flex-col gap-2 min-w-0"><div class="flex items-center gap-3"><div class="font-semibold min-w-0 flex-1 leading-tight">${esc(conY(xs.map(j => p.jugadores[j].nombre)))}</div><button type="button" class="btn btn-ghost !p-0 !w-10 !h-10 text-xl bg-surface" data-res-mas="${k}|-1" aria-label="Uno menos">−</button><span class="num text-4xl font-bold w-12 text-center" aria-live="polite">${x[k] ?? '–'}</span><button type="button" class="btn btn-ghost !p-0 !w-10 !h-10 text-xl bg-surface" data-res-mas="${k}|1" aria-label="Uno más">+</button></div><div class="grid gap-1" style="grid-template-columns:repeat(auto-fill,minmax(2.35rem,1fr))">${rango(tope + 1).map(v => `<button type="button" class="h-9 rounded-lg text-[14px] font-bold tnum border ${x[k] === v ? 'bg-court text-courtink border-court' : 'border-line bg-surface'}" data-res="${k}|${v}" aria-pressed="${x[k] === v}">${v}</button>`).join('')}</div></div>`;
   $('#resC').innerHTML = `<div class="flex flex-col gap-3">${lado('a', m.a)}${lado('b', m.b)}<p class="text-[13.5px] ${av ? 'text-warn font-semibold' : 'text-muted'}">${av || (tipo === 'total' ? `Toca los puntos de una pareja y los de la otra se calculan solos (suman ${n}).` : tipo === 'meta' ? `Toca los puntos de quien perdió: la otra pareja se queda con ${n}.` : `Apunta los juegos de cada pareja.`)}</p></div>`;
 }
 function guardarRes(borrar) {
   const x = ui.res, p = poolDe(x?.id); if (!p) return; const R = p.rondas[x.r], m = R.p[x.i];
-  if (!borrar && (x.a == null || x.b == null)) return toast('Falta el resultado de una pareja');
+  if (!borrar && (x.a == null || x.b == null)) return toast(esDoble(p) ? 'Marca qué pareja gana' : 'Falta el resultado de una pareja');
   if (!borrar && x.a === x.b && sinEmpate(p, x.r)) return toast('No puede haber empate: súmale el punto de oro a quien lo gane');
-  if (borrar && dinamico(p) && p.rondas[x.r + 1]) { if (p.rondas[x.r + 1].p.some(jugado)) return toast('La ronda siguiente ya se ha jugado con este resultado'); p.rondas.length = x.r + 1; }
+  if (borrar && esDoble(p) && (R.parte || 0) < parteAct(p)) return toast('La segunda parte ya ha empezado: puedes cambiar el resultado, pero no quitarlo');
+  if (borrar && dinamico(p) && p.rondas[x.r + 1]) { if (p.rondas[x.r + 1].p.some(jugado)) return toast(`${esDoble(p) ? 'El turno' : 'La ronda'} siguiente ya se ha jugado con este resultado`); p.rondas.length = x.r + 1; }
   m.pa = borrar ? null : x.a; m.pb = borrar ? null : x.b; let msg = borrar ? 'Resultado quitado' : 'Resultado guardado';
   // si la ronda siguiente depende de este resultado y aún no se ha jugado, se vuelve a montar
-  const S = p.rondas[x.r + 1], rehace = S && !S.p.some(jugado) && p.rondas.length === x.r + 2 && (dinamico(p) || S.fase);
-  if (rehace && rondaHecha(R)) { p.rondas.pop(); p.rondas.push(S.fase ? faseFinal(p, S.fase) : siguienteRonda(p)); msg = `Resultado guardado y ${nomFase(p, x.r + 1).toLowerCase()} recalculada`; if (S.fase === 'semis') msg = 'Resultado guardado y semifinales recalculadas'; }
+  const S = p.rondas[x.r + 1], rehace = S && !S.p.some(jugado) && p.rondas.length === x.r + 2 && (dinamico(p) || S.fase) && (S.parte || 0) === (R.parte || 0);
+  if (rehace && rondaHecha(R)) { p.rondas.pop(); p.rondas.push(S.fase ? faseFinal(p, S.fase) : siguienteRonda(p)); msg = `Resultado guardado y ${nomFase(p, x.r + 1).toLowerCase()} recalculada`; if (S.fase === 'semis') msg = 'Resultado guardado y semifinales recalculadas'; if (esDoble(p)) msg = 'Resultado guardado y turno siguiente recalculado'; }
+  else if (!borrar && rondaHecha(R) && esDoble(p)) msg = 'Resultado guardado: ya están todas las pistas';
   else if (!borrar && rondaHecha(R)) msg = x.r === p.rondas.length - 1 ? '¡Ronda completa!' : 'Ronda completa: pasad a la siguiente';
-  ui.pr = x.r; ui.res = null; closeModal(); return guardarPool(p, msg);
+  ui.pr = x.r; ui.res = null; ui.rota = null; closeModal(); return guardarPool(p, msg);
 }
 function modalJugadores(p) {
   openModal(`<form id="fJug" class="flex flex-col gap-4" data-id="${p.id}">${modalHead('Participantes')}<p class="text-[14px] text-muted">Si alguien se va y entra otra persona en su sitio, cambia aquí el nombre: conserva sus partidos y sus puntos.</p><div class="grid sm:grid-cols-2 gap-2">${p.jugadores.map((j, i) => `<input class="field" name="j${i}" value="${esc(j.nombre)}" required aria-label="Participante ${i + 1}">`).join('')}</div><button class="btn btn-primary self-start" type="submit">Guardar nombres</button></form>`, 'sm:max-w-xl');
@@ -4832,7 +4944,8 @@ function modalJugadores(p) {
 /* Texto para el grupo de WhatsApp */
 function textoPool(p, que) {
   const [t, r] = que.split('|');
-  if (t === 'ronda') { const R = p.rondas[+r]; return `🎾 *${p.nombre}* · ${nomFase(p, +r)}\n\n` + [...R.p].sort((a, b) => a.c - b.c).map(m => `*${m.t ? m.t + ' · ' : ''}${pistaTxt(p, m.c)}*\n${conY(m.a.map(j => p.jugadores[j].nombre))}${jugado(m) ? ` ${m.pa} - ${m.pb} ` : ' 🆚 '}${conY(m.b.map(j => p.jugadores[j].nombre))}`).join('\n\n') + ((R.d || []).length ? `\n\n💤 Descansan: ${R.d.map(u => nombreU(p, u)).join(', ')}` : ''); }
+  if (t === 'clas' && esDoble(p) && !p.unaParte) return `🏆 *${p.nombre}*\n\n` + (r == null ? partesJugadas(p) : [+r]).map(k => textoPool({ ...deParte(p, k), nombre: PARTES[k], unaParte: true }, 'clas').replace('🏆 ', '')).join('\n\n');
+  if (t === 'ronda') { const R = p.rondas[+r]; return `🎾 *${p.nombre}* · ${nomFase(p, +r)}\n\n` + [...R.p].sort((a, b) => a.c - b.c).map(m => `*${m.t ? m.t + ' · ' : ''}${pistaTxt(p, m.c)}*\n${conY(m.a.map(j => p.jugadores[j].nombre))}${esDoble(p) ? `${m.pa > m.pb ? ' ✅' : ''} 🆚 ` : jugado(m) ? ` ${m.pa} - ${m.pb} ` : ' 🆚 '}${conY(m.b.map(j => p.jugadores[j].nombre))}${esDoble(p) && m.pb > m.pa ? ' ✅' : ''}`).join('\n\n') + ((R.d || []).length ? `\n\n💤 Descansan: ${R.d.map(u => nombreU(deParte(p, R.parte || 0), u)).join(', ')}` : ''); }
   const fin = p.estado === 'terminado', C = fin ? podioPool(p) : clasificacion(p), u = PUNT[p.conf.punt.tipo].u, med = { 1: '🥇', 2: '🥈', 3: '🥉' };
   return `🏆 *${p.nombre}* · ${fin ? 'Clasificación final' : 'Clasificación'}\n\n` + C.map(x => `${med[x.pos] || x.pos + '.'} ${nombreU(p, x.u)}${p.conf.orden === 'puntos' ? ` · ${x.total} ${u}` : p.conf.orden === 'pistas' ? ` · ${x.pp} puntos` : ` · ${x.v} ${x.v === 1 ? 'victoria' : 'victorias'}`}`).join('\n');
 }
@@ -4854,10 +4967,13 @@ function clicPool(e) {
     if ((x = q('[data-np-quita]'))) { np.js.splice(+x.dataset.npQuita, 1); return cambia(); }
     if ((x = q('[data-np-js]'))) { const j = np.js[+x.dataset.npJs]; j.sexo = j.sexo === 'F' ? 'M' : 'F'; return re(); }
     if ((x = q('[data-np-sexo]'))) { np.sexo = x.dataset.npSexo; const v = $('#npInv').value; render(); $('#npInv').value = v; return true; }
-    if ((x = q('[data-np-f]'))) { np.formato = x.dataset.npF; c.rondas = null; c.orden = null; return re(); }
+    if ((x = q('[data-np-f]'))) { const f = x.dataset.npF, era = np.formato; if (f === era) return true; np.formato = f; c.rondas = null; c.orden = null;
+      if (f === 'pozo2') { c.punt = { tipo: 'rota', n: PUNT.rota.def }; np.modoPar = 'mezcla'; return cambia(); }
+      if (era === 'pozo2') { c.punt = { tipo: 'total', n: PUNT.total.def }; if (np.modoPar === 'mezcla') np.modoPar = 'azar'; return cambia(); }
+      return re(); }
     if ((x = q('[data-np-pt]'))) { c.punt = { tipo: x.dataset.npPt, n: PUNT[x.dataset.npPt].def }; c.rondas = null; return re(); }
     if ((x = q('[data-np-pn]'))) { c.punt.n = +x.dataset.npPn; c.rondas = null; return re(); }
-    if ((x = q('[data-np-c]'))) { const k = x.dataset.npC, v = x.dataset.v; c[k] = k === 'fija' || k === 'nivel' ? v === '1' : k === 'vueltas' ? +v : v; return re(); }
+    if ((x = q('[data-np-c]'))) { const k = x.dataset.npC, v = x.dataset.v; c[k] = k === 'fija' || k === 'nivel' ? v === '1' : k === 'vueltas' || k === 'min' ? +v : v; return re(); }
     if ((x = q('[data-np-mas]'))) { const [k, d] = x.dataset.npMas.split('|'), K = npCalc(); c[k] = Math.max(1, K[k] + +d); if (k === 'pistas') c.rondas = null; return re(); }
     if ((x = q('[data-np-par]'))) { np.modoPar = x.dataset.npPar; return cambia(); }
     if ((x = q('[data-np-swap]'))) { const j = +x.dataset.npSwap; if (np.swap == null) np.swap = j; else { const a = np.swap; np.parejas = np.parejas.map(y => y.map(z => z === a ? j : z === j ? a : z)); np.swap = null; } render(); return true; }
@@ -4869,6 +4985,7 @@ function clicPool(e) {
   if (res) {
     const p = poolDe(res.id), { tipo, n } = p.conf.punt, otro = { a: 'b', b: 'a' };
     const pon = (k, v) => { res[k] = Math.max(0, Math.min(99, v)); const o = otro[k]; if (tipo === 'total' && res[k] <= n && !(sinEmpate(p, res.r) && res[o] != null && res[k] + res[o] === n + 1 && Math.abs(res[k] - res[o]) === 1)) res[o] = n - res[k]; else if (tipo === 'meta' && res[k] < n && res[o] == null) res[o] = n; };
+    if ((x = q('[data-res-gana]'))) { res.a = +(x.dataset.resGana === 'a'); res.b = 1 - res.a; pintarRes(); return true; }
     if ((x = q('[data-res]'))) { const [k, v] = x.dataset.res.split('|'); pon(k, +v); pintarRes(); return true; }
     if ((x = q('[data-res-mas]'))) { const [k, d] = x.dataset.resMas.split('|'); if (res[k] == null && +d < 0) return true; pon(k, (res[k] ?? -1) + +d); pintarRes(); return true; }
     if (q('[data-res-borrar]')) { guardarRes(true); return true; }
@@ -4877,12 +4994,29 @@ function clicPool(e) {
   const guarda = m => { guardarPool(p, m); return true; }, dos = (b, t) => { if (b.dataset.ok) return true; b.dataset.ok = '1'; b.textContent = t; return false; };
   if ((x = q('[data-pres]'))) { const [r, i] = x.dataset.pres.split('|').map(Number); if (p.estado === 'terminado') { toast('El pool está terminado: vuelve a abrirlo para cambiar resultados'); return true; } modalRes(p, r, i); return true; }
   if ((x = q('[data-pr]'))) { ui.pr = +x.dataset.pr; render(); return true; }
+  if (esDoble(p)) {
+    prepararSonido();   // tras recargar la página, el pitido necesita un toque previo
+    if ((x = q('[data-pool-parte]'))) { ui.pr = p.rondas.map(R => R.parte || 0).lastIndexOf(+x.dataset.poolParte); render(); return true; }
+    if (q('[data-pool-rota]')) { if (cronoDe(p)) pitido(); modalRota(p); return true; }
+    if ((x = q('[data-rota]'))) { const [i, l] = x.dataset.rota.split('|'); ui.rota.g[+i] = l; pintarRota(); return true; }
+    if ((x = q('[data-rota-ok]'))) { guardarRota(x.dataset.rotaOk); return true; }
+    if (q('[data-pool-p2]')) { modalParte2(p); return true; }
+    const pr2 = p.conf.dos.prep;
+    if ((x = q('[data-p2-swap]')) && pr2) { const j = +x.dataset.p2Swap, a = ui.p2.sw; if (a == null) ui.p2.sw = j; else { pr2.q = pr2.q.map(y => y.map(z => z === a ? j : z === j ? a : z)); ui.p2.sw = null; guardarPoolMudo(p); } pintarParte2(); return true; }
+    if ((x = q('[data-p2-ini]')) && pr2) { pr2.nivel = x.dataset.p2Ini === '1'; guardarPoolMudo(p); pintarParte2(); return true; }
+    if (q('[data-p2-re]') && pr2) { pr2.q = parejasNivel(p.jugadores, 'parecidas', p.parejas); ui.p2.sw = null; guardarPoolMudo(p); pintarParte2(); return true; }
+    if ((x = q('[data-p2-go]'))) { const s = cronoDe(p); if (!s || dos(x, `¿Seguro? Quedan ${mmss(s)} de la primera`)) empezarParte2(p); return true; }
+  }
   if ((x = q('[data-crono]'))) { cronoAcc(x.dataset.crono); return true; }
   if ((x = q('[data-pool-wa]'))) { window.open('https://wa.me/?text=' + encodeURIComponent(textoPool(p, x.dataset.poolWa)), '_blank', 'noopener'); return true; }
-  if (q('[data-pool-sig]')) { if (dinamico(p)) p.rondas.push(siguienteRonda(p)); else { const R = rondaVariada(p.jugadores.length, p.conf.pistas, historialPool(p.jugadores.length, p.rondas), p.formato === 'mixto' ? p.jugadores.map(j => j.sexo) : null); p.rondas.push({ p: R.p, d: R.d }); } p.conf.rondas = Math.max(p.conf.rondas || 0, p.rondas.length); ui.pr = p.rondas.length - 1; return guarda(`Ronda ${p.rondas.length} preparada`); }
+  if (q('[data-pool-sig]')) { if (dinamico(p)) p.rondas.push(siguienteRonda(p)); else { const R = rondaVariada(p.jugadores.length, p.conf.pistas, historialPool(p.jugadores.length, p.rondas), p.formato === 'mixto' ? p.jugadores.map(j => j.sexo) : null); p.rondas.push({ p: R.p, d: R.d }); } p.conf.rondas = Math.max(p.conf.rondas || 0, p.rondas.length); ui.pr = p.rondas.length - 1; guarda(esDoble(p) ? 'Turno preparado: cada pareja a su nueva pista' : `Ronda ${p.rondas.length} preparada`); if (esDoble(p)) verTurno(); return true; }
   if ((x = q('[data-pool-fase]'))) { p.rondas.push(faseFinal(p, x.dataset.poolFase)); ui.pr = p.rondas.length - 1; return guarda(x.dataset.poolFase === 'semis' ? 'Semifinales preparadas' : 'Final preparada'); }
-  if (q('[data-pool-quitar]')) { p.rondas.pop(); ui.pr = null; return guarda('Ronda quitada'); }
-  if (q('[data-pool-fin]')) { p.estado = 'terminado'; ui.pr = null; if (crono.id === p.id) cronoPara(); const g = ganadorPool(p); celebra('fin', `¡Gana ${g}!`, p.nombre); guarda(''); window.scrollTo({ top: 0, behavior: RM() ? 'auto' : 'smooth' }); return true; }
+  if (q('[data-pool-quitar]')) {
+    p.rondas.pop(); ui.pr = null; const d = p.conf.dos; if (!d) return guarda('Ronda quitada');
+    if (d.parejas && !p.rondas.some(R => R.parte)) { d.prep = { q: d.parejas, nivel: d.nivel }; d.parejas = null; ponReloj(p, 0); return guarda('De vuelta en la primera parte'); }
+    return guarda('Turno quitado');
+  }
+  if (q('[data-pool-fin]')) { terminarPool(p); return true; }
   if (q('[data-pool-abrir]')) { p.estado = 'en_juego'; return guarda('Pool abierto de nuevo'); }
   if (q('[data-pool-jug]')) { modalJugadores(p); return true; }
   if ((x = q('[data-pool-del]'))) { if (dos(x, '¿Seguro? Se borra con todos sus resultados')) { state.pools = state.pools.filter(y => y !== p); poolPend.delete(p.id); if (LIVE) copiaPools(); if (crono.id === p.id) { cronoPara(); crono.id = null; } go('pools'); tras(() => P.borrarPool(p.id), 'Pool eliminado'); } return true; }
@@ -4896,7 +5030,7 @@ function cambioPool(t) {
   if (!np) return false;
   if (d.npT) { np[d.npT] = t.value; if (d.npT === 'fecha') render(); return true; }
   if (d.npNom !== undefined) { np.conf.nombres[+d.npNom] = t.value; return true; }
-  if (d.npNivel !== undefined) { np.js[+d.npNivel].nivel = +t.value; if (np.modoPar === 'nivel') npParejas(true); render(); return true; }
+  if (d.npNivel !== undefined) { np.js[+d.npNivel].nivel = +t.value; if (np.modoPar === 'nivel' || np.modoPar === 'mezcla') npParejas(true); render(); return true; }
   return false;
 }
 function guardarJugadores(f) {

@@ -169,6 +169,14 @@ En *Pools → Organizar un pool* se elige a la gente (alumnado e invitados), el 
 | Mexicano | Desde la segunda ronda, los partidos salen de la clasificación: 1.º y 4.º contra 2.º y 3.º (o 1.º y 3.º contra 2.º y 4.º) |
 | Parejas fijas | Liguilla de una o dos vueltas, con semifinales y final opcionales |
 | Pozo (rey de la pista) | Quien gana sube de pista y quien pierde baja; con parejas fijas o cambiando en cada ronda |
+| Pozo en dos partes | Dos pozos seguidos por parejas y por tiempo (45 min cada uno, se puede cambiar). En la primera parte las parejas mezclan niveles; en la segunda son de nivel parecido |
+
+**Pozo en dos partes, paso a paso:**
+1. Al organizarlo, pon a cada persona su **nivel de 1 a 5**: con él la app mezcla las parejas de la primera parte y agrupa las de la segunda. Se pueden cambiar a mano tocando dos nombres.
+2. «Empezar» pone en marcha el reloj de la parte. No se para al rotar y sigue contando aunque se recargue la página.
+3. Cuando una pareja llega a 5 juegos (o a los que se elijan), «¡5 juegos! Parar y rotar»: suena un pitido, se toca la pareja que va ganando en cada pista (sin apuntar juegos) y la app dice quién va a cada una. Quien va ganando sube hacia la pista 1 y quien va perdiendo baja. Si una pista va empatada, se juega un punto de oro.
+4. «Preparar la segunda parte» enseña las nuevas parejas cuando se quiera, también mientras se juega la primera. Al empezarla, el reloj vuelve a los 45 minutos.
+5. Gana cada parte la pareja que acaba ganando en la pista 1. Cada parte tiene su clasificación y su podio.
 
 - **Puntuación:** puntos a repartir (16, 20, 24 o 32), primero en llegar, set corto o por tiempo, con cronómetro y pitido.
 - **Parejas:** por sorteo, igualadas por nivel, mixtas o cambiándolas a mano.
