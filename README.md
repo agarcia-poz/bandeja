@@ -174,6 +174,7 @@ En *Pools → Organizar un pool* se elige a la gente (alumnado e invitados), el 
 **Crear, editar y dar comienzo.** «Crear el pool» lo guarda en *Preparados* sin empezarlo, aunque falte gente. Al entrar se puede cambiar todo (personas, niveles, formato, pistas, parejas, nombre y fecha) y se guarda solo. «Dar comienzo al pool» hace los partidos. Mientras no haya resultados, «Volver a la preparación» permite cambiarlo todo otra vez; después, «Editar nombres y niveles».
 - Se puede escribir el nivel detrás del nombre («Lola 4, Manu 2») o pegar una lista de WhatsApp con una persona por línea.
 - **Nadie recibe avisos** al crear, editar ni empezar un pool: solo lo ve el administrador.
+- **Inscripciones**: el botón de arriba del pool abre la lista de participantes para marcar quién ha pagado. Se puede usar antes de empezar, durante el pool y al terminar. Es solo una lista de control: **no entra en *Pagos* ni en el balance mensual**.
 
 **Pozo en dos partes, paso a paso:**
 1. Al prepararlo, pon a cada persona su **nivel de 1 a 5**: con él la app mezcla las parejas de la primera parte y agrupa las de la segunda. Las de **las dos partes** se ven y se cambian a mano tocando dos nombres.

@@ -4753,14 +4753,14 @@ function vPoolNuevo(p) {
   const paso5 = k.dos ? paso(5, 'Parejas de la segunda parte', np.par2 ? `De nivel parecido y sin repetir las de la primera si se puede. Toca dos nombres para intercambiarlos. También podrás cambiarlas mientras se juega la primera.${np.manual2 ? ' Las has cambiado a mano: si añades o quitas a alguien, se vuelven a hacer.' : ''}` : '', np.par2 ? `<div class="flex flex-wrap gap-2"><button type="button" class="btn btn-ghost" data-np-par2>Volver a repartir por nivel</button></div>${listaPar(np.par2, np.js, np.swap2, 'data-np-swap2', true)}${txtRepetidas(parRepetidas(np.parejas, np.par2))}<div><div class="lbl">En qué pista empieza cada pareja</div>${segP([['1', 'Por nivel'], ['0', 'Por sorteo']], np.nivel2 === false ? '0' : '1', 'data-np-ini2', 'Pista de salida en la segunda parte')}</div>` : `<p class="text-muted text-[14px]">${k.falta || 'Elige primero quién juega.'}</p>`) : '';
   const nomDef = nombrePoolDef(np);
   const empezar = `<button class="btn btn-primary" data-np-empezar ${k.falta ? 'disabled style="opacity:.5"' : ''}>Dar comienzo al pool</button>`;
-  return `<button class="btn btn-ghost self-start" data-go="pools">${I.back} Pools</button>` + (p ? pageHead(`<span id="npTit">${esc(p.nombre)}</span>`, 'Creado, sin empezar. Cambia lo que quieras: se guarda solo. Cuando estéis listos, dale comienzo.', empezar) : pageHead('Organizar un pool', 'Elige a la gente y el formato. Lo demás ya viene con valores recomendados.')) + paso1 + paso2 + paso3 + paso4 + paso5
+  return `<button class="btn btn-ghost self-start" data-go="pools">${I.back} Pools</button>` + (p ? pageHead(`<span id="npTit">${esc(p.nombre)}</span>`, 'Creado, sin empezar. Cambia lo que quieras: se guarda solo. Cuando estéis listos, dale comienzo.', empezar + btnIns(p)) : pageHead('Organizar un pool', 'Elige a la gente y el formato. Lo demás ya viene con valores recomendados.')) + paso1 + paso2 + paso3 + paso4 + paso5
     + `<section class="panel p-5 flex flex-col gap-4"><div class="grid sm:grid-cols-[1fr,12rem] gap-3"><div><label class="lbl" for="npNom">Nombre del pool</label><input id="npNom" class="field" data-np-t="nombre" value="${esc(np.nombre)}" placeholder="${esc(nomDef)}"></div><div><label class="lbl" for="npFecha">Fecha</label><input id="npFecha" type="date" class="field" data-np-t="fecha" value="${np.fecha}"></div></div>
     ${k.falta ? `<p class="text-[14.5px] font-semibold text-warn">${k.falta}${p ? '' : ' Puedes crear el pool ya y completarlo después.'}</p>` : `<p class="text-[15px]"><strong>${FORMATO_POOL[np.formato].n}</strong> con ${k.n} personas en ${k.pistas} ${k.pistas === 1 ? 'pista' : 'pistas'}: ${k.dos ? `dos partes de <strong>${c.min} minutos</strong>, ${puntTxt(c.punt)}.</p>` : `${k.rondas} ${k.rondas === 1 ? 'ronda' : 'rondas'}, ${puntTxt(c.punt)}. Duración aproximada: <strong>${horasTxt(k.total)}</strong>, con ${CAMBIO_MIN} minutos entre rondas.</p>`}`}
     <div class="flex flex-wrap gap-2">${p ? `${empezar}<button class="btn btn-ghost text-bad" data-pool-del>Eliminar el pool</button>` : `<button class="btn btn-primary" data-np-crear>Crear el pool</button><button class="btn btn-ghost" data-np-ya ${k.falta ? 'disabled style="opacity:.5"' : ''}>Crear y empezar ya</button><button class="btn btn-ghost" data-np-cancelar>Descartar</button>`}</div><p class="text-[13px] text-muted">${p ? '' : 'Al crearlo podrás seguir cambiándolo todo y darle comienzo desde dentro. '}Nadie recibe ningún aviso: el pool solo lo ves tú.</p></section>`;
 }
 const nombrePoolDef = np => `${np.formato === 'pozo' || np.formato === 'pozo2' ? 'Pozo' : np.formato === 'parejas' ? 'Torneo de parejas' : FORMATO_POOL[np.formato].n} del ${fmtDate(np.fecha || TODAY_ISO, { day: 'numeric', month: 'long' })}`;
 const nombreNp = np => np.nombre.trim() || nombrePoolDef(np);
-const jugadoresNp = np => np.js.map(j => ({ id: j.id || null, nombre: j.nombre, sexo: j.sexo, nivel: j.nivel || 3 }));
+const jugadoresNp = np => np.js.map(j => ({ id: j.id || null, nombre: j.nombre, sexo: j.sexo, nivel: j.nivel || 3, ...(j.pago ? { pago: true } : {}) }));
 /* Lo que se ve fuera del editor (lista de pools) sale siempre del borrador */
 const deBorrador = (p, np) => Object.assign(p, { fecha: np.fecha || TODAY_ISO, nombre: nombreNp(np), formato: np.formato === 'pozo2' ? 'pozo' : np.formato, jugadores: jugadoresNp(np) });
 const guardaNp = () => { const p = ui.np?.pid && poolDe(ui.np.pid); if (p && sinEmpezar(p)) { deBorrador(p, ui.np); guardarPoolMudo(p); } };
@@ -4796,7 +4796,7 @@ function renombra(j, n) { if (sinTildes(j.nombre) !== sinTildes(n)) { const a = 
 function guardarNombreNp(f) {
   const np = ui.np, i = +f.dataset.i, n = f.elements.nombre.value.trim(); if (!n || !np?.js[i]) return;
   if (np.js.some((j, k) => k !== i && sinTildes(j.nombre) === sinTildes(n))) return toast('Ya hay alguien con ese nombre');
-  renombra(np.js[i], n); closeModal(); guardaNp(); render();
+  const otro = np.js[i].pago && sinTildes(np.js[i].nombre) !== sinTildes(n); renombra(np.js[i], n); closeModal(); guardaNp(); render(); if (otro) toast(avisoPago([n]));
 }
 /* Guarda el pool sin esperar a la red. Si falla la conexión, lo conserva en este dispositivo y lo reintenta hasta conseguirlo */
 const KEY_POOLS = 'bandeja-pools-pend', poolPend = new Set(); let poolT = null, poolCola = Promise.resolve();
@@ -4840,7 +4840,7 @@ function vPool(id) {
   const podioDe = (p, t) => `<section class="panel p-5"><h2 class="text-2xl font-bold mb-3">${t}</h2><ol class="grid sm:grid-cols-3 gap-3">${podioPool(p).slice(0, 3).map(x => `<li class="rounded-2xl p-4 ${x.pos === 1 ? 'bg-ball text-ballink' : 'bg-surface2'}"><div class="num text-4xl font-bold leading-none">${x.pos}.º</div><div class="font-semibold text-lg mt-1">${esc(nombreU(p, x.u))}</div><div class="text-[13px] opacity-80">${x.v} ${x.v === 1 ? 'victoria' : 'victorias'}${dos ? ` en ${x.pj} ${x.pj === 1 ? 'partido' : 'partidos'}` : ` · ${x.pts} ${PUNT[p.conf.punt.tipo].u} a favor`}</div></li>`).join('')}</ol></section>`;
   const podio = !fin ? '' : dos ? partesJugadas(p).map(k => podioDe(deParte(p, k), `Podio de la ${PARTES[k].toLowerCase()}`)).join('') : podioDe(p, 'Podio');
   return `<button class="btn btn-ghost self-start" data-go="pools">${I.back} Pools</button>`
-    + pageHead(esc(p.nombre), `${nomFormato(p)} · ${p.jugadores.length} personas · ${puntTxt(p.conf.punt)} · ${fmtDate(p.fecha, { weekday: 'long', day: 'numeric', month: 'long' })}`, `<button class="btn btn-ghost" data-pool-wa="${fin ? 'clas' : 'ronda|' + r}">${fin ? 'Compartir el resultado' : dos ? 'Enviar el turno por WhatsApp' : 'Enviar la ronda por WhatsApp'}</button>`)
+    + pageHead(esc(p.nombre), `${nomFormato(p)} · ${p.jugadores.length} personas · ${puntTxt(p.conf.punt)} · ${fmtDate(p.fecha, { weekday: 'long', day: 'numeric', month: 'long' })}`, `<button class="btn btn-ghost" data-pool-wa="${fin ? 'clas' : 'ronda|' + r}">${fin ? 'Compartir el resultado' : dos ? 'Enviar el turno por WhatsApp' : 'Enviar la ronda por WhatsApp'}</button>${btnIns(p)}`)
     + podio + cro
     + `<div class="grid lg:grid-cols-5 gap-4 items-start"><section class="lg:col-span-3 flex flex-col gap-3 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-2xl font-bold" id="turnoT" style="scroll-margin-top:5rem">${nomFase(p, r)}</h2><span class="text-[13px] text-muted">${R.p.filter(jugado).length} de ${R.p.length} partidos con resultado</span></div>
       ${dos && parteAct(p) ? segP(PARTES.map((t, k) => [k, t]), kp, 'data-pool-parte', 'Parte del pozo') : ''}
@@ -4997,6 +4997,24 @@ function modalJugadores(p) {
     <div><div class="lbl">Participantes y nivel</div><p class="text-[13.5px] text-muted mb-2">Si alguien se va y entra otra persona en su sitio, cambia aquí el nombre: conserva su pareja, sus partidos y sus puntos.${d && !d.parejas ? ' Los niveles deciden las parejas de la segunda parte.' : ''}</p><div class="grid sm:grid-cols-2 gap-2">${p.jugadores.map((j, i) => `<div class="flex gap-2 min-w-0"><input class="field min-w-0 flex-1" name="j${i}" value="${esc(j.nombre)}" required aria-label="Participante ${i + 1}"><select class="field !w-[4.2rem] !px-2 shrink-0 tnum" name="n${i}" aria-label="Nivel de ${esc(j.nombre)}">${ops([1, 2, 3, 4, 5], j.nivel || 3)}</select></div>`).join('')}</div></div>
     <button class="btn btn-primary self-start" type="submit">Guardar cambios</button></form>`, 'sm:max-w-2xl');
 }
+/* Inscripciones: quién ha pagado (`pago` en cada participante). Es solo una lista de control: ese dinero no es de Andrés y no entra en Pagos ni en el balance */
+const genteIns = p => sinEmpezar(p) ? p.conf.borrador.js : p.jugadores;
+const btnIns = p => { const js = genteIns(p), h = js.filter(j => j.pago).length; return js.length ? `<button class="btn btn-ghost" data-pool-ins>Inscripciones: ${h === js.length ? 'todas pagadas' : `${h} de ${js.length}`}</button>` : ''; };
+const avisoPago = ns => `${conY(ns)} ${ns.length === 1 ? 'sigue' : 'siguen'} con la inscripción pagada. Si ${ns.length === 1 ? 'es otra persona' : 'son otras personas'}, revísalo en Inscripciones`;
+const cuentaIns = js => { const h = js.filter(j => j.pago).length, f = js.length - h; return f ? `<strong>${h} de ${js.length}</strong> han pagado. ${f === 1 ? 'Falta 1 persona.' : `Faltan ${f} personas.`}` : '<strong>Han pagado todos.</strong>'; };
+const chipIns = j => `<span class="chip shrink-0 ${j.pago ? 'chip-ok' : 'chip-neutral'}">${j.pago ? '✓ Pagada' : 'Sin pagar'}</span>`;
+function modalIns(p) {
+  const js = genteIns(p), orden = rango(js.length).sort((a, b) => !!js[a].pago - !!js[b].pago || js[a].nombre.localeCompare(js[b].nombre, 'es'));   // primero quien falta por pagar
+  openModal(`<div class="flex flex-col gap-4">${modalHead('Inscripciones')}<div><p id="insN" class="text-[15px]" aria-live="polite">${cuentaIns(js)}</p><p class="text-[13.5px] text-muted mt-1">Toca a cada persona cuando pague; si te equivocas, tócala otra vez. Es solo tu lista de control: no cuenta en Pagos ni en el balance mensual.</p></div>
+    <ul class="grid sm:grid-cols-2 gap-2">${orden.map(i => `<li class="min-w-0"><button type="button" class="w-full min-h-[3rem] rounded-2xl border border-line px-4 py-2 flex items-center justify-between gap-3 text-left hover:bg-surface2/50" data-ins="${i}" aria-pressed="${!!js[i].pago}"><span class="min-w-0 font-semibold leading-tight">${esc(js[i].nombre)}</span>${chipIns(js[i])}</button></li>`).join('')}</ul>
+    <button type="button" class="btn btn-primary self-start" data-close>Listo</button></div>`, 'sm:max-w-2xl');
+}
+function marcaIns(p, b) {
+  const js = genteIns(p), j = js[+b.dataset.ins]; if (!j) return;
+  if (j.pago) delete j.pago; else j.pago = true;
+  b.setAttribute('aria-pressed', !!j.pago); b.querySelector('.chip').outerHTML = chipIns(j); $('#insN').innerHTML = cuentaIns(js);
+  if (sinEmpezar(p)) { guardaNp(); render(); } else guardarPool(p);
+}
 /* Texto para el grupo de WhatsApp */
 function textoPool(p, que) {
   const [t, r] = que.split('|');
@@ -5023,7 +5041,7 @@ document.addEventListener('paste', e => { if (e.target.id !== 'npInv') return; c
 function clicPool(e) {
   const q = s => e.target.closest(s); let x; const np = ui.np;
   if (np && (np.pid ? ui.view === 'pool:' + np.pid && poolDe(np.pid)?.conf.borrador === np : ui.view === 'pool:nuevo')) {
-    const c = np.conf, re = () => { npParejas(); guardaNp(); render(); return true; }, cambia = gente => { npParejas(true, gente); guardaNp(); render(); return true; };
+    const c = np.conf, pag = np.js.filter(j => j.pago), re = () => { npParejas(); guardaNp(); render(); return true; }, cambia = gente => { npParejas(true, gente); guardaNp(); render(); const f = pag.filter(j => !np.js.includes(j)); if (f.length) toast(`${conY(f.map(j => j.nombre))} ya ${f.length === 1 ? 'había' : 'habían'} pagado la inscripción`); return true; };
     if ((x = q('[data-np-edita]'))) { modalNombreNp(+x.dataset.npEdita); return true; }
     if ((x = q('[data-np-al]'))) { const id = x.dataset.npAl, i = np.js.findIndex(j => j.id === id); if (i >= 0) np.js.splice(i, 1); else { const a = alumno(id); np.js.push({ id, nombre: a.nombre, sexo: a.sexo, nivel: 3 }); } return cambia(); }
     if ((x = q('[data-np-grupo]'))) { const as = reales().filter(a => a.grupo === x.dataset.npGrupo), esta = a => np.js.some(j => j.id === a.id); if (as.every(esta)) np.js = np.js.filter(j => !as.some(a => a.id === j.id)); else as.filter(a => !esta(a)).forEach(a => np.js.push({ id: a.id, nombre: a.nombre, sexo: a.sexo, nivel: 3 })); return cambia(); }
@@ -5087,6 +5105,8 @@ function clicPool(e) {
   if (q('[data-pool-fin]')) { terminarPool(p); return true; }
   if (q('[data-pool-abrir]')) { p.estado = 'en_juego'; return guarda('Pool abierto de nuevo'); }
   if (q('[data-pool-jug]')) { modalJugadores(p); return true; }
+  if (q('[data-pool-ins]')) { modalIns(p); return true; }
+  if ((x = q('[data-ins]'))) { marcaIns(p, x); return true; }
   if (q('[data-pool-prep]')) { volverAPreparar(p); return true; }
   if ((x = q('[data-pool-del]'))) { if (dos(x, '¿Seguro? Se borra con todos sus resultados')) { state.pools = state.pools.filter(y => y !== p); poolPend.delete(p.id); if (LIVE) copiaPools(); if (crono.id === p.id) { cronoPara(); crono.id = null; } go('pools'); tras(() => P.borrarPool(p.id), 'Pool eliminado'); } return true; }
   return false;
@@ -5106,11 +5126,13 @@ function guardarJugadores(f) {
   const p = poolDe(f.dataset.id), ns = p.jugadores.map((_, i) => f.elements['j' + i].value.trim()); if (ns.some(x => !x)) return toast('No dejes ningún nombre vacío');
   if (new Set(ns.map(sinTildes)).size !== ns.length) return toast('Hay dos participantes con el mismo nombre');
   const e = f.elements, d = p.conf.dos; let niv = false, msg = 'Cambios guardados';
+  const otros = ns.filter((n, i) => p.jugadores[i].pago && sinTildes(p.jugadores[i].nombre) !== sinTildes(n));
   p.jugadores.forEach((j, i) => { renombra(j, ns[i]); const v = +e['n' + i].value; if (v !== (j.nivel || 3)) { j.nivel = v; niv = true; } });
   p.nombre = e.nombre.value.trim() || p.nombre; p.fecha = e.fecha.value || p.fecha;
   if (e.juegos) p.conf.punt.n = +e.juegos.value;
   if (e.min && +e.min.value !== d.min) { const entero = cronoDe(p) === durCrono(p) && !(crono.id === p.id && crono.on); d.min = +e.min.value; if (entero) ponReloj(p, null); else msg = 'Cambios guardados. El reloj en marcha no cambia: los minutos nuevos cuentan desde la parte siguiente'; }
   if (niv && d?.prep && !d.parejas) { if (d.prep.manual) msg = 'Cambios guardados. Las parejas de la segunda parte siguen como las dejaste'; else { d.prep.q = parejasNivel(p.jugadores, 'parecidas', p.parejas); msg = 'Cambios guardados y parejas de la segunda parte recalculadas'; } }
+  if (otros.length) msg = avisoPago(otros);
   closeModal(); return guardarPool(p, msg);
 }
 /* Pools de ejemplo del modo demostración */
